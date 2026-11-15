@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Free Trial Session | Samyuktha Yoga Academy Whitefield</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --sage-primary: #3D5A40;
+      --sage-deep: #223824;
+      --sage-soft: #E3ECE4;
+      --terracotta: #B25E3B;
+      --terracotta-soft: #F6E6DF;
+      --warm-sand: #FAF7F2;
+      --warm-surface: #FFFFFF;
+      --warm-subtle: #F5EFE6;
+      --warm-border: #E8E0D5;
+      --ink-primary: #1C231E;
+      --ink-secondary: #48544D;
+      --ink-muted: #7A867E;
+      --status-active: #2D6A4F;
+      --status-active-bg: #E7F5ED;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background-color: var(--warm-sand);
+      color: var(--ink-primary);
+      line-height: 1.5;
+      padding: 16px 12px 48px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Hero Card */
+    .hero-card {
+      background: linear-gradient(135deg, var(--sage-deep) 0%, var(--sage-primary) 100%);
+      color: #FFFFFF;
+      border-radius: 24px;
+      padding: 24px 22px;
+      box-shadow: 0 8px 24px rgba(34, 56, 36, 0.15);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .brand-logo-img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .brand-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-tagline {
+      font-size: 0.85rem;
+      color: var(--sage-soft);
+      font-weight: 400;
+    }
+
+    .hero-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-desc {
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.92);
+      margin-bottom: 16px;
+    }
+
+    .hero-offer-pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .free-badge {
+      background: var(--sage-primary);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: #FFFFFF;
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.05em;
+    }
+
+    .offer-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .offer-sub {
+      font-size: 0.8rem;
+      color: var(--sage-soft);
+    }
+
+    .feature-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .feature-tag {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    /* Section Cards */
+    .card {
+      background: var(--warm-surface);
+      border: 1px solid var(--warm-border);
+      border-radius: 20px;
+      padding: 22px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .step-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--sage-soft);
+      color: var(--sage-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .card-subtitle {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    /* Form Fields */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="date"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--warm-border);
+      border-radius: 12px;
+      font-size: 0.95rem;
+      background: #FFFFFF;
+      color: var(--ink-primary);
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--sage-primary);
+    }
+
+    /* Chips */
+    .chips-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .chip-btn {
+      background: var(--warm-subtle);
+      border: 1px solid var(--warm-border);
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--sage-primary);
+    }
+
+    .chip-btn.selected {
+      background: var(--sage-soft);
+      border-color: var(--sage-primary);
+      color: var(--sage-primary);
+      font-weight: 600;
+    }
+
+    .chip-btn.health-chip.selected {
+      background: var(--terracotta-soft);
+      border-color: var(--terracotta);
+      color: var(--terracotta);
+      font-weight: 600;
+    }
+
+    /* Quick Date buttons */
+    .quick-dates {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .date-pill {
+      background: var(--warm-subtle);
+      border: 1px solid var(--warm-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-align: center;
+      cursor: pointer;
+      min-width: 80px;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .date-pill .day {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .date-pill .num {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .date-pill.selected {
+      background: var(--sage-primary);
+      border-color: var(--sage-primary);
+    }
+
+    .date-pill.selected .day,
+    .date-pill.selected .num {
+      color: #FFFFFF;
+    }
+
+    /* Primary Submit Button */
+    .submit-btn {
+      width: 100%;
+      background: var(--sage-primary);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .submit-btn:hover {
+      background: var(--sage-deep);
+    }
+
+    .submit-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Trial Pass Card - Matches EXACT Attached Design */
+    #pass-container {
+      display: none;
+    }
+
+    .pass-card-wrapper {
+      background: var(--warm-surface);
+      border: 1px solid rgba(178, 94, 59, 0.4);
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+      position: relative;
+      overflow: hidden;
+      padding-left: 14px; /* for side bar */
+    }
+
+    .pass-side-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 12px;
+      background-color: var(--terracotta);
+    }
+
+    .pass-inner-content {
+      padding: 24px 20px 24px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .pass-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pass-logo-img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+    }
+
+    .pass-tagline {
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+      font-style: italic;
+    }
+
+    .pass-header-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .pass-entry-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--terracotta);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .pass-title-main {
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .pass-details-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .pass-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .grid-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .pass-field-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .pass-field-val {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .pass-qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    #qrcode-canvas {
+      padding: 6px;
+      background: #FFFFFF;
+      border: 1px solid var(--warm-border);
+      border-radius: 12px;
+    }
+
+    .scan-entry-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--terracotta);
+      letter-spacing: 0.08em;
+    }
+
+    /* Callout Box (Light Tan Background) */
+    .pass-callout-box {
+      background: #F7F2EA;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .callout-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--terracotta);
+    }
+
+    .callout-text {
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    .callout-text.muted {
+      color: var(--ink-muted);
+    }
+
+    .callout-closing {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-top: 4px;
+    }
+
+    /* Pass Actions */
+    .pass-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .btn-action {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1.5px solid transparent;
+    }
+
+    .btn-secondary {
+      background: var(--warm-surface);
+      border-color: var(--sage-primary);
+      color: var(--sage-primary);
+    }
+
+    .btn-primary {
+      background: var(--sage-primary);
+      color: #FFFFFF;
+    }
+
+    .btn-whatsapp {
+      background: #25D366;
+      color: #FFFFFF;
+    }
+
+    .auto-download-notice {
+      background: var(--status-active-bg);
+      color: var(--status-active);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Location Card */
+    .location-info {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .location-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .loc-icon {
+      font-size: 1.3rem;
+      color: var(--sage-primary);
+    }
+
+    .loc-address {
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    .tips-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tip-item {
+      display: flex;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    .tip-bullet {
+      color: var(--sage-primary);
+      font-weight: 700;
+    }
+
+    @media (max-width: 520px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      .pass-details-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .pass-qr-box {
+        align-self: center;
+      }
+      .grid-pair {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- 1. Brand Hero -->
+  <div class="hero-card">
+    <div class="brand-row">
+      <img src="/assets/brand_logo.png" alt="Samyuktha Yoga Academy" class="brand-logo-img" onerror="this.style.display='none'">
+      <div>
+        <div class="brand-name">Samyuktha Yoga Academy</div>
+        <div class="brand-tagline">Realign, transform, and thrive • Whitefield</div>
+      </div>
+    </div>
+    <div class="hero-title">Book Your Trial Yoga Class</div>
+    <div class="hero-desc">
+      Experience authentic Hatha Yoga, Vinyasa Flow & therapeutic breathwork in small batches with personalized guidance before choosing a membership.
+    </div>
+    <div class="hero-offer-pill">
+      <span class="free-badge">FREE</span>
+      <div>
+        <div class="offer-title">Complimentary Trial Pass</div>
+        <div class="offer-sub">Zero cost • No app download required to book</div>
+      </div>
+    </div>
+    <div class="feature-tags">
+      <span class="feature-tag">Traditional Hatha & Vinyasa</span>
+      <span class="feature-tag">Small Batch Attention</span>
+      <span class="feature-tag">Beginner Friendly</span>
+      <span class="feature-tag">Mon – Fri Slots</span>
+    </div>
+  </div>
+
+  <!-- 2. Confirmed Pass Section (Rendered on submission) -->
+  <div id="pass-container">
+    <div class="pass-card-wrapper" id="pass-card-to-capture">
+      <div class="pass-side-bar"></div>
+      <div class="pass-inner-content">
+        <!-- Logo & Tagline -->
+        <div class="pass-brand-row">
+          <img src="/assets/brand_logo.png" alt="Logo" class="pass-logo-img" onerror="this.style.display='none'">
+          <span class="pass-tagline">Realign, transform, and thrive.</span>
+        </div>
+
+        <!-- Title Meta -->
+        <div class="pass-header-meta">
+          <div class="pass-entry-label">YOUR ENTRY PASS</div>
+          <div class="pass-title-main">TRIAL YOGA SESSION</div>
+        </div>
+
+        <!-- Details Grid & QR -->
+        <div class="pass-details-row">
+          <div class="pass-grid">
+            <div class="grid-pair">
+              <div>
+                <div class="pass-field-label">PASS NUMBER</div>
+                <div class="pass-field-val" id="disp-pass-num">EX768947159</div>
+              </div>
+              <div>
+                <div class="pass-field-label">VALID FOR</div>
+                <div class="pass-field-val">ONE TRIAL</div>
+              </div>
+            </div>
+
+            <div class="grid-pair">
+              <div>
+                <div class="pass-field-label">DATE</div>
+                <div class="pass-field-val" id="disp-date">16 Nov 2026</div>
+              </div>
+              <div>
+                <div class="pass-field-label">SESSION TIME</div>
+                <div class="pass-field-val" id="disp-time">8:00 AM – 9:00 AM</div>
+              </div>
+            </div>
+
+            <div class="grid-pair">
+              <div>
+                <div class="pass-field-label">LOCATION</div>
+                <div class="pass-field-val">Borewell Road, Whitefield</div>
+              </div>
+              <div>
+                <div class="pass-field-label">MEMBER</div>
+                <div class="pass-field-val" id="disp-name">Guest</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- QR Code Box -->
+          <div class="pass-qr-box">
+            <div id="qrcode-canvas"></div>
+            <div class="scan-entry-label">SCAN AT ENTRY</div>
+          </div>
+        </div>
+
+        <!-- Callout Box (Light Tan Background) with ALL 6 exact lines -->
+        <div class="pass-callout-box">
+          <div class="callout-title">✨ Thank you for booking your session!</div>
+          <div class="callout-text">Please arrive at the location at least 5 minutes before your scheduled time.</div>
+          <div class="callout-text">If you miss the session, a new pass must be purchased for ₹299.</div>
+          <div class="callout-text muted">We provide only one complimentary (free) pass.</div>
+          <div class="callout-text muted">Thank you for your understanding.</div>
+          <div class="callout-closing">We look forward to seeing you!</div>
+        </div>
+
+        <!-- Download Notice -->
+        <div class="auto-download-notice">
+          <span>✓</span> Entire trial pass card downloaded automatically to your device
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions Below Pass -->
+    <div class="pass-actions" style="margin-top: 14px;">
+      <button class="btn-action btn-secondary" onclick="downloadPassImage()">
+        📥 Download Pass (PNG)
+      </button>
+      <a class="btn-action btn-whatsapp" id="btn-wa-share" target="_blank" href="#">
+        💬 Share on WhatsApp
+      </a>
+      <button class="btn-action btn-primary" onclick="resetForm()">
+        + Book Another
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. Booking Form -->
+  <form id="trial-form" onsubmit="handleFormSubmit(event)">
+
+    <!-- Step 1: Participant Details -->
+    <div class="card">
+      <div class="card-header">
+        <div class="step-badge">1</div>
+        <div>
+          <div class="card-title">Participant Details</div>
+          <div class="card-subtitle">Tell us who will be joining the mat</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="firstName">First Name *</label>
+          <input type="text" id="firstName" required placeholder="e.g. Priya">
+        </div>
+        <div class="form-group">
+          <label for="lastName">Last Name</label>
+          <input type="text" id="lastName" placeholder="e.g. Sharma">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="mobile">WhatsApp / Mobile Number *</label>
+        <input type="tel" id="mobile" required placeholder="10-digit mobile number">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="age">Age (Years)</label>
+          <input type="number" id="age" min="10" max="95" placeholder="e.g. 28">
+        </div>
+        <div class="form-group">
+          <label for="bodyWeight">Weight (kg)</label>
+          <input type="number" id="bodyWeight" min="20" max="200" placeholder="e.g. 62">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Gender</label>
+        <div class="chips-group" id="gender-chips">
+          <button type="button" class="chip-btn selected" onclick="selectGender('Female', this)">Female</button>
+          <button type="button" class="chip-btn" onclick="selectGender('Male', this)">Male</button>
+          <button type="button" class="chip-btn" onclick="selectGender('Other', this)">Other</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Date & Batch Timing -->
+    <div class="card">
+      <div class="card-header">
+        <div class="step-badge">2</div>
+        <div>
+          <div class="card-title">Select Date & Batch Timing</div>
+          <div class="card-subtitle">Weekday studio sessions (Monday – Friday)</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Upcoming Weekdays</label>
+        <div class="quick-dates" id="quick-dates-container"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="trialDate">Or Choose Custom Weekday</label>
+        <input type="date" id="trialDate" required onchange="onCustomDateChange(this.value)">
+      </div>
+
+      <div class="form-group" style="margin-top: 10px;">
+        <label>Session Timings (Mon – Fri) *</label>
+        <div class="chips-group" id="time-chips">
+          <button type="button" class="chip-btn selected" onclick="selectTime('7:00 - 8:00 AM', this)">7:00 - 8:00 AM (Morning)</button>
+          <button type="button" class="chip-btn" onclick="selectTime('8:00 - 9:00 AM', this)">8:00 - 9:00 AM (Morning)</button>
+          <button type="button" class="chip-btn" onclick="selectTime('9:15 - 10:15 AM', this)">9:15 - 10:15 AM (Morning)</button>
+          <button type="button" class="chip-btn" onclick="selectTime('5:30 - 6:30 PM', this)">5:30 - 6:30 PM (Evening)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Practice & Health Profile -->
+    <div class="card">
+      <div class="card-header">
+        <div class="step-badge">3</div>
+        <div>
+          <div class="card-title">Practice & Health Profile</div>
+          <div class="card-subtitle">Helps our teachers tailor posture modifications for you</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Yoga Experience</label>
+        <div class="chips-group" id="exp-chips">
+          <button type="button" class="chip-btn selected" onclick="selectExp('Beginner / First Time', this)">Beginner / First Time</button>
+          <button type="button" class="chip-btn" onclick="selectExp('Less than 6 Months', this)">Less than 6 Months</button>
+          <button type="button" class="chip-btn" onclick="selectExp('6 Months to 1 Year', this)">6 Months to 1 Year</button>
+          <button type="button" class="chip-btn" onclick="selectExp('1 Year to 3 Years', this)">1 Year to 3 Years</button>
+          <button type="button" class="chip-btn" onclick="selectExp('3+ Years Regular Practice', this)">3+ Years Regular</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Do you have a yoga mat?</label>
+        <div class="chips-group" id="mat-chips">
+          <button type="button" class="chip-btn selected" onclick="selectMat('Yes, I have my own mat', this)">I have my own mat</button>
+          <button type="button" class="chip-btn" onclick="selectMat('No, I need a studio mat', this)">Need studio mat</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Health Considerations (Select any that apply)</label>
+        <div class="chips-group" id="health-chips">
+          <!-- 21 Health items -->
+          <button type="button" class="chip-btn health-chip selected" onclick="toggleHealth('No health issues', this)">No health issues</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Back pain', this)">Back pain</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Joint issues', this)">Joint issues</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Allergies', this)">Allergies</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('High blood pressure', this)">High blood pressure</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Obesity', this)">Obesity</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Difficulty in focusing', this)">Difficulty in focusing</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Stress', this)">Stress</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Low blood pressure', this)">Low blood pressure</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Insomnia and sleep issues', this)">Insomnia and sleep issues</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Physical weakness', this)">Physical weakness</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Flexibility issues', this)">Flexibility issues</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Heart problem', this)">Heart problem</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Hormonal imbalance', this)">Hormonal imbalance</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Frequent migraines', this)">Frequent migraines</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Cervical spondylosis', this)">Cervical spondylosis</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Gastric problem', this)">Gastric problem</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Thyroid', this)">Thyroid</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('PCOD', this)">PCOD</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Digestion issues', this)">Digestion issues</button>
+          <button type="button" class="chip-btn health-chip" onclick="toggleHealth('Arthritis', this)">Arthritis</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Confirm CTA -->
+    <button type="submit" class="submit-btn" id="submit-btn">
+      ✓ Confirm Free Trial Session & Get QR Pass
+    </button>
+  </form>
+
+  <!-- 4. Studio Information & Before You Arrive -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom: 12px;">Before You Arrive</div>
+    <div class="tips-list">
+      <div class="tip-item">
+        <span class="tip-bullet">•</span>
+        <span>Arrive 10 minutes early for studio orientation and posture briefing.</span>
+      </div>
+      <div class="tip-item">
+        <span class="tip-bullet">•</span>
+        <span>Wear comfortable, breathable yoga attire; practice on an empty or light stomach.</span>
+      </div>
+      <div class="tip-item">
+        <span class="tip-bullet">•</span>
+        <span>Enjoy your complimentary trial session with certified yoga masters in Whitefield.</span>
+      </div>
+    </div>
+
+    <hr style="border: none; border-top: 1px solid var(--warm-border); margin: 14px 0;">
+
+    <div class="location-info">
+      <div class="location-row">
+        <div class="loc-icon">📍</div>
+        <div>
+          <div style="font-weight: 700; font-size: 0.95rem;">Samyuktha Yoga Academy — Whitefield</div>
+          <div class="loc-address">
+            2nd Floor, The Sujatha Nagesh T Building, near Ambedkar Circle (adj. Dhaba Square), Borewell Road, Nallurhalli, Whitefield, Bengaluru – 560066
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 6px;">
+        <a href="tel:+918892213318" class="btn-action btn-secondary" style="font-size: 0.85rem; padding: 8px 12px;">
+          📞 Call: +91 88922 13318
+        </a>
+        <a href="https://wa.me/918892213318?text=Hello%20Samyuktha%20Yoga,%20I%20have%20a%20question%20regarding%20the%20trial%20class" target="_blank" class="btn-action btn-whatsapp" style="font-size: 0.85rem; padding: 8px 12px;">
+          💬 WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // State variables
+  let selectedGender = "Female";
+  let selectedTime = "7:00 - 8:00 AM";
+  let selectedExp = "Beginner";
+  let selectedMat = "Yes I have yoga mat";
+  let selectedHealth = ["No health issues"];
+  let chosenDateStr = "";
+  let currentPassNumber = "EX768947159";
+
+  const FIRESTORE_PROJECT_ID = "project-c3fb9f1e-de4a-4e72-b60";
+  const FIRESTORE_DATABASE_ID = "ai-studio-android-samyukth-c57ebe12-85c2-43af-a5b1-fe3935da03cd";
+
+  // Initialize dates
+  function initUpcomingDates() {
+    const container = document.getElementById("quick-dates-container");
+    const dateInput = document.getElementById("trialDate");
+    container.innerHTML = "";
+
+    const upcoming = [];
+    let cur = new Date();
+    while (upcoming.length < 5) {
+      cur.setDate(cur.getDate() + 1);
+      const day = cur.getDay();
+      if (day !== 0 && day !== 6) { // Mon-Fri
+        upcoming.push(new Date(cur));
+      }
+    }
+
+    upcoming.forEach((d, index) => {
+      const dayName = d.toLocaleDateString("en-US", { weekday: 'short' });
+      const dayNum = d.toLocaleDateString("en-US", { day: 'numeric', month: 'short' });
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+      const pill = document.createElement("div");
+      pill.className = `date-pill ${index === 0 ? 'selected' : ''}`;
+      pill.innerHTML = `<div class="day">${dayName}</div><div class="num">${dayNum}</div>`;
+      pill.onclick = () => {
+        document.querySelectorAll('.date-pill').forEach(el => el.classList.remove('selected'));
+        pill.classList.add('selected');
+        dateInput.value = iso;
+        chosenDateStr = formatDisplayDate(d);
+      };
+      container.appendChild(pill);
+
+      if (index === 0) {
+        dateInput.value = iso;
+        chosenDateStr = formatDisplayDate(d);
+      }
+    });
+
+    // Min date is tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    dateInput.min = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatDisplayDate(d) {
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = months[d.getMonth()];
+    const year = d.getFullYear();
+    return `${day}-${month}-${year}`;
+  }
+
+  function onCustomDateChange(val) {
+    if (!val) return;
+    const parts = val.split('-');
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    const day = d.getDay();
+    if (day === 0 || day === 6) {
+      alert("Classes run Monday through Friday. Please select a weekday.");
+      initUpcomingDates();
+      return;
+    }
+    document.querySelectorAll('.date-pill').forEach(el => el.classList.remove('selected'));
+    chosenDateStr = formatDisplayDate(d);
+  }
+
+  function selectGender(g, btn) {
+    selectedGender = g;
+    document.querySelectorAll('#gender-chips .chip-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+
+  function selectTime(t, btn) {
+    selectedTime = t;
+    document.querySelectorAll('#time-chips .chip-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+
+  function selectExp(e, btn) {
+    selectedExp = e;
+    document.querySelectorAll('#exp-chips .chip-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+
+  function selectMat(m, btn) {
+    selectedMat = m;
+    document.querySelectorAll('#mat-chips .chip-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+
+  function toggleHealth(cond, btn) {
+    if (cond === "No health issues") {
+      selectedHealth = ["No health issues"];
+      document.querySelectorAll('#health-chips .chip-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      return;
+    }
+
+    // Deselect "No health issues"
+    selectedHealth = selectedHealth.filter(c => c !== "No health issues");
+    const noHealthBtn = document.querySelector('#health-chips .chip-btn');
+    if (noHealthBtn) noHealthBtn.classList.remove('selected');
+
+    if (selectedHealth.includes(cond)) {
+      selectedHealth = selectedHealth.filter(c => c !== cond);
+      btn.classList.remove('selected');
+      if (selectedHealth.length === 0) {
+        selectedHealth = ["No health issues"];
+        if (noHealthBtn) noHealthBtn.classList.add('selected');
+      }
+    } else {
+      selectedHealth.push(cond);
+      btn.classList.add('selected');
+    }
+  }
+
+  // Handle Form Submission
+  async function handleFormSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById("submit-btn");
+    btn.disabled = true;
+    btn.innerHTML = "⏳ Generating Pass & Booking...";
+
+    const firstName = document.getElementById("firstName").value.trim();
+    const lastName = document.getElementById("lastName").value.trim();
+    const mobile = document.getElementById("mobile").value.trim();
+    const age = document.getElementById("age").value.trim();
+    const bodyWeight = document.getElementById("bodyWeight").value.trim();
+
+    if (!firstName || mobile.length < 8) {
+      alert("Please enter your first name and a valid mobile number.");
+      btn.disabled = false;
+      btn.innerHTML = "✓ Confirm Free Trial Session & Get QR Pass";
+      return;
+    }
+
+    const fullName = `${firstName} ${lastName}`.trim();
+    const randDigits = Math.floor(100000000 + Math.random() * 900000000);
+    const passNumber = `EX${randDigits}`;
+    currentPassNumber = passNumber;
+    const bookingId = `SAM-${Math.floor(10000 + Math.random() * 90000)}`;
+    const docName = `projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/studios/samyuktha_studio_default/leads/${bookingId}`;
+
+    const commitPayload = {
+      writes: [
+        {
+          update: {
+            name: docName,
+            fields: {
+              userId: { stringValue: "samyuktha_studio_default" },
+              firstName: { stringValue: firstName.slice(0, 80) },
+              lastName: { stringValue: lastName.slice(0, 80) },
+              mobile: { stringValue: mobile.slice(0, 30) },
+              gender: { stringValue: selectedGender.slice(0, 30) },
+              age: { stringValue: age.slice(0, 20) },
+              bodyWeight: { stringValue: bodyWeight.slice(0, 20) },
+              healthCondition0: { stringValue: (selectedHealth[0] || "No health issues").slice(0, 200) },
+              healthCondition1: { stringValue: selectedHealth.slice(1).join(", ").slice(0, 200) },
+              trialTime: { stringValue: selectedTime.slice(0, 60) },
+              yogaExperience: { stringValue: selectedExp.slice(0, 60) },
+              trialDate: { stringValue: chosenDateStr.slice(0, 30) },
+              status: { stringValue: "Pending" },
+              priority: { integerValue: "3" },
+              hasYogaMat: { stringValue: selectedMat.slice(0, 60) },
+              bookingId: { stringValue: bookingId },
+              passNumber: { stringValue: passNumber },
+              source: { stringValue: "Web Booking Link" }
+            }
+          },
+          currentDocument: { exists: false },
+          updateTransforms: [
+            { fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" },
+            { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
+          ]
+        }
+      ]
+    };
+
+    // Save lead to Firestore REST :commit endpoint (server timestamp guarantees rule compliance)
+    try {
+      const url = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents:commit`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(commitPayload)
+      });
+      if (!response.ok) {
+        console.warn("Firestore sync HTTP error:", response.status, await response.text());
+      }
+    } catch (err) {
+      console.warn("Firestore sync network notice:", err);
+    }
+
+    // Render pass
+    document.getElementById("disp-pass-num").innerText = passNumber;
+    document.getElementById("disp-date").innerText = chosenDateStr.replace(/-/g, " ");
+    document.getElementById("disp-time").innerText = selectedTime;
+    document.getElementById("disp-name").innerText = fullName;
+
+    // Generate QR
+    const qrContainer = document.getElementById("qrcode-canvas");
+    qrContainer.innerHTML = "";
+    new QRCode(qrContainer, {
+      text: `SAMYUKTHA_TRIAL|${passNumber}|${bookingId}|${fullName}|${mobile}|${chosenDateStr}|${selectedTime}`,
+      width: 100,
+      height: 100,
+      colorDark: "#B25E3B",
+      colorLight: "#FFFFFF",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    // Setup WhatsApp Share Link
+    const waText = encodeURIComponent(
+      `*Samyuktha Yoga Academy — Trial Pass*\n` +
+      `Pass No: ${passNumber}\n` +
+      `Guest: ${fullName}\n` +
+      `Date: ${chosenDateStr}\n` +
+      `Time: ${selectedTime}\n` +
+      `Location: Borewell Road, Whitefield\n` +
+      `Book yours: ${window.location.href}`
+    );
+    document.getElementById("btn-wa-share").href = `https://wa.me/?text=${waText}`;
+
+    // Switch views
+    document.getElementById("trial-form").style.display = "none";
+    const passContainer = document.getElementById("pass-container");
+    passContainer.style.display = "block";
+    passContainer.scrollIntoView({ behavior: 'smooth' });
+
+    // Automatic download pass card after brief render timeout
+    setTimeout(() => {
+      downloadPassImage(passNumber);
+    }, 700);
+  }
+
+  // Download pass card as PNG
+  function downloadPassImage(passNo) {
+    const targetPassNo = passNo || currentPassNumber || "EX768947159";
+    const cardEl = document.getElementById("pass-card-to-capture");
+    html2canvas(cardEl, { scale: 2, backgroundColor: '#FAF7F2', useCORS: true }).then(canvas => {
+      const link = document.createElement("a");
+      link.download = `Samyuktha-Yoga-Trial-Pass-${targetPassNo}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }).catch(err => {
+      console.log("Download capture notice:", err);
+    });
+  }
+
+  function resetForm() {
+    document.getElementById("trial-form").reset();
+    initUpcomingDates();
+    document.getElementById("trial-form").style.display = "block";
+    document.getElementById("pass-container").style.display = "none";
+    document.getElementById("submit-btn").disabled = false;
+    document.getElementById("submit-btn").innerHTML = "✓ Confirm Free Trial Session & Get QR Pass";
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Initialize on load
+  window.addEventListener("DOMContentLoaded", initUpcomingDates);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "StudioProfile": {
+      "title": "StudioProfile",
+      "description": "Studio configuration, branding, currency, and workspace role preference scoped to the studio workspace.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Studio workspace identifier owning this profile."
+        },
+        "centerName": {
+          "type": "string",
+          "description": "Display name of the yoga studio center."
+        },
+        "slogan": {
+          "type": "string",
+          "description": "Studio tagline or motto."
+        },
+        "email": {
+          "type": "string",
+          "description": "Studio contact email."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Studio contact phone number."
+        },
+        "website": {
+          "type": "string",
+          "description": "Studio website URL."
+        },
+        "logoUri": {
+          "type": "string",
+          "description": "Local URI or path to the custom studio logo."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR", "GBP"],
+          "description": "Currency code for revenue and package pricing."
+        },
+        "activeRole": {
+          "type": "string",
+          "enum": ["ADMIN", "MANAGER", "MEMBER"],
+          "description": "Active studio view mode selected by the user."
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial studio seed data has been populated."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() at creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp() on edits."
+        }
+      },
+      "required": ["userId", "centerName", "currency", "activeRole", "seeded", "createdAt", "updatedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Yoga studio member enrollment record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "gender": { "type": "string" },
+        "age": { "type": "string" },
+        "plan": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Expiring Soon", "Expired", "Paused"]
+        },
+        "startDate": { "type": "string" },
+        "expires": { "type": "string" },
+        "bodyWeight": { "type": "string" },
+        "healthConditions": { "type": "string" },
+        "yogaExperience": { "type": "string" },
+        "preferredSlot": { "type": "string" },
+        "customMessage": { "type": "string" },
+        "photoUri": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "mobile", "gender", "plan", "status", "createdAt", "updatedAt"]
+    },
+    "AttendanceLog": {
+      "title": "AttendanceLog",
+      "description": "Member or visitor check-in log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "type": { "type": "string", "enum": ["Member", "Visitor"] },
+        "classType": { "type": "string" },
+        "method": { "type": "string" },
+        "status": { "type": "string" },
+        "photoUri": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "date", "time", "type", "classType", "method", "status", "createdAt", "updatedAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Trial booking and CRM lead with follow-up notes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "gender": { "type": "string" },
+        "age": { "type": "string" },
+        "bodyWeight": { "type": "string" },
+        "healthCondition0": { "type": "string" },
+        "healthCondition1": { "type": "string" },
+        "trialTime": { "type": "string" },
+        "yogaExperience": { "type": "string" },
+        "trialDate": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Trial Completed", "Trial Postponed", "Membership Purchased", "Not Interested"]
+        },
+        "priority": { "type": "integer" },
+        "hasYogaMat": { "type": "string" },
+        "bookingId": { "type": "string" },
+        "passNumber": { "type": "string" },
+        "source": { "type": "string" },
+        "notes": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "firstName", "mobile", "status", "priority", "createdAt", "updatedAt"]
+    },
+    "StudioPackage": {
+      "title": "StudioPackage",
+      "description": "Membership or class-pack pricing package.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "duration": { "type": "string" },
+        "price": { "type": "string" },
+        "discountedPrice": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "type", "duration", "price", "createdAt", "updatedAt"]
+    },
+    "YogaClass": {
+      "title": "YogaClass",
+      "description": "Yoga class template definition.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "instructor": { "type": "string" },
+        "startTime": { "type": "string" },
+        "days": { "type": "array" },
+        "capacity": { "type": "integer" },
+        "enrolled": { "type": "integer" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "instructor", "startTime", "capacity", "enrolled", "status", "createdAt", "updatedAt"]
+    },
+    "ClassSchedule": {
+      "title": "ClassSchedule",
+      "description": "Weekly timetable slot entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "classType": { "type": "string" },
+        "coach": { "type": "string" },
+        "day": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "classType", "coach", "day", "startTime", "endTime", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/studios/{studioId}": {
+      "schema": { "$ref": "#/entities/StudioProfile" },
+      "description": "Studio configuration document scoped to the studio workspace."
+    },
+    "/studios/{studioId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Enrolled studio members scoped to the studio workspace."
+    },
+    "/studios/{studioId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceLog" },
+      "description": "Attendance check-in logs scoped to the studio workspace."
+    },
+    "/studios/{studioId}/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Trial booking leads and follow-up notes scoped to the studio workspace."
+    },
+    "/studios/{studioId}/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/StudioPackage" },
+      "description": "Membership packages scoped to the studio workspace."
+    },
+    "/studios/{studioId}/yoga_classes/{classId}": {
+      "schema": { "$ref": "#/entities/YogaClass" },
+      "description": "Yoga class definitions scoped to the studio workspace."
+    },
+    "/studios/{studioId}/class_schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ClassSchedule" },
+      "description": "Weekly timetable entries scoped to the studio workspace."
+    }
+  }
+}
