@@ -1,11 +1,5 @@
 package com.samyukthayoga.studio.ui.screens.leads
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,12 +22,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
@@ -121,17 +112,6 @@ fun LeadsScreen(
                     Text("CSV")
                 }
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            PublicTrialBookingLinkCard(
-                context = context,
-                onCopied = {
-                    scope.launch {
-                        snackbarHostState.showSnackbar("Trial booking link copied! Share with prospective members.")
-                    }
-                }
-            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -369,135 +349,6 @@ private fun LeadCard(
                         StatusPill("${lead.notes.size} Notes", SageSoft, SagePrimary)
                     }
                     StatusPill(lead.yogaExperience.split(" ").firstOrNull().orEmpty().ifBlank { "Trial" }, WarmSurfaceSubtle, InkSecondary)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PublicTrialBookingLinkCard(
-    context: Context,
-    onCopied: () -> Unit
-) {
-    val bookingUrl = com.samyukthayoga.studio.data.repository.StudioRepository.PUBLIC_BOOKING_URL
-    val shareMessage = "Namaste! Book your free trial yoga session at Samyuktha Yoga Academy (Whitefield) without installing any app:\n$bookingUrl"
-
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = WarmSurface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, SagePrimary.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-            .testTag("public_booking_link_card")
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(SageSoft)
-                ) {
-                    Icon(Icons.Default.Language, contentDescription = null, tint = SagePrimary, modifier = Modifier.size(20.dp))
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Public Web Booking Link",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = InkPrimary
-                    )
-                    Text(
-                        text = "Prospective members can book online without installing the app",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = InkMuted
-                    )
-                }
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(WarmSurfaceSubtle)
-                    .border(1.dp, WarmBorder, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = bookingUrl,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SagePrimary,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        val clip = ClipData.newPlainText("Trial Booking Link", bookingUrl)
-                        clipboard?.setPrimaryClip(clip)
-                        onCopied()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp)
-                        .testTag("copy_booking_link_button")
-                ) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Copy Link", style = MaterialTheme.typography.labelMedium)
-                }
-
-                Button(
-                    onClick = {
-                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, shareMessage)
-                            putExtra(Intent.EXTRA_SUBJECT, "Samyuktha Yoga Free Trial Session")
-                        }
-                        context.startActivity(Intent.createChooser(sendIntent, "Share Booking Link"))
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp)
-                        .testTag("share_booking_link_button")
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Share", style = MaterialTheme.typography.labelMedium)
-                }
-
-                IconButton(
-                    onClick = {
-                        runCatching {
-                            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(bookingUrl))
-                            context.startActivity(browserIntent)
-                        }
-                    },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .border(1.dp, WarmBorder, RoundedCornerShape(8.dp))
-                        .testTag("preview_booking_link_button")
-                ) {
-                    Icon(Icons.Default.Language, contentDescription = "Open in browser", tint = SagePrimary)
                 }
             }
         }
