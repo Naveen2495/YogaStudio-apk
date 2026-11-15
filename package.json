@@ -1,0 +1,12 @@
+{
+  "name": "samyuktha-yoga-booking",
+  "version": "1.0.0",
+  "description": "Public trial booking web page for Samyuktha Yoga Academy",
+  "scripts": {
+    "start": "node web_server.js",
+    "dev": "node web_server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
