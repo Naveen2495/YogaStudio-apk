@@ -1,0 +1,46 @@
+/* Packages page styling */
+.icon-btn-small {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0.35rem;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+}
+
+.icon-btn-small:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.package-description {
+  color: var(--text-primary);
+  line-height: 1.45;
+  text-align: left;
+}
+
+@media (max-width: 768px) {
+  .dashboard-card.glass-panel {
+    padding: 1rem !important;
+    border-radius: 12px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .dashboard-card h3 {
+    font-size: 0.95rem !important; /* Reduced 2 levels from 1.2rem */
+    text-align: left;
+  }
+
+  .package-description {
+    font-size: 0.75rem !important; /* Reduced 2 levels */
+  }
+
+  .package-description span {
+    font-size: 0.75rem;
+  }
+}

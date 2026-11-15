@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 130" width="600" height="130" role="img" aria-label="Samyuktha Yoga">
+  <defs>
+    <linearGradient id="syGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF6210"/>
+      <stop offset="1" stop-color="#b45433"/>
+    </linearGradient>
+  </defs>
+  <!-- Lotus / om mark -->
+  <g transform="translate(8,12)">
+    <path d="M30 14 C30 30 22 40 14 46 C20 40 26 30 30 22 C34 30 40 40 46 46 C38 40 30 30 30 14 Z" fill="url(#syGrad)"/>
+    <path d="M30 26 C30 38 24 46 18 52 C22 46 26 38 30 32 C34 38 38 46 42 52 C36 46 30 38 30 26 Z" fill="#1C0D0A" opacity="0.18"/>
+    <circle cx="30" cy="58" r="5" fill="url(#syGrad)"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="78" y="58" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-weight="700" fill="#1C0D0A">Samyuktha</text>
+  <text x="78" y="98" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#b45433">Yoga</text>
+</svg>

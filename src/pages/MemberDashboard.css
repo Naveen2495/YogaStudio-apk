@@ -1,0 +1,1735 @@
+/* ==========================================================================
+   Samyuktha Yoga Sanctuary — Member Dashboard Boutique Redesign
+   ========================================================================== */
+
+:root {
+  --sanctuary-bg: #FAF8F5;
+  --sanctuary-surface: #FFFFFF;
+  --sanctuary-surface-subtle: #F5F2EB;
+  --sanctuary-border: #E8E3DA;
+  --sanctuary-border-light: #F0ECE4;
+  
+  --sanctuary-sage-dark: #2E381F;
+  --sanctuary-sage-deep: #43522E;
+  --sanctuary-sage: #5F6E3B;
+  --sanctuary-sage-light: #7C8B56;
+  --sanctuary-sage-soft: #EEF2E6;
+  
+  --sanctuary-terracotta: #C2410C;
+  --sanctuary-terracotta-soft: #FFEDD5;
+  
+  --sanctuary-gold: #D97706;
+  --sanctuary-gold-soft: #FEF3C7;
+  
+  --sanctuary-ink: #1C1917;
+  --sanctuary-ink-secondary: #57534E;
+  --sanctuary-ink-muted: #8E8880;
+  
+  --sanctuary-radius-sm: 8px;
+  --sanctuary-radius-md: 14px;
+  --sanctuary-radius-lg: 20px;
+  --sanctuary-radius-xl: 28px;
+  
+  --sanctuary-shadow-sm: 0 2px 6px rgba(28, 25, 23, 0.04);
+  --sanctuary-shadow-md: 0 8px 24px -4px rgba(28, 25, 23, 0.08);
+  --sanctuary-shadow-lg: 0 16px 36px -8px rgba(28, 25, 23, 0.12);
+}
+
+.member-portal-wrapper {
+  background-color: #e6cdb2;
+  min-height: 0;
+  flex: 1 0 auto;
+  padding-top: 20px;
+  padding-bottom: 80px;
+  padding-left: 25px;
+  padding-right: 25px;
+  margin-left: 0px;
+  margin-right: 0px;
+  max-width: 1400px;
+  font-family: inherit;
+  color: var(--sanctuary-ink);
+  box-sizing: border-box;
+}
+
+/* Toast */
+.boutique-toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 9999;
+  background: var(--sanctuary-sage-dark);
+  color: #FFFFFF;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 12px 30px rgba(46, 56, 31, 0.35);
+  animation: toastPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes toastPop {
+  from { opacity: 0; transform: translateY(-12px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   1. Sanctuary Header
+   ───────────────────────────────────────────────────────────────────────── */
+.boutique-member-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.header-greeting-block {
+  flex: 1;
+  min-width: 280px;
+}
+
+.greeting-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--sanctuary-surface-subtle);
+  border: 1px solid var(--sanctuary-border);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--sanctuary-sage-deep);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.lotus-emoji {
+  font-size: 0.95rem;
+}
+
+.greeting-heading {
+  font-size: 2.1rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0 0 6px 0;
+  color: var(--sanctuary-ink);
+  line-height: 1.15;
+}
+
+.greeting-name {
+  color: var(--sanctuary-sage);
+  background: linear-gradient(135deg, #43522E 0%, #7C8B56 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.greeting-subtext {
+  font-size: 0.9rem;
+  color: var(--sanctuary-ink-secondary);
+  margin: 0;
+  max-width: 620px;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+/* Member Switcher */
+.member-profile-selector-container {
+  position: relative;
+}
+
+.member-selector-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--sanctuary-surface);
+  border: 1px solid var(--sanctuary-border);
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: var(--sanctuary-shadow-sm);
+  transition: all 0.2s ease;
+}
+
+.member-selector-btn:hover {
+  border-color: var(--sanctuary-sage-light);
+  box-shadow: var(--sanctuary-shadow-md);
+}
+
+.avatar-chip {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5F6E3B 0%, #7C8B56 100%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.selector-meta {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.selector-title {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  color: var(--sanctuary-ink-muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.selector-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--sanctuary-ink);
+}
+
+.selector-arrow {
+  color: var(--sanctuary-ink-secondary);
+  transition: transform 0.2s ease;
+}
+
+.selector-arrow.open {
+  transform: rotate(180deg);
+}
+
+.member-selector-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 290px;
+  background: var(--sanctuary-surface);
+  border: 1px solid var(--sanctuary-border);
+  border-radius: var(--sanctuary-radius-md);
+  box-shadow: var(--sanctuary-shadow-lg);
+  z-index: 1000;
+  overflow: hidden;
+  animation: toastPop 0.2s ease;
+}
+
+.menu-header {
+  padding: 10px 14px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--sanctuary-ink-muted);
+  letter-spacing: 0.05em;
+  background: var(--sanctuary-surface-subtle);
+  border-bottom: 1px solid var(--sanctuary-border);
+}
+
+.menu-list {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 1px solid var(--sanctuary-border-light);
+  transition: background 0.15s ease;
+}
+
+.menu-item:hover {
+  background: var(--sanctuary-surface-subtle);
+}
+
+.menu-item.selected {
+  background: var(--sanctuary-sage-soft);
+}
+
+.menu-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #7C8B56;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.8rem;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.menu-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.menu-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-info .name {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--sanctuary-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-info .plan {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--sanctuary-ink-muted);
+}
+
+.check-icon {
+  color: var(--sanctuary-sage);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   2. Boutique Studio Digital Pass Hero Card
+   ───────────────────────────────────────────────────────────────────────── */
+.sanctuary-pass-section {
+  margin-bottom: 24px;
+}
+
+.sanctuary-pass-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1C2314 0%, #2F3B1E 45%, #46572E 100%);
+  border-radius: 24px;
+  padding: 26px 30px;
+  color: #FFFFFF;
+  box-shadow: 
+    0 20px 45px -10px rgba(35, 45, 20, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 0 0 1px rgba(180, 195, 150, 0.25);
+}
+
+.pass-watermark {
+  position: absolute;
+  right: -20px;
+  bottom: -40px;
+  font-size: 15rem;
+  opacity: 0.04;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pass-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.pass-brand-stamp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #FBBF24;
+  box-shadow: 0 0 10px #FBBF24;
+}
+
+.brand-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #FFFFFF;
+  text-transform: uppercase;
+}
+
+.brand-sub {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: #D1D5DB;
+  opacity: 0.75;
+  margin-left: 4px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.pass-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pass-status-pill.active {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  color: #6EE7B7;
+}
+
+.pass-status-pill.expiring {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  color: #FCD34D;
+}
+
+.pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.8s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  50% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.7; }
+}
+
+.pass-card-middle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.pass-member-profile {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.pass-avatar-frame {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+}
+
+.pass-avatar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pass-initials {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #FFE082;
+}
+
+.pass-info-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pass-pass-number {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: #CBD5E1;
+  font-family: monospace;
+  font-weight: 600;
+}
+
+.pass-member-name {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+}
+
+.pass-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: #FFE082;
+  font-weight: 600;
+}
+
+.pass-qr-trigger-col {
+  display: flex;
+  align-items: center;
+}
+
+.pass-qr-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #FFFFFF;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: all 0.2s ease;
+}
+
+.pass-qr-button:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.pass-card-bottom {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  flex-wrap: wrap;
+}
+
+.pass-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pass-meta-item .meta-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #9CA3AF;
+  font-weight: 600;
+}
+
+.pass-meta-item .meta-val {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+.pass-meta-item .meta-val.highlight {
+  color: #A7F3D0;
+  font-weight: 700;
+}
+
+.pass-meta-divider {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   3. Boutique Quick Ribbon
+   ───────────────────────────────────────────────────────────────────────── */
+.boutique-quick-ribbon {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 22px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.boutique-quick-ribbon::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-action-pill {
+  flex: 1;
+  min-width: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--sanctuary-surface);
+  border: 1px solid var(--sanctuary-border);
+  border-radius: var(--sanctuary-radius-md);
+  padding: 12px 16px;
+  color: var(--sanctuary-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--sanctuary-shadow-sm);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.quick-action-pill:hover {
+  border-color: var(--sanctuary-sage);
+  background: var(--sanctuary-surface-subtle);
+  transform: translateY(-2px);
+  box-shadow: var(--sanctuary-shadow-md);
+}
+
+.fire-color {
+  color: #EA580C;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   4. Boutique Tabs Bar
+   ───────────────────────────────────────────────────────────────────────── */
+.boutique-tabs-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--sanctuary-border);
+  -webkit-overflow-scrolling: touch;
+}
+
+.boutique-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.boutique-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border: none;
+  background: transparent;
+  color: var(--sanctuary-ink-secondary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 999px;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.boutique-tab-btn:hover {
+  background: var(--sanctuary-surface-subtle);
+  color: var(--sanctuary-ink);
+}
+
+.boutique-tab-btn.active {
+  background: var(--sanctuary-sage);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(95, 110, 59, 0.25);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   5. Metrics Cards Grid
+   ───────────────────────────────────────────────────────────────────────── */
+.glanceable-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.metric-tile {
+  background: var(--sanctuary-surface);
+  border: 1px solid var(--sanctuary-border);
+  border-radius: var(--sanctuary-radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--sanctuary-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: all 0.2s ease;
+}
+
+.metric-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sanctuary-shadow-md);
+}
+
+.metric-icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-sage .metric-icon-wrap {
+  background: var(--sanctuary-sage-soft);
+  color: var(--sanctuary-sage);
+}
+
+.card-terracotta .metric-icon-wrap {
+  background: var(--sanctuary-terracotta-soft);
+  color: var(--sanctuary-terracotta);
+}
+
+.card-gold .metric-icon-wrap {
+  background: var(--sanctuary-gold-soft);
+  color: var(--sanctuary-gold);
+}
+
+.card-stone .metric-icon-wrap {
+  background: var(--sanctuary-surface-subtle);
+  color: var(--sanctuary-ink-secondary);
+}
+
+.metric-data {
+  display: flex;
+  flex-direction: column;
+}
+
+.metric-val {
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--sanctuary-ink);
+  line-height: 1.1;
+}
+
+.val-unit {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--sanctuary-ink-secondary);
+}
+
+.metric-lbl {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sanctuary-ink-muted);
+  margin-top: 2px;
+}
+
+.metric-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--sanctuary-ink-secondary);
+  font-weight: 500;
+  padding-top: 8px;
+  border-top: 1px solid var(--sanctuary-border-light);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   6. Weekly Calendar Strip Card
+   ───────────────────────────────────────────────────────────────────────── */
+.weekly-calendar-strip-card {
+  background: var(--sanctuary-surface);
+  border: 1px solid var(--sanctuary-border);
+  border-radius: var(--sanctuary-radius-lg);
+  padding: 20px 24px;
+  box-shadow: var(--sanctuary-shadow-sm);
+  margin-bottom: 24px;
+}
+
+.strip-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.strip-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.strip-title-row .icon-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--sanctuary-sage-soft);
+  color: var(--sanctuary-sage);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.strip-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--sanctuary-ink);
+  margin: 0;
+}
+
+.strip-sub {
+  font-size: 0.78rem;
+  color: var(--sanctuary-ink-muted);
+}
+
+.strip-summary-pill {
+  background: var(--sanctuary-surface-subtle);
+  border: 1px solid var(--sanctuary-border);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--sanctuary-sage-deep);
+}
+
+.strip-days-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+}
+
+.day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border-radius: var(--sanctuary-radius-md);
+  background: var(--sanctuary-surface-subtle);
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.day-cell.today {
+  border-color: var(--sanctuary-gold);
+  background: var(--sanctuary-gold-soft);
+}
+
+.day-cell.attended {
+  border-color: #A7F3D0;
+  background: #F0FDF4;
+}
+
+.day-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--sanctuary-ink-muted);
+  letter-spacing: 0.04em;
+}
+
+.day-disc {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  background: var(--sanctuary-surface);
+  color: var(--sanctuary-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.day-cell.today .day-disc {
+  background: var(--sanctuary-gold);
+  color: #FFFFFF;
+}
+
+.day-cell.attended .day-disc {
+  background: var(--sanctuary-sage);
+  color: #FFFFFF;
+}
+
+.check-attended {
+  stroke-width: 2.5;
+}
+
+.day-status {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--sanctuary-ink-secondary);
+}
+
+.day-cell.attended .day-status {
+  color: var(--sanctuary-sage);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   7. Upcoming Studio Classes
+   ───────────────────────────────────────────────────────────────────────── */
+.boutique-classes-section {
+  margin-bottom: 28px;
+}
+
+.section-head-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--sanctuary-ink);
+}
+
+.section-desc {
+  font-size: 0.82rem;
+  color: var(--sanctuary-ink-muted);
+  display: block;
+  margin-top: 2px;
+}
+
+.class-filter-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filter-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--sanctuary-border);
+  background: var(--sanctuary-surface);
+  color: var(--sanctuary-ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.filter-pill:hover {
+  background: var(--sanctuary-surface-subtle);
+  color: var(--sanctuary-ink);
+}
+
+.filter-pill.active {
+  background: var(--sanctuary-sage-deep);
+  color: #FFFFFF;
+  border-color: var(--sanctuary-sage-deep);
+}
+
+.classes-luxury-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 18px;
+}
+
+.class-luxury-card {
+  background: var(--sanctuary-surface);
+  border: 1px solid var(--sanctuary-border);
+  border-radius: var(--sanctuary-radius-lg);
+  padding: 20px;
+  box-shadow: var(--sanctuary-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  transition: all 0.2s ease;
+}
+
+.class-luxury-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--sanctuary-shadow-md);
+  border-color: var(--sanctuary-sage-light);
+}
+
+.class-luxury-card.reserved {
+  border-color: #6EE7B7;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F0FDF4 100%);
+}
+
+.class-card-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.class-day-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--sanctuary-surface-subtle);
+  color: var(--sanctuary-sage-deep);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.class-intensity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--sanctuary-terracotta);
+}
+
+.class-name {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--sanctuary-ink);
+  margin: 0 0 10px 0;
+  line-height: 1.3;
+}
+
+.class-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meta-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--sanctuary-ink-secondary);
+}
+
+.coach-line {
+  margin-top: 4px;
+}
+
+.coach-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sanctuary-sage-soft);
+  color: var(--sanctuary-sage);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.reserve-cta-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--sanctuary-radius-md);
+  border: 1px solid var(--sanctuary-sage);
+  background: transparent;
+  color: var(--sanctuary-sage);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.reserve-cta-btn:hover {
+  background: var(--sanctuary-sage);
+  color: #FFFFFF;
+}
+
+.reserve-cta-btn.is-reserved {
+  background: #059669;
+  border-color: #059669;
+  color: #FFFFFF;
+}
+
+.empty-class-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px 20px;
+  background: var(--sanctuary-surface);
+  border-radius: var(--sanctuary-radius-lg);
+  border: 1px dashed var(--sanctuary-border);
+  color: var(--sanctuary-ink-muted);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   8. Attendance Chart & Records
+   ───────────────────────────────────────────────────────────────────────── */
+.attendance-analytics-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.boutique-card {
+  background: var(--sanctuary-surface);
+  border: 1px solid var(--sanctuary-border);
+  border-radius: var(--sanctuary-radius-lg);
+  padding: 22px 24px;
+  box-shadow: var(--sanctuary-shadow-sm);
+}
+
+.card-headline-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--sanctuary-ink);
+  margin: 0;
+}
+
+.card-subtitle {
+  font-size: 0.78rem;
+  color: var(--sanctuary-ink-muted);
+  display: block;
+  margin-top: 2px;
+}
+
+.chart-wrapper {
+  margin-top: 10px;
+}
+
+.recent-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.log-row-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--sanctuary-radius-md);
+  background: var(--sanctuary-surface-subtle);
+  border: 1px solid var(--sanctuary-border-light);
+  transition: all 0.15s ease;
+}
+
+.log-row-item:hover {
+  background: #FFFFFF;
+  border-color: var(--sanctuary-border);
+}
+
+.log-date-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--sanctuary-surface);
+  border: 1px solid var(--sanctuary-border);
+  flex-shrink: 0;
+}
+
+.log-date-badge .day-num {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--sanctuary-ink);
+  line-height: 1;
+}
+
+.log-date-badge .month-str {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--sanctuary-ink-muted);
+}
+
+.log-detail-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.log-detail-col .class-title {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--sanctuary-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.log-detail-col .time-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--sanctuary-ink-muted);
+}
+
+.log-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #059669;
+  background: #ECFDF5;
+  padding: 3px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.empty-log-state {
+  text-align: center;
+  padding: 30px 15px;
+  color: var(--sanctuary-ink-muted);
+  font-size: 0.85rem;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   9. Milestones Tracker Integration
+   ───────────────────────────────────────────────────────────────────────── */
+.boutique-milestones-wrapper {
+  margin-bottom: 28px;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   10. Membership Packages Grid
+   ───────────────────────────────────────────────────────────────────────── */
+.boutique-packages-section {
+  margin-bottom: 28px;
+}
+
+.packages-boutique-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.pkg-luxury-card {
+  background: var(--sanctuary-surface);
+  border: 1px solid var(--sanctuary-border);
+  border-radius: var(--sanctuary-radius-lg);
+  padding: 24px;
+  box-shadow: var(--sanctuary-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  transition: all 0.2s ease;
+}
+
+.pkg-luxury-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--sanctuary-sage);
+  box-shadow: var(--sanctuary-shadow-md);
+}
+
+.pkg-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.pkg-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--sanctuary-ink);
+  margin: 0;
+}
+
+.pkg-pricing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.pkg-price-now {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--sanctuary-sage-deep);
+}
+
+.pkg-price-old {
+  font-size: 0.82rem;
+  text-decoration: line-through;
+  color: var(--sanctuary-ink-muted);
+}
+
+.pkg-meta-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tag-pill {
+  background: var(--sanctuary-surface-subtle);
+  border: 1px solid var(--sanctuary-border);
+  color: var(--sanctuary-ink-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.pkg-perks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.perk-bullet {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--sanctuary-ink-secondary);
+  line-height: 1.4;
+}
+
+.bullet-leaf {
+  font-size: 0.85rem;
+}
+
+.pkg-action-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 18px;
+  background: var(--sanctuary-sage-soft);
+  color: var(--sanctuary-sage-deep);
+  border: 1px solid var(--sanctuary-sage-light);
+  border-radius: var(--sanctuary-radius-md);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.pkg-action-btn:hover {
+  background: var(--sanctuary-sage);
+  color: #FFFFFF;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   11. Digital Pass & QR Key Modal (Apple Wallet Style)
+   ───────────────────────────────────────────────────────────────────────── */
+.pass-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 25, 23, 0.65);
+  backdrop-filter: blur(8px);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.pass-modal-sheet {
+  background: #FFFFFF;
+  border-radius: 28px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  animation: modalPop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes modalPop {
+  from { opacity: 0; transform: translateY(20px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pass-modal-drag-handle {
+  display: none;
+  width: 40px;
+  height: 4px;
+  background: #E2DDD5;
+  border-radius: 999px;
+  margin: 12px auto 0 auto;
+}
+
+.pass-modal-header {
+  padding: 20px 24px 14px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--sanctuary-border-light);
+}
+
+.pass-modal-header .modal-sub {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--sanctuary-sage);
+  text-transform: uppercase;
+  display: block;
+}
+
+.pass-modal-header .modal-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--sanctuary-ink);
+  margin: 2px 0 0 0;
+}
+
+.modal-close-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--sanctuary-surface-subtle);
+  border: 1px solid var(--sanctuary-border);
+  color: var(--sanctuary-ink-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.modal-close-icon-btn:hover {
+  background: var(--sanctuary-border);
+  color: var(--sanctuary-ink);
+}
+
+.pass-modal-content {
+  padding: 20px 24px;
+}
+
+.pass-ticket-card {
+  background: #FAF8F5;
+  border: 1px solid #E5DFD5;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.03);
+  text-align: center;
+}
+
+.ticket-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--sanctuary-sage-deep);
+  letter-spacing: 0.05em;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #D6CFBE;
+  margin-bottom: 16px;
+}
+
+.brand-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--sanctuary-gold);
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.ticket-status {
+  background: #D1FAE5;
+  color: #065F46;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.ticket-member {
+  margin-bottom: 18px;
+}
+
+.ticket-member .name {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--sanctuary-ink);
+  margin: 0;
+}
+
+.ticket-member .pass-id {
+  display: block;
+  font-size: 0.74rem;
+  font-family: monospace;
+  color: var(--sanctuary-ink-muted);
+  margin-top: 2px;
+}
+
+.ticket-member .plan-name {
+  display: inline-block;
+  font-size: 0.8rem;
+  color: var(--sanctuary-sage-deep);
+  font-weight: 600;
+  margin-top: 6px;
+  background: #FFFFFF;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sanctuary-border);
+}
+
+.ticket-qr-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.qr-box {
+  background: #FFFFFF;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid #E2DDD5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+.qr-caption {
+  font-size: 0.74rem;
+  color: var(--sanctuary-ink-muted);
+  max-width: 240px;
+}
+
+.ticket-barcode {
+  padding-top: 12px;
+  border-top: 1px dashed #D6CFBE;
+}
+
+.barcode-lines {
+  height: 28px;
+  background: repeating-linear-gradient(
+    90deg,
+    #1C1917 0px,
+    #1C1917 2px,
+    transparent 2px,
+    transparent 4px,
+    #1C1917 4px,
+    #1C1917 7px,
+    transparent 7px,
+    transparent 9px,
+    #1C1917 9px,
+    #1C1917 11px
+  );
+  margin-bottom: 4px;
+  border-radius: 2px;
+}
+
+.barcode-num {
+  font-size: 0.72rem;
+  font-family: monospace;
+  color: var(--sanctuary-ink-secondary);
+  letter-spacing: 0.15em;
+}
+
+.pass-modal-footer {
+  padding: 14px 24px;
+  border-top: 1px solid var(--sanctuary-border-light);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-modal-close {
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--sanctuary-radius-md);
+  background: var(--sanctuary-sage-dark);
+  color: #FFFFFF;
+  border: none;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.btn-modal-close:hover {
+  background: var(--sanctuary-sage-deep);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   12. Empty States
+   ───────────────────────────────────────────────────────────────────────── */
+.member-dashboard-empty-state {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.empty-card-inner {
+  background: var(--sanctuary-surface);
+  border: 1px solid var(--sanctuary-border);
+  border-radius: 24px;
+  padding: 40px 30px;
+  max-width: 480px;
+  text-align: center;
+  box-shadow: var(--sanctuary-shadow-md);
+}
+
+.empty-icon-wrap {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: var(--sanctuary-sage-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px auto;
+}
+
+.empty-card-inner h2 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin: 0 0 10px 0;
+}
+
+.empty-card-inner p {
+  font-size: 0.88rem;
+  color: var(--sanctuary-ink-secondary);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   13. Responsive Media Queries (Mobile First Perfection)
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .glanceable-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .attendance-analytics-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .member-portal-wrapper {
+    padding: 16px 14px calc(24px + env(safe-area-inset-bottom, 0px)) 14px;
+  }
+
+  .greeting-heading {
+    font-size: 1.65rem;
+  }
+
+  .sanctuary-pass-card {
+    padding: 20px 18px;
+    border-radius: 20px;
+  }
+
+  .pass-avatar-frame {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+  }
+
+  .pass-member-name {
+    font-size: 1.35rem;
+  }
+
+  .pass-card-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .pass-meta-divider {
+    display: none;
+  }
+
+  .glanceable-metrics-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .metric-tile {
+    padding: 14px 14px;
+  }
+
+  .metric-val {
+    font-size: 1.4rem;
+  }
+
+  .strip-days-row {
+    gap: 6px;
+  }
+
+  .day-cell {
+    padding: 8px 3px;
+  }
+
+  .day-disc {
+    width: 30px;
+    height: 30px;
+    font-size: 0.8rem;
+  }
+
+  .day-status {
+    font-size: 0.64rem;
+  }
+
+  .classes-luxury-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .packages-boutique-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pass-modal-sheet {
+    max-width: 100vw;
+    width: 100%;
+    border-radius: 24px 24px 0 0;
+    max-height: 90vh;
+    animation: slideUpMobile 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .pass-modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .pass-modal-drag-handle {
+    display: block;
+  }
+}
+
+.member-dashboard-main {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+@keyframes slideUpMobile {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
