@@ -60,6 +60,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.samyukthayoga.studio.data.model.LeadEntity
+import com.samyukthayoga.studio.data.repository.ExternalLeadsDbStatus
+import com.samyukthayoga.studio.data.repository.StudioRepository
 import com.samyukthayoga.studio.ui.components.StatusPill
 import com.samyukthayoga.studio.ui.theme.InkMuted
 import com.samyukthayoga.studio.ui.theme.InkPrimary
@@ -67,7 +69,11 @@ import com.samyukthayoga.studio.ui.theme.InkSecondary
 import com.samyukthayoga.studio.ui.theme.SagePrimary
 import com.samyukthayoga.studio.ui.theme.SageSoft
 import com.samyukthayoga.studio.ui.theme.StatusActive
+import com.samyukthayoga.studio.ui.theme.StatusActiveBg
 import com.samyukthayoga.studio.ui.theme.StatusDanger
+import com.samyukthayoga.studio.ui.theme.StatusDangerBg
+import com.samyukthayoga.studio.ui.theme.StatusInfo
+import com.samyukthayoga.studio.ui.theme.StatusInfoBg
 import com.samyukthayoga.studio.ui.theme.WarmBorder
 import com.samyukthayoga.studio.ui.theme.WarmSurface
 import com.samyukthayoga.studio.ui.theme.WarmSurfaceSubtle
@@ -82,7 +88,7 @@ fun AddTrialLeadDialog(
     var lastName by remember { mutableStateOf("") }
     var mobile by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf("Female") }
-    var trialDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    var trialDate by remember { mutableStateOf(StudioRepository.formatDisplayDate(LocalDate.now())) }
     var trialTime by remember { mutableStateOf("07:00 AM") }
     var experience by remember { mutableStateOf("Beginner") }
     var healthNote by remember { mutableStateOf("") }
@@ -133,7 +139,7 @@ fun AddTrialLeadDialog(
                     OutlinedTextField(
                         value = trialDate,
                         onValueChange = { trialDate = it },
-                        label = { Text("Trial Date (YYYY-MM-DD)") },
+                        label = { Text("Trial Date (DD-MM-YYYY)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -275,7 +281,7 @@ fun LeadDetailSheet(
                         }
                     }
 
-                    LeadProfileRow("Trial Date & Slot", "${lead.trialDate} • ${lead.trialTime.ifBlank { "TBD" }}")
+                    LeadProfileRow("Trial Date & Slot", "${StudioRepository.formatDisplayDate(lead.trialDate)} • ${lead.trialTime.ifBlank { "TBD" }}")
                     LeadProfileRow("Gender / Age / Weight", "${lead.gender} • Age ${lead.age.ifBlank { "-" }} • ${lead.bodyWeight.ifBlank { "-" }} kg")
                     LeadProfileRow("Experience", lead.yogaExperience.ifBlank { "Beginner" })
                     LeadProfileRow("Yoga Mat", lead.hasYogaMat.ifBlank { "Not specified" })
@@ -326,7 +332,7 @@ fun LeadDetailSheet(
                         OutlinedTextField(
                             value = followUpDate,
                             onValueChange = { followUpDate = it },
-                            label = { Text("Follow-up YYYY-MM-DD (Opt)") },
+                            label = { Text("Follow-up DD-MM-YYYY (Opt)") },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -369,7 +375,9 @@ fun LeadDetailSheet(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             StatusPill(note.category, SageSoft, SagePrimary)
-                                            note.followUpDate?.let { d -> StatusPill("Due $d", WarmSurface, InkSecondary) }
+                                            note.followUpDate?.takeIf { it.isNotBlank() }?.let { d ->
+                                                StatusPill("Due ${StudioRepository.formatDisplayDate(d)}", WarmSurface, InkSecondary)
+                                            }
                                         }
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
@@ -378,7 +386,7 @@ fun LeadDetailSheet(
                                             textDecoration = if (note.completed) TextDecoration.LineThrough else TextDecoration.None,
                                             color = InkPrimary
                                         )
-                                        Text(note.timestamp, style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                                        Text(StudioRepository.formatDisplayDate(note.timestamp), style = MaterialTheme.typography.labelSmall, color = InkMuted)
                                     }
                                     IconButton(onClick = { onDeleteNote(note.id) }) {
                                         Icon(Icons.Default.DeleteOutline, contentDescription = "Delete note", tint = StatusDanger)
@@ -409,3 +417,325 @@ private fun LeadProfileRow(label: String, value: String) {
         Text(text = value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = InkPrimary)
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TrialSourceConfigSheet(
+    externalDbStatus: ExternalLeadsDbStatus,
+    externalProjectId: String,
+    externalApiKey: String,
+    externalDatabaseId: String,
+    externalCollection: String,
+    bookingUrl: String,
+    feedUrl: String,
+    isSyncing: Boolean,
+    syncNotice: String?,
+    syncNoticeIsError: Boolean,
+    onDismiss: () -> Unit,
+    onSaveAndTestExternalDb: (projectId: String, apiKey: String, databaseId: String, collectionName: String) -> Unit,
+    onAutoDetectExternalDb: (bookingUrl: String) -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onShareUrl: (String) -> Unit,
+    onSaveAndSync: (bookingUrl: String, feedUrl: String) -> Unit,
+    onSaveOnly: (bookingUrl: String, feedUrl: String) -> Unit,
+    onImportFileClick: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var editableProjectId by remember(externalProjectId) { mutableStateOf(externalProjectId) }
+    var editableApiKey by remember(externalApiKey) { mutableStateOf(externalApiKey) }
+    var editableDatabaseId by remember(externalDatabaseId) { mutableStateOf(externalDatabaseId) }
+    var editableCollection by remember(externalCollection) { mutableStateOf(externalCollection) }
+    var editableBookingUrl by remember(bookingUrl) { mutableStateOf(bookingUrl) }
+    var editableFeedUrl by remember(feedUrl) { mutableStateOf(feedUrl) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = WarmSurface
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Trial Leads Link & Sync",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = InkPrimary
+                    )
+                    Text(
+                        text = "Connect Firestore trial_bookings & booking link",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkMuted
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.Close, contentDescription = "Close trial source settings")
+                }
+            }
+
+            // External Firestore Database section
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(WarmSurfaceSubtle)
+                    .border(1.dp, WarmBorder, RoundedCornerShape(14.dp))
+                    .padding(12.dp)
+            ) {
+                Text(
+                    text = "External Firestore Database (trial_bookings)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = InkPrimary
+                )
+
+                val (statusBg, statusBorder, statusFg, statusText) = when (externalDbStatus) {
+                    is ExternalLeadsDbStatus.Connected -> QuadStatus(
+                        bg = StatusActiveBg,
+                        border = StatusActive.copy(alpha = 0.35f),
+                        fg = StatusActive,
+                        text = "Connected • ${externalDbStatus.leadCount} booking(s) in ${externalDbStatus.collectionName} (${externalDbStatus.projectId})"
+                    )
+                    is ExternalLeadsDbStatus.Connecting -> QuadStatus(
+                        bg = StatusInfoBg,
+                        border = StatusInfo.copy(alpha = 0.35f),
+                        fg = StatusInfo,
+                        text = "Connecting to ${externalDbStatus.databaseId} (${externalDbStatus.collectionName})..."
+                    )
+                    is ExternalLeadsDbStatus.Error -> QuadStatus(
+                        bg = StatusDangerBg,
+                        border = StatusDanger.copy(alpha = 0.35f),
+                        fg = StatusDanger,
+                        text = "${externalDbStatus.code}: ${externalDbStatus.message}"
+                    )
+                    ExternalLeadsDbStatus.NotConfigured -> QuadStatus(
+                        bg = WarmSurface,
+                        border = WarmBorder,
+                        fg = InkSecondary,
+                        text = "Ready to connect to Firestore trial_bookings."
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(statusBg)
+                        .border(1.dp, statusBorder, RoundedCornerShape(10.dp))
+                        .padding(10.dp)
+                        .testTag("trial_db_status_banner")
+                ) {
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = statusFg
+                    )
+                }
+
+                OutlinedTextField(
+                    value = editableDatabaseId,
+                    onValueChange = { editableDatabaseId = it },
+                    label = { Text("Database ID") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("trial_db_id_input")
+                )
+
+                OutlinedTextField(
+                    value = editableCollection,
+                    onValueChange = { editableCollection = it },
+                    label = { Text("Collection Name") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("trial_db_collection_input")
+                )
+
+                OutlinedTextField(
+                    value = editableProjectId,
+                    onValueChange = { editableProjectId = it },
+                    label = { Text("Firebase Project ID (or paste config JSON)") },
+                    placeholder = { Text("project-xxxx or firebase-applet-config.json") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("trial_db_project_id_input")
+                )
+
+                OutlinedTextField(
+                    value = editableApiKey,
+                    onValueChange = { editableApiKey = it },
+                    label = { Text("Web API Key (optional, only if separate project)") },
+                    placeholder = { Text("Optional secondary project API key") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("trial_db_api_key_input")
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = { onAutoDetectExternalDb(editableBookingUrl) },
+                        enabled = !isSyncing,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("trial_db_autodetect_button")
+                    ) {
+                        Text(if (isSyncing) "Detecting..." else "Auto-Detect")
+                    }
+                    Button(
+                        onClick = {
+                            onSaveAndTestExternalDb(
+                                editableProjectId,
+                                editableApiKey,
+                                editableDatabaseId,
+                                editableCollection
+                            )
+                        },
+                        enabled = !isSyncing,
+                        colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("trial_db_save_test_button")
+                    ) {
+                        Text(if (isSyncing) "Testing..." else "Save & Test DB")
+                    }
+                }
+            }
+
+            HorizontalDivider(color = WarmBorder)
+
+            OutlinedTextField(
+                value = editableBookingUrl,
+                onValueChange = { editableBookingUrl = it },
+                label = { Text("Trial Booking Page URL") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("trial_booking_url_input")
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { onOpenUrl(editableBookingUrl) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("trial_source_open_button")
+                ) {
+                    Text("Open Page")
+                }
+                OutlinedButton(
+                    onClick = { onShareUrl(editableBookingUrl) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("trial_source_share_button")
+                ) {
+                    Text("Share Link")
+                }
+            }
+
+            HorizontalDivider(color = WarmBorder)
+
+            OutlinedTextField(
+                value = editableFeedUrl,
+                onValueChange = { editableFeedUrl = it },
+                label = { Text("Leads Feed URL (CSV / JSON) — Optional") },
+                placeholder = { Text("https://... Zoho / Google Sheet CSV or JSON endpoint") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("trial_feed_url_input")
+            )
+
+            Text(
+                text = "Optionally paste a CSV/JSON export feed URL from your booking form backend, or import an exported CSV/JSON file below.",
+                style = MaterialTheme.typography.bodySmall,
+                color = InkMuted
+            )
+
+            if (!syncNotice.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (syncNoticeIsError) StatusDangerBg else SageSoft)
+                        .border(
+                            1.dp,
+                            if (syncNoticeIsError) StatusDanger.copy(alpha = 0.35f) else SagePrimary.copy(alpha = 0.35f),
+                            RoundedCornerShape(12.dp)
+                        )
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = syncNotice,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (syncNoticeIsError) StatusDanger else InkPrimary
+                    )
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { onSaveOnly(editableBookingUrl, editableFeedUrl) },
+                    enabled = !isSyncing,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("trial_source_save_button")
+                ) {
+                    Text("Save Link")
+                }
+                Button(
+                    onClick = { onSaveAndSync(editableBookingUrl, editableFeedUrl) },
+                    enabled = !isSyncing,
+                    colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("trial_source_sync_button")
+                ) {
+                    Text(if (isSyncing) "Checking..." else "Save & Sync")
+                }
+            }
+
+            OutlinedButton(
+                onClick = onImportFileClick,
+                enabled = !isSyncing,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("trial_source_import_file_button")
+            ) {
+                Text("Import Leads CSV / JSON File")
+            }
+        }
+    }
+}
+
+private data class QuadStatus(
+    val bg: androidx.compose.ui.graphics.Color,
+    val border: androidx.compose.ui.graphics.Color,
+    val fg: androidx.compose.ui.graphics.Color,
+    val text: String
+)
+

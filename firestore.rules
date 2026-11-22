@@ -50,6 +50,12 @@ service cloud.firestore {
              isOptString(data, 'email', 120) &&
              isOptString(data, 'phone', 40) &&
              isOptString(data, 'website', 160) &&
+             isOptString(data, 'trialBookingUrl', 500) &&
+             isOptString(data, 'trialLeadsFeedUrl', 500) &&
+             isOptString(data, 'externalLeadsProjectId', 160) &&
+             isOptString(data, 'externalLeadsApiKey', 200) &&
+             isOptString(data, 'externalLeadsDatabaseId', 160) &&
+             isOptString(data, 'externalLeadsCollection', 120) &&
              isOptString(data, 'logoUri', 500) &&
              isReqString(data, 'currency', 3, 10) && data.currency in ['INR', 'USD', 'EUR', 'GBP'] &&
              isReqString(data, 'activeRole', 3, 20) && data.activeRole in ['ADMIN', 'MANAGER', 'MEMBER'] &&
@@ -145,7 +151,7 @@ service cloud.firestore {
 
       allow create: if isStudioWorkspace(studioId) && isValidId(studioId) &&
         incoming().keys().hasAll(['userId', 'centerName', 'currency', 'activeRole', 'seeded', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['userId', 'centerName', 'slogan', 'email', 'phone', 'website', 'logoUri', 'currency', 'activeRole', 'seeded', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'centerName', 'slogan', 'email', 'phone', 'website', 'trialBookingUrl', 'trialLeadsFeedUrl', 'externalLeadsProjectId', 'externalLeadsApiKey', 'externalLeadsDatabaseId', 'externalLeadsCollection', 'logoUri', 'currency', 'activeRole', 'seeded', 'createdAt', 'updatedAt']) &&
         isValidStudioProfile(incoming(), studioId) &&
         isValidTimestampsCreate(incoming());
 
@@ -153,7 +159,7 @@ service cloud.firestore {
         isValidStudioProfile(incoming(), studioId) &&
         incoming().userId == existing().userId &&
         isValidTimestampsUpdate() &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['centerName', 'slogan', 'email', 'phone', 'website', 'logoUri', 'currency', 'activeRole', 'seeded', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['centerName', 'slogan', 'email', 'phone', 'website', 'trialBookingUrl', 'trialLeadsFeedUrl', 'externalLeadsProjectId', 'externalLeadsApiKey', 'externalLeadsDatabaseId', 'externalLeadsCollection', 'logoUri', 'currency', 'activeRole', 'seeded', 'updatedAt']);
 
       allow delete: if isStudioWorkspace(studioId) && isValidId(studioId);
 

@@ -3,4 +3,7 @@
     <string name="app_name">Samyuktha Yoga</string>
     <string name="studio_tagline">Realign, transform and thrive</string>
     <string name="studio_location">Borewell Road, Whitefield</string>
+    <string name="leads_firestore_database_id" translatable="false">ai-studio-6ecf278f-6857-4b47-8777-9b7d0df5b4cb</string>
+    <string name="default_leads_collection" translatable="false">trial_bookings</string>
+    <string name="default_trial_booking_url" translatable="false">https://samyukthayoga.com/book-a-free-trial/</string>
 </resources>

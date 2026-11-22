@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.samyukthayoga.studio.data.model.MemberEntity
+import com.samyukthayoga.studio.data.repository.StudioRepository
 import com.samyukthayoga.studio.ui.components.AvatarBadge
 import com.samyukthayoga.studio.ui.theme.InkMuted
 import com.samyukthayoga.studio.ui.theme.InkPrimary
@@ -67,7 +68,6 @@ import com.samyukthayoga.studio.ui.theme.WarmSurfaceSubtle
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,7 +167,7 @@ fun ManualCheckInSheet(
                 ) {
                     Icon(Icons.Default.Event, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(checkInDate.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)))
+                    Text(StudioRepository.formatDisplayDate(checkInDate))
                 }
             }
 

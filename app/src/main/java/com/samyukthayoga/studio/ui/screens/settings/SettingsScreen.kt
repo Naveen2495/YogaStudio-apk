@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Save
@@ -54,6 +55,7 @@ import com.samyukthayoga.studio.ui.theme.InkMuted
 import com.samyukthayoga.studio.ui.theme.InkPrimary
 import com.samyukthayoga.studio.ui.theme.InkSecondary
 import com.samyukthayoga.studio.ui.theme.SagePrimary
+import com.samyukthayoga.studio.ui.theme.StatusDanger
 import com.samyukthayoga.studio.ui.theme.WarmBorder
 import com.samyukthayoga.studio.ui.theme.WarmSandBg
 import com.samyukthayoga.studio.ui.theme.WarmSurface
@@ -63,7 +65,8 @@ import java.io.File
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    snackbarHostState: SnackbarHostState
+    snackbarHostState: SnackbarHostState,
+    onLogout: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -74,6 +77,11 @@ fun SettingsScreen(
     var email by remember { mutableStateOf(state.settings.email) }
     var phone by remember { mutableStateOf(state.settings.phone) }
     var website by remember { mutableStateOf(state.settings.website) }
+    var trialBookingUrl by remember { mutableStateOf(state.settings.trialBookingUrl) }
+    var trialLeadsFeedUrl by remember { mutableStateOf(state.settings.trialLeadsFeedUrl) }
+    var externalLeadsDatabaseId by remember { mutableStateOf(state.settings.externalLeadsDatabaseId) }
+    var externalLeadsCollection by remember { mutableStateOf(state.settings.externalLeadsCollection) }
+    var externalLeadsProjectId by remember { mutableStateOf(state.settings.externalLeadsProjectId) }
     var logoUri by remember { mutableStateOf(state.settings.logoUri) }
     var currency by remember { mutableStateOf(state.settings.currency) }
 
@@ -83,6 +91,11 @@ fun SettingsScreen(
         email = state.settings.email
         phone = state.settings.phone
         website = state.settings.website
+        trialBookingUrl = state.settings.trialBookingUrl
+        trialLeadsFeedUrl = state.settings.trialLeadsFeedUrl
+        externalLeadsDatabaseId = state.settings.externalLeadsDatabaseId
+        externalLeadsCollection = state.settings.externalLeadsCollection
+        externalLeadsProjectId = state.settings.externalLeadsProjectId
         logoUri = state.settings.logoUri
         currency = state.settings.currency
     }
@@ -196,6 +209,53 @@ fun SettingsScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = trialBookingUrl,
+                        onValueChange = { trialBookingUrl = it },
+                        label = { Text("Trial Booking Link") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_trial_booking_url_input")
+                    )
+                    OutlinedTextField(
+                        value = trialLeadsFeedUrl,
+                        onValueChange = { trialLeadsFeedUrl = it },
+                        label = { Text("Trial Leads Feed URL (CSV / JSON)") },
+                        placeholder = { Text("Optional form export feed URL") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_trial_feed_url_input")
+                    )
+                    OutlinedTextField(
+                        value = externalLeadsDatabaseId,
+                        onValueChange = { externalLeadsDatabaseId = it },
+                        label = { Text("Trial Bookings Firestore Database ID") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_external_leads_db_input")
+                    )
+                    OutlinedTextField(
+                        value = externalLeadsCollection,
+                        onValueChange = { externalLeadsCollection = it },
+                        label = { Text("Trial Bookings Collection Name") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_external_leads_collection_input")
+                    )
+                    OutlinedTextField(
+                        value = externalLeadsProjectId,
+                        onValueChange = { externalLeadsProjectId = it },
+                        label = { Text("External Firebase Project ID (Optional)") },
+                        placeholder = { Text("Leave blank if in same Firebase project") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_external_leads_project_input")
+                    )
 
                     Text("Currency", style = MaterialTheme.typography.labelLarge, color = InkSecondary)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -218,6 +278,11 @@ fun SettingsScreen(
                                     email = email.trim(),
                                     phone = phone.trim(),
                                     website = website.trim(),
+                                    trialBookingUrl = trialBookingUrl.trim().ifBlank { "https://samyukthayoga.com/book-a-free-trial/" },
+                                    trialLeadsFeedUrl = trialLeadsFeedUrl.trim(),
+                                    externalLeadsProjectId = externalLeadsProjectId.trim(),
+                                    externalLeadsDatabaseId = externalLeadsDatabaseId.trim().ifBlank { "ai-studio-6ecf278f-6857-4b47-8777-9b7d0df5b4cb" },
+                                    externalLeadsCollection = externalLeadsCollection.trim().ifBlank { "trial_bookings" },
                                     logoUri = logoUri,
                                     currency = currency
                                 )
@@ -308,6 +373,41 @@ fun SettingsScreen(
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("Active Packages", color = InkSecondary)
                         Text("${state.packageCount}", fontWeight = FontWeight.Bold, color = InkPrimary)
+                    }
+                }
+            }
+        }
+
+        // Session & Logout Card
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = WarmSurface),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, WarmBorder, RoundedCornerShape(16.dp))
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Text("Account & Session", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                    Text(
+                        text = "Sign out of your current studio session on this device.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkMuted
+                    )
+                    OutlinedButton(
+                        onClick = onLogout,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDanger),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_logout_button")
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Log out")
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Log Out")
                     }
                 }
             }

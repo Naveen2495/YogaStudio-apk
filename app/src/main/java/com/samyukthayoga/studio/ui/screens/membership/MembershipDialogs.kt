@@ -60,6 +60,7 @@ import com.samyukthayoga.studio.data.model.AttendanceEntity
 import com.samyukthayoga.studio.data.model.LeadEntity
 import com.samyukthayoga.studio.data.model.MemberEntity
 import com.samyukthayoga.studio.data.model.PackageEntity
+import com.samyukthayoga.studio.data.repository.StudioRepository
 import com.samyukthayoga.studio.ui.components.AvatarBadge
 import com.samyukthayoga.studio.ui.components.StatusPill
 import com.samyukthayoga.studio.ui.theme.InkMuted
@@ -117,9 +118,16 @@ fun MemberEditorDialog(
         )
     }
     var startDate by remember {
-        mutableStateOf(initialMember?.startDate?.ifBlank { LocalDate.now().toString() } ?: LocalDate.now().toString())
+        mutableStateOf(
+            initialMember?.startDate?.takeIf { it.isNotBlank() }?.let { StudioRepository.formatDisplayDate(it) }
+                ?: StudioRepository.formatDisplayDate(LocalDate.now())
+        )
     }
-    var expires by remember { mutableStateOf(initialMember?.expires.orEmpty()) }
+    var expires by remember {
+        mutableStateOf(
+            initialMember?.expires?.takeIf { it.isNotBlank() }?.let { StudioRepository.formatDisplayDate(it) }.orEmpty()
+        )
+    }
     var healthConditions by remember { mutableStateOf(initialMember?.healthConditions.orEmpty()) }
     var preferredSlot by remember { mutableStateOf(initialMember?.preferredSlot.orEmpty()) }
     var photoUri by remember { mutableStateOf(initialMember?.photoUri.orEmpty()) }
@@ -175,7 +183,11 @@ fun MemberEditorDialog(
     }
 
     LaunchedEffect(startDate, plan) {
-        if (initialMember == null || initialMember.plan != plan || initialMember.startDate != startDate || expires.isBlank()) {
+        val initialFormattedStart = initialMember?.startDate
+            ?.takeIf { it.isNotBlank() }
+            ?.let { StudioRepository.formatDisplayDate(it) }
+            .orEmpty()
+        if (initialMember == null || initialMember.plan != plan || initialFormattedStart != startDate || expires.isBlank()) {
             expires = onComputeExpiry(startDate, plan)
         }
     }
@@ -321,7 +333,7 @@ fun MemberEditorDialog(
                     OutlinedTextField(
                         value = startDate,
                         onValueChange = { startDate = it },
-                        label = { Text("Start (YYYY-MM-DD)") },
+                        label = { Text("Start (DD-MM-YYYY)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -406,7 +418,7 @@ fun RenewMemberDialog(
     var selectedPlan by remember {
         mutableStateOf(member.plan.ifBlank { packages.firstOrNull()?.name ?: "Monthly Standard" })
     }
-    var startDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    var startDate by remember { mutableStateOf(StudioRepository.formatDisplayDate(LocalDate.now())) }
     var expanded by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -440,7 +452,7 @@ fun RenewMemberDialog(
                 OutlinedTextField(
                     value = startDate,
                     onValueChange = { startDate = it },
-                    label = { Text("Start Date (YYYY-MM-DD)") },
+                    label = { Text("Start Date (DD-MM-YYYY)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -492,7 +504,7 @@ fun ImportFromTrialsDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(lead.fullName, style = MaterialTheme.typography.titleSmall, color = InkPrimary)
-                                Text("${lead.mobile} • Trial: ${lead.trialDate}", style = MaterialTheme.typography.bodySmall, color = InkMuted)
+                                Text("${lead.mobile} • Trial: ${StudioRepository.formatDisplayDate(lead.trialDate)}", style = MaterialTheme.typography.bodySmall, color = InkMuted)
                             }
                             StatusPill("Select", SageSoft, SagePrimary)
                         }
@@ -529,7 +541,7 @@ fun MemberAttendanceLogDialog(
                         ) {
                             Column {
                                 Text(log.classType, style = MaterialTheme.typography.titleSmall, color = InkPrimary)
-                                Text("${log.date} • ${log.time}", style = MaterialTheme.typography.bodySmall, color = InkMuted)
+                                Text("${StudioRepository.formatDisplayDate(log.date)} • ${log.time}", style = MaterialTheme.typography.bodySmall, color = InkMuted)
                             }
                             StatusPill(log.status, StatusActiveBg, StatusActive)
                         }

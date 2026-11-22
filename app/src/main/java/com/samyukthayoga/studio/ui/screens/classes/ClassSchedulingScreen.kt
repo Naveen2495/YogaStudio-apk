@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Schedule
@@ -32,7 +31,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samyukthayoga.studio.ui.components.EmptyStateCard
 import com.samyukthayoga.studio.ui.components.StatusPill
+import com.samyukthayoga.studio.ui.components.TopRightAddButton
 import com.samyukthayoga.studio.ui.theme.InkMuted
 import com.samyukthayoga.studio.ui.theme.InkPrimary
 import com.samyukthayoga.studio.ui.theme.InkSecondary
@@ -91,16 +90,32 @@ fun ClassSchedulingScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Text(
-                text = "Weekly Class Timetable",
-                style = MaterialTheme.typography.headlineMedium,
-                color = InkPrimary
-            )
-            Text(
-                text = "${state.schedules.size} scheduled weekly slots",
-                style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Weekly Class Timetable",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = InkPrimary
+                    )
+                    Text(
+                        text = "${state.schedules.size} scheduled weekly slots",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkMuted
+                    )
+                }
+                if (canModify) {
+                    Spacer(modifier = Modifier.width(12.dp))
+                    TopRightAddButton(
+                        contentDescription = "Add schedule slot",
+                        onClick = { showAddDialog = true },
+                        modifier = Modifier.testTag("schedule_add_fab")
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -131,7 +146,7 @@ fun ClassSchedulingScreen(
             } else {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 84.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     daysToRender.forEach { dayName ->
@@ -215,20 +230,6 @@ fun ClassSchedulingScreen(
                         }
                     }
                 }
-            }
-        }
-
-        if (canModify) {
-            FloatingActionButton(
-                onClick = { showAddDialog = true },
-                containerColor = SagePrimary,
-                contentColor = WarmSurface,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(20.dp)
-                    .testTag("schedule_add_fab")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add schedule slot")
             }
         }
     }

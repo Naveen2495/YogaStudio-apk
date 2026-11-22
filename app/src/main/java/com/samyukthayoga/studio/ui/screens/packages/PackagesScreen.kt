@@ -13,13 +13,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
@@ -31,7 +31,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samyukthayoga.studio.data.model.PackageEntity
 import com.samyukthayoga.studio.ui.components.EmptyStateCard
 import com.samyukthayoga.studio.ui.components.StatusPill
+import com.samyukthayoga.studio.ui.components.TopRightAddButton
 import com.samyukthayoga.studio.ui.theme.InkMuted
 import com.samyukthayoga.studio.ui.theme.InkPrimary
 import com.samyukthayoga.studio.ui.theme.InkSecondary
@@ -90,13 +90,30 @@ fun PackagesScreen(
     Box(modifier = Modifier.fillMaxSize().background(WarmSandBg)) {
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 84.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             item {
-                Column {
-                    Text("Membership Packages", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
-                    Text("Manage studio plans, class packs, and promotional pricing.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Membership Packages", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
+                        Text("Manage studio plans, class packs, and promotional pricing.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+                    }
+                    if (canModify) {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        TopRightAddButton(
+                            contentDescription = "Add package",
+                            onClick = {
+                                editingPkg = null
+                                showCreate = true
+                            },
+                            modifier = Modifier.testTag("packages_add_fab")
+                        )
+                    }
                 }
             }
 
@@ -157,20 +174,6 @@ fun PackagesScreen(
                         }
                     }
                 }
-            }
-        }
-
-        if (canModify) {
-            FloatingActionButton(
-                onClick = {
-                    editingPkg = null
-                    showCreate = true
-                },
-                containerColor = SagePrimary,
-                contentColor = WarmSurface,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp).testTag("packages_add_fab")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add package")
             }
         }
     }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
@@ -31,7 +31,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,9 +53,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.samyukthayoga.studio.data.repository.StudioRepository
 import com.samyukthayoga.studio.ui.components.AvatarBadge
 import com.samyukthayoga.studio.ui.components.EmptyStateCard
 import com.samyukthayoga.studio.ui.components.StatusPill
+import com.samyukthayoga.studio.ui.components.TopRightAddButton
 import com.samyukthayoga.studio.ui.components.shareTextCsv
 import com.samyukthayoga.studio.ui.theme.InkMuted
 import com.samyukthayoga.studio.ui.theme.InkPrimary
@@ -74,8 +75,6 @@ import com.samyukthayoga.studio.ui.theme.WarmSurface
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,7 +107,7 @@ fun AttendanceScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text("Attendance Log", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
                         Text(
                             text = "${state.totalInPeriod} check-ins in ${state.selectedPeriod.label.lowercase()} view",
@@ -116,17 +115,32 @@ fun AttendanceScreen(
                             color = InkMuted
                         )
                     }
-                    OutlinedButton(
-                        onClick = {
-                            shareTextCsv(context, "Samyuktha Yoga Attendance (${state.selectedDate})", viewModel.buildCsvExport())
-                        },
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("attendance_export_csv_button")
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Download, contentDescription = "Export CSV")
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("CSV")
+                        OutlinedButton(
+                            onClick = {
+                                shareTextCsv(
+                                    context,
+                                    "Samyuktha Yoga Attendance (${StudioRepository.formatDisplayDate(state.selectedDate)})",
+                                    viewModel.buildCsvExport()
+                                )
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("attendance_export_csv_button")
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = "Export CSV")
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("CSV")
+                        }
+                        TopRightAddButton(
+                            contentDescription = "Manual check-in",
+                            onClick = { showManualSheet = true },
+                            modifier = Modifier.testTag("attendance_manual_fab")
+                        )
                     }
                 }
             }
@@ -158,7 +172,7 @@ fun AttendanceScreen(
                         ) {
                             Icon(Icons.Default.CalendarMonth, contentDescription = "Choose anchor date")
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(state.selectedDate.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)))
+                            Text(StudioRepository.formatDisplayDate(state.selectedDate))
                         }
 
                         OutlinedButton(
@@ -267,19 +281,7 @@ fun AttendanceScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(84.dp)) }
-        }
-
-        FloatingActionButton(
-            onClick = { showManualSheet = true },
-            containerColor = SagePrimary,
-            contentColor = WarmSurface,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(20.dp)
-                .testTag("attendance_manual_fab")
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "Manual check-in")
+            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 
@@ -293,10 +295,11 @@ fun AttendanceScreen(
                 viewModel.recordManualCheckIn(date, classType, selectedIds, visitorName) { added, skipped ->
                     showManualSheet = false
                     scope.launch {
+                        val formattedDate = StudioRepository.formatDisplayDate(date)
                         val msg = when {
                             added > 0 && skipped > 0 -> "Marked $added check-in(s). Skipped $skipped duplicate(s)."
-                            added > 0 -> "Successfully marked $added check-in(s) for $date."
-                            skipped > 0 -> "All selected entries already checked in on $date."
+                            added > 0 -> "Successfully marked $added check-in(s) for $formattedDate."
+                            skipped > 0 -> "All selected entries already checked in on $formattedDate."
                             else -> "No entries recorded."
                         }
                         snackbarHostState.showSnackbar(msg)

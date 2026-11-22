@@ -29,6 +29,30 @@
           "type": "string",
           "description": "Studio website URL."
         },
+        "trialBookingUrl": {
+          "type": "string",
+          "description": "Public trial booking page URL shared with prospective students."
+        },
+        "trialLeadsFeedUrl": {
+          "type": "string",
+          "description": "Optional JSON or CSV endpoint URL for syncing trial lead submissions."
+        },
+        "externalLeadsProjectId": {
+          "type": "string",
+          "description": "Optional Firebase Project ID if the trial bookings database is in another Firebase project."
+        },
+        "externalLeadsApiKey": {
+          "type": "string",
+          "description": "Optional Firebase Web API key for the secondary trial leads project."
+        },
+        "externalLeadsDatabaseId": {
+          "type": "string",
+          "description": "Firestore Database ID containing external trial bookings."
+        },
+        "externalLeadsCollection": {
+          "type": "string",
+          "description": "Firestore collection name containing external trial bookings."
+        },
         "logoUri": {
           "type": "string",
           "description": "Local URI or path to the custom studio logo."

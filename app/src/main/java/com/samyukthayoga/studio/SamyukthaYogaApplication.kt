@@ -9,10 +9,15 @@ class SamyukthaYogaApplication : Application() {
         FirebaseFirestore.getInstance(getString(R.string.firestore_database_id))
     }
 
+    val leadsFirestore: FirebaseFirestore by lazy {
+        FirebaseFirestore.getInstance(getString(R.string.leads_firestore_database_id))
+    }
+
     val repository: StudioRepository by lazy {
         StudioRepository(
             context = this,
-            db = firestore
+            db = firestore,
+            leadsDb = leadsFirestore
         )
     }
 }

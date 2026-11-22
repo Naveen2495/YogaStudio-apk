@@ -21,11 +21,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import android.content.Intent
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HowToReg
@@ -34,13 +31,9 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
@@ -51,21 +44,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -79,12 +68,8 @@ import com.samyukthayoga.studio.data.local.SeedDataProvider
 import com.samyukthayoga.studio.data.model.UserRole
 import com.samyukthayoga.studio.data.repository.StudioRepository
 import com.samyukthayoga.studio.ui.StudioViewModelFactory
-import com.samyukthayoga.studio.ui.components.StatusPill
-import com.samyukthayoga.studio.ui.components.StudioLogoImage
 import com.samyukthayoga.studio.ui.screens.attendance.AttendanceScreen
 import com.samyukthayoga.studio.ui.screens.attendance.AttendanceViewModel
-import com.samyukthayoga.studio.ui.screens.booktrial.BookFreeTrialScreen
-import com.samyukthayoga.studio.ui.screens.booktrial.BookFreeTrialViewModel
 import com.samyukthayoga.studio.ui.screens.classes.ClassSchedulingScreen
 import com.samyukthayoga.studio.ui.screens.classes.ClassesScreen
 import com.samyukthayoga.studio.ui.screens.classes.ClassesViewModel
@@ -100,15 +85,15 @@ import com.samyukthayoga.studio.ui.screens.packages.PackagesScreen
 import com.samyukthayoga.studio.ui.screens.packages.PackagesViewModel
 import com.samyukthayoga.studio.ui.screens.settings.SettingsScreen
 import com.samyukthayoga.studio.ui.screens.settings.SettingsViewModel
-import com.samyukthayoga.studio.ui.theme.InkMuted
 import com.samyukthayoga.studio.ui.theme.InkPrimary
 import com.samyukthayoga.studio.ui.theme.SagePrimary
 import com.samyukthayoga.studio.ui.theme.SageSoft
+import com.samyukthayoga.studio.ui.theme.StatusDanger
+import com.samyukthayoga.studio.ui.theme.StatusDangerBg
+import com.samyukthayoga.studio.ui.theme.WarmBorder
 import com.samyukthayoga.studio.ui.theme.WarmSandBg
 import com.samyukthayoga.studio.ui.theme.WarmSurface
 import com.samyukthayoga.studio.ui.theme.WarmSurfaceSubtle
-import com.samyukthayoga.studio.ui.theme.StatusDanger
-import kotlinx.coroutines.launch
 
 private data class NavDestinationItem(
     val route: AppRoute,
@@ -136,8 +121,6 @@ fun StudioAppShell(
 
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
 
     LaunchedEffect(studioId, initialRole) {
         runCatching {
@@ -149,7 +132,6 @@ fun StudioAppShell(
     }
 
     var showMoreSheet by remember { mutableStateOf(false) }
-    var showRoleMenu by remember { mutableStateOf(false) }
 
     val startDestination: AppRoute = when (activeRole) {
         UserRole.ADMIN -> AppRoute.Dashboard
@@ -172,7 +154,6 @@ fun StudioAppShell(
             add(NavDestinationItem(AppRoute.Packages, "Packages", Icons.Default.Sell, "nav_packages"))
             add(NavDestinationItem(AppRoute.ClassScheduling, "Timetable", Icons.Default.Schedule, "nav_timetable"))
             add(NavDestinationItem(AppRoute.Classes, "Classes", Icons.Default.FitnessCenter, "nav_classes"))
-            add(NavDestinationItem(AppRoute.BookTrial, "Book Trial", Icons.Default.CalendarMonth, "nav_book_trial"))
             if (activeRole == UserRole.ADMIN) {
                 add(NavDestinationItem(AppRoute.Settings, "Settings", Icons.Default.Settings, "nav_settings"))
             }
@@ -189,63 +170,6 @@ fun StudioAppShell(
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             contentWindowInsets = WindowInsets.safeDrawing,
-            topBar = {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = WarmSurface),
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            StudioLogoImage(logoUri = settings.logoUri, size = 34.dp)
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = settings.centerName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = InkPrimary
-                                )
-                                Text(
-                                    text = settings.slogan.ifBlank { "Realign, transform and thrive" },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = InkMuted
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = {
-                                val url = StudioRepository.PUBLIC_BOOKING_URL
-                                val msg = "Namaste! Book your free trial yoga session at Samyuktha Yoga Academy (Whitefield) without installing any app:\n$url"
-                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, msg)
-                                    putExtra(Intent.EXTRA_SUBJECT, "Samyuktha Yoga Free Trial Session")
-                                }
-                                context.startActivity(Intent.createChooser(sendIntent, "Share Booking Link"))
-                            },
-                            modifier = Modifier.testTag("topbar_share_booking_link_button")
-                        ) {
-                            Icon(
-                                Icons.Default.Share,
-                                contentDescription = "Share Public Booking Link",
-                                tint = SagePrimary
-                            )
-                        }
-                        IconButton(
-                            onClick = onLogout,
-                            modifier = Modifier
-                                .padding(end = 8.dp)
-                                .testTag("topbar_logout_button")
-                        ) {
-                            Icon(
-                                Icons.Default.ExitToApp,
-                                contentDescription = "Logout",
-                                tint = InkPrimary
-                            )
-                        }
-                    }
-                )
-            },
             bottomBar = {
                 if (isCompactStaff) {
                     val primaryTabs = staffDestinations.take(4)
@@ -288,6 +212,15 @@ fun StudioAppShell(
                                 modifier = Modifier.testTag(item.testTag)
                             )
                         }
+                        Spacer(modifier = Modifier.weight(1f))
+                        NavigationRailItem(
+                            selected = false,
+                            onClick = onLogout,
+                            icon = { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Log out", tint = StatusDanger) },
+                            label = { Text("Logout", color = StatusDanger) },
+                            modifier = Modifier.testTag("rail_logout_button")
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
 
@@ -302,7 +235,8 @@ fun StudioAppShell(
                             startDestination = startDestination,
                             role = activeRole,
                             factory = factory,
-                            snackbarHostState = snackbarHostState
+                            snackbarHostState = snackbarHostState,
+                            onLogout = onLogout
                         )
                     }
                 }
@@ -350,6 +284,30 @@ fun StudioAppShell(
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = WarmBorder)
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(StatusDangerBg)
+                        .clickable {
+                            showMoreSheet = false
+                            onLogout()
+                        }
+                        .padding(horizontal = 14.dp, vertical = 14.dp)
+                        .testTag("more_logout_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Log out", tint = StatusDanger)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = "Log Out",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = StatusDanger
+                    )
+                }
             }
         }
     }
@@ -372,7 +330,8 @@ private fun StudioNavHost(
     startDestination: AppRoute,
     role: UserRole,
     factory: StudioViewModelFactory,
-    snackbarHostState: SnackbarHostState
+    snackbarHostState: SnackbarHostState,
+    onLogout: () -> Unit
 ) {
     val isAdmin = role == UserRole.ADMIN
 
@@ -386,7 +345,7 @@ private fun StudioNavHost(
         }
         composable<AppRoute.MemberPortal> {
             val vm: MemberPortalViewModel = viewModel(key = studioId, factory = factory)
-            MemberPortalScreen(viewModel = vm, snackbarHostState = snackbarHostState)
+            MemberPortalScreen(viewModel = vm, snackbarHostState = snackbarHostState, onLogout = onLogout)
         }
         composable<AppRoute.Attendance> {
             val vm: AttendanceViewModel = viewModel(key = studioId, factory = factory)
@@ -412,13 +371,9 @@ private fun StudioNavHost(
             val vm: ClassesViewModel = viewModel(key = studioId, factory = factory)
             ClassesScreen(viewModel = vm, snackbarHostState = snackbarHostState, canModify = isAdmin)
         }
-        composable<AppRoute.BookTrial> {
-            val vm: BookFreeTrialViewModel = viewModel(key = studioId, factory = factory)
-            BookFreeTrialScreen(viewModel = vm)
-        }
         composable<AppRoute.Settings> {
             val vm: SettingsViewModel = viewModel(key = studioId, factory = factory)
-            SettingsScreen(viewModel = vm, snackbarHostState = snackbarHostState)
+            SettingsScreen(viewModel = vm, snackbarHostState = snackbarHostState, onLogout = onLogout)
         }
     }
 }

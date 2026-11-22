@@ -31,7 +31,11 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = combine(
         repository.observeSettings(currentUserId),
         repository.observeMembers(currentUserId),
-        repository.observeLeads(currentUserId),
+        repository.observeLeads(currentUserId).catch { err ->
+            if (err.unwrapFirestoreException() == null && err is CancellationException) throw err
+            Log.w("SettingsVM", "Leads stream error", err)
+            emit(emptyList())
+        },
         repository.observePackages(currentUserId)
     ) { settings, members, leads, pkgs ->
         SettingsUiState(

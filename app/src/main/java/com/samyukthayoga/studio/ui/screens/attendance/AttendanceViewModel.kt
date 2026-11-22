@@ -124,17 +124,23 @@ class AttendanceViewModel(
         }
 
         val sorted = if (desc) {
-            filtered.sortedWith(compareByDescending<AttendanceEntity> { it.date }.thenByDescending { it.id })
+            filtered.sortedWith(
+                compareByDescending<AttendanceEntity> { StudioRepository.parseFlexibleDate(it.date) ?: LocalDate.MIN }
+                    .thenByDescending { it.id }
+            )
         } else {
-            filtered.sortedWith(compareBy<AttendanceEntity> { it.date }.thenBy { it.id })
+            filtered.sortedWith(
+                compareBy<AttendanceEntity> { StudioRepository.parseFlexibleDate(it.date) ?: LocalDate.MIN }
+                    .thenBy { it.id }
+            )
         }
 
-        val displayFormatter = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)
-        val groups = sorted.groupBy { it.date }.map { (dateStr, dateLogs) ->
-            val parsed = StudioRepository.parseFlexibleDate(dateStr)
+        val groups = sorted.groupBy {
+            StudioRepository.parseFlexibleDate(it.date)?.let { d -> StudioRepository.formatDisplayDate(d) } ?: it.date
+        }.map { (formattedDate, dateLogs) ->
             AttendanceDateGroup(
-                date = dateStr,
-                displayDate = parsed?.format(displayFormatter) ?: dateStr,
+                date = formattedDate,
+                displayDate = formattedDate,
                 logs = dateLogs
             )
         }
@@ -189,10 +195,10 @@ class AttendanceViewModel(
     ) {
         viewModelScope.launch {
             val state = uiState.value
-            val dateStr = date.toString()
+            val dateStr = StudioRepository.formatDisplayDate(date)
             val timeStr = LocalTime.now().format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))
             val existingNamesForDate = state.allLogsForDateCheck
-                .filter { it.date == dateStr }
+                .filter { StudioRepository.parseFlexibleDate(it.date) == date }
                 .map { it.name.trim().lowercase(Locale.ROOT) }
                 .toSet()
 
@@ -245,7 +251,15 @@ class AttendanceViewModel(
     fun buildCsvExport(): String {
         val header = "Name,Type,Class,Date,Time,Method,Status"
         val rows = uiState.value.groupedLogs.flatMap { it.logs }.map { log ->
-            listOf(log.name, log.type, log.classType, log.date, log.time, log.method, log.status)
+            listOf(
+                log.name,
+                log.type,
+                log.classType,
+                StudioRepository.formatDisplayDate(log.date),
+                log.time,
+                log.method,
+                log.status
+            )
                 .joinToString(",") { cell -> "\"${cell.replace("\"", "\"\"")}\"" }
         }
         return (listOf(header) + rows).joinToString("\n")

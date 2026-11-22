@@ -68,15 +68,13 @@ import com.samyukthayoga.studio.ui.theme.WarmBorder
 import com.samyukthayoga.studio.ui.theme.WarmSandBg
 import com.samyukthayoga.studio.ui.theme.WarmSurface
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val todayDisplay = LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH))
+    val todayDisplay = StudioRepository.formatDisplayDate(LocalDate.now())
 
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -242,7 +240,7 @@ fun DashboardScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(trial.fullName, style = MaterialTheme.typography.titleSmall, color = InkPrimary)
                                     Text(
-                                        "${trial.trialDate} • ${trial.trialTime.ifBlank { "TBD" }}",
+                                        "${StudioRepository.formatDisplayDate(trial.trialDate)} • ${trial.trialTime.ifBlank { "TBD" }}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = InkMuted
                                     )

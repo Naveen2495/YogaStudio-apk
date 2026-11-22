@@ -56,7 +56,11 @@ class DashboardViewModel(
 
     val uiState: StateFlow<DashboardUiState> = combine(
         repository.observeAttendance(currentUserId),
-        repository.observeLeads(currentUserId),
+        repository.observeLeads(currentUserId).catch { err ->
+            if (err.unwrapFirestoreException() == null && err is CancellationException) throw err
+            Log.w("DashboardVM", "Leads stream error", err)
+            emit(emptyList())
+        },
         repository.observeMembers(currentUserId),
         repository.observePackages(currentUserId),
         repository.observeSettings(currentUserId),
@@ -74,9 +78,8 @@ class DashboardViewModel(
         val tab = values[5] as RevenuePeriodTab
 
         val today = LocalDate.now()
-        val todayStr = today.toString()
 
-        val logsToday = attendance.filter { it.date == todayStr }
+        val logsToday = attendance.filter { StudioRepository.parseFlexibleDate(it.date) == today }
         val trialsToday = leads.count { StudioRepository.parseFlexibleDate(it.trialDate) == today }
         val activeMembers = members.filter {
             it.status.equals("Active", ignoreCase = true) ||

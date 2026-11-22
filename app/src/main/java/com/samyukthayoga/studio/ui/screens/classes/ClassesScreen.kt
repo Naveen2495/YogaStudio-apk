@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -31,7 +30,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -56,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samyukthayoga.studio.data.model.YogaClassEntity
 import com.samyukthayoga.studio.ui.components.EmptyStateCard
 import com.samyukthayoga.studio.ui.components.StatusPill
+import com.samyukthayoga.studio.ui.components.TopRightAddButton
 import com.samyukthayoga.studio.ui.theme.InkMuted
 import com.samyukthayoga.studio.ui.theme.InkPrimary
 import com.samyukthayoga.studio.ui.theme.InkSecondary
@@ -90,21 +89,38 @@ fun ClassesScreen(
     ) {
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 84.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             item {
-                Column {
-                    Text(
-                        text = "Studio Classes",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = InkPrimary
-                    )
-                    Text(
-                        text = "${state.classes.size} recurring yoga programs",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = InkMuted
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Studio Classes",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = InkPrimary
+                        )
+                        Text(
+                            text = "${state.classes.size} recurring yoga programs",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = InkMuted
+                        )
+                    }
+                    if (canModify) {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        TopRightAddButton(
+                            contentDescription = "Add class",
+                            onClick = {
+                                editingClass = null
+                                showCreate = true
+                            },
+                            modifier = Modifier.testTag("classes_add_fab")
+                        )
+                    }
                 }
             }
 
@@ -206,23 +222,6 @@ fun ClassesScreen(
                         }
                     }
                 }
-            }
-        }
-
-        if (canModify) {
-            FloatingActionButton(
-                onClick = {
-                    editingClass = null
-                    showCreate = true
-                },
-                containerColor = SagePrimary,
-                contentColor = WarmSurface,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(20.dp)
-                    .testTag("classes_add_fab")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add class")
             }
         }
     }

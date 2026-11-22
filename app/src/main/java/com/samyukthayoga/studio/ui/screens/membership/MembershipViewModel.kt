@@ -28,12 +28,6 @@ enum class MemberStatusTab(val label: String) {
     PAUSED("Paused")
 }
 
-enum class MemberViewMode(val label: String) {
-    TILES("Tiles"),
-    GRID("Grid"),
-    LIST("List")
-}
-
 enum class MemberSortField(val label: String) {
     NAME("Name"),
     EXPIRY("Expiry"),
@@ -50,7 +44,6 @@ data class MemberWithStatus(
 data class MembershipUiState(
     val searchQuery: String = "",
     val selectedTab: MemberStatusTab = MemberStatusTab.ALL,
-    val viewMode: MemberViewMode = MemberViewMode.TILES,
     val sortField: MemberSortField = MemberSortField.NAME,
     val sortAscending: Boolean = true,
     val tabCounts: Map<MemberStatusTab, Int> = emptyMap(),
@@ -68,18 +61,20 @@ class MembershipViewModel(
 
     private val searchQuery = MutableStateFlow("")
     private val selectedTab = MutableStateFlow(MemberStatusTab.ALL)
-    private val viewMode = MutableStateFlow(MemberViewMode.TILES)
     private val sortField = MutableStateFlow(MemberSortField.NAME)
     private val sortAscending = MutableStateFlow(true)
 
     val uiState: StateFlow<MembershipUiState> = combine(
         repository.observeMembers(currentUserId),
         repository.observePackages(currentUserId),
-        repository.observeLeads(currentUserId),
+        repository.observeLeads(currentUserId).catch { err ->
+            if (err.unwrapFirestoreException() == null && err is CancellationException) throw err
+            Log.w("MembershipVM", "Leads stream error", err)
+            emit(emptyList())
+        },
         repository.observeAttendance(currentUserId),
         searchQuery,
         selectedTab,
-        viewMode,
         sortField,
         sortAscending
     ) { values ->
@@ -93,9 +88,8 @@ class MembershipViewModel(
         val attendance = values[3] as List<AttendanceEntity>
         val query = values[4] as String
         val tab = values[5] as MemberStatusTab
-        val mode = values[6] as MemberViewMode
-        val sField = values[7] as MemberSortField
-        val sAsc = values[8] as Boolean
+        val sField = values[6] as MemberSortField
+        val sAsc = values[7] as Boolean
 
         val enriched = members.map { m ->
             val days = StudioRepository.daysUntilExpiry(m.expires)
@@ -154,7 +148,6 @@ class MembershipViewModel(
         MembershipUiState(
             searchQuery = query,
             selectedTab = tab,
-            viewMode = mode,
             sortField = sField,
             sortAscending = sAsc,
             tabCounts = counts,
@@ -179,10 +172,6 @@ class MembershipViewModel(
         selectedTab.value = tab
     }
 
-    fun selectViewMode(mode: MemberViewMode) {
-        viewMode.value = mode
-    }
-
     fun selectSortField(field: MemberSortField) {
         if (sortField.value == field) {
             sortAscending.value = !sortAscending.value
@@ -195,15 +184,16 @@ class MembershipViewModel(
     fun saveMember(member: MemberEntity, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
             runCatching {
+                val normalizedStart = member.startDate.ifBlank { StudioRepository.formatDisplayDate(LocalDate.now()) }
                 val computedExpiry = if (member.expires.isBlank()) {
                     repository.calculateExpiry(
-                        member.startDate.ifBlank { LocalDate.now().toString() },
+                        normalizedStart,
                         member.plan
                     )
                 } else {
                     member.expires
                 }
-                repository.saveMember(member.copy(expires = computedExpiry))
+                repository.saveMember(member.copy(startDate = normalizedStart, expires = computedExpiry))
                 onSaved()
             }
         }
@@ -247,6 +237,9 @@ class MembershipViewModel(
         val target = member.name.trim().lowercase(Locale.ROOT)
         return uiState.value.allAttendance
             .filter { it.name.trim().lowercase(Locale.ROOT) == target }
-            .sortedWith(compareByDescending<AttendanceEntity> { it.date }.thenByDescending { it.id })
+            .sortedWith(
+                compareByDescending<AttendanceEntity> { StudioRepository.parseFlexibleDate(it.date) ?: LocalDate.MIN }
+                    .thenByDescending { it.id }
+            )
     }
 }
