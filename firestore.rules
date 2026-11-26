@@ -13,7 +13,7 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
     }
 
     function incoming() {
@@ -38,7 +38,7 @@ service cloud.firestore {
     }
 
     function isValidTimestampsUpdate() {
-      return incoming().createdAt == existing().createdAt &&
+      return (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
              'updatedAt' in incoming() && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
     }
 
@@ -144,10 +144,15 @@ service cloud.firestore {
              isReqString(data, 'endTime', 1, 20);
     }
 
+    // Direct collection support for external/imported trial bookings
+    match /trial_bookings/{bookingId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
     // --- COLLECTION RULES ---
     match /studios/{studioId} {
-      allow get: if isStudioWorkspace(studioId) && isValidId(studioId);
-      allow list: if isStudioWorkspace(studioId);
+      allow read: if isStudioWorkspace(studioId);
 
       allow create: if isStudioWorkspace(studioId) && isValidId(studioId) &&
         incoming().keys().hasAll(['userId', 'centerName', 'currency', 'activeRole', 'seeded', 'createdAt', 'updatedAt']) &&
@@ -158,14 +163,12 @@ service cloud.firestore {
       allow update: if isStudioWorkspace(studioId) && isValidId(studioId) &&
         isValidStudioProfile(incoming(), studioId) &&
         incoming().userId == existing().userId &&
-        isValidTimestampsUpdate() &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['centerName', 'slogan', 'email', 'phone', 'website', 'trialBookingUrl', 'trialLeadsFeedUrl', 'externalLeadsProjectId', 'externalLeadsApiKey', 'externalLeadsDatabaseId', 'externalLeadsCollection', 'logoUri', 'currency', 'activeRole', 'seeded', 'updatedAt']);
+        isValidTimestampsUpdate();
 
       allow delete: if isStudioWorkspace(studioId) && isValidId(studioId);
 
       match /members/{memberId} {
-        allow get: if isStudioWorkspace(studioId) && isValidId(memberId);
-        allow list: if isStudioWorkspace(studioId);
+        allow read: if isStudioWorkspace(studioId);
 
         allow create: if isStudioWorkspace(studioId) && isValidId(memberId) &&
           incoming().keys().hasAll(['userId', 'name', 'mobile', 'gender', 'plan', 'status', 'createdAt', 'updatedAt']) &&
@@ -176,15 +179,13 @@ service cloud.firestore {
         allow update: if isStudioWorkspace(studioId) && isValidId(memberId) &&
           isValidMember(incoming(), studioId) &&
           incoming().userId == existing().userId &&
-          isValidTimestampsUpdate() &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mobile', 'gender', 'age', 'plan', 'status', 'startDate', 'expires', 'bodyWeight', 'healthConditions', 'yogaExperience', 'preferredSlot', 'customMessage', 'photoUri', 'updatedAt']);
+          isValidTimestampsUpdate();
 
         allow delete: if isStudioWorkspace(studioId) && isValidId(memberId);
       }
 
       match /attendance/{attendanceId} {
-        allow get: if isStudioWorkspace(studioId) && isValidId(attendanceId);
-        allow list: if isStudioWorkspace(studioId);
+        allow read: if isStudioWorkspace(studioId);
 
         allow create: if isStudioWorkspace(studioId) && isValidId(attendanceId) &&
           incoming().keys().hasAll(['userId', 'name', 'date', 'time', 'type', 'classType', 'method', 'status', 'createdAt', 'updatedAt']) &&
@@ -195,15 +196,13 @@ service cloud.firestore {
         allow update: if isStudioWorkspace(studioId) && isValidId(attendanceId) &&
           isValidAttendance(incoming(), studioId) &&
           incoming().userId == existing().userId &&
-          isValidTimestampsUpdate() &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'date', 'time', 'type', 'classType', 'method', 'status', 'photoUri', 'updatedAt']);
+          isValidTimestampsUpdate();
 
         allow delete: if isStudioWorkspace(studioId) && isValidId(attendanceId);
       }
 
       match /leads/{leadId} {
-        allow get: if isStudioWorkspace(studioId) && isValidId(leadId);
-        allow list: if isStudioWorkspace(studioId);
+        allow read: if isStudioWorkspace(studioId);
 
         allow create: if isStudioWorkspace(studioId) && isValidId(leadId) &&
           incoming().keys().hasAll(['userId', 'firstName', 'mobile', 'status', 'priority', 'createdAt', 'updatedAt']) &&
@@ -214,15 +213,13 @@ service cloud.firestore {
         allow update: if isStudioWorkspace(studioId) && isValidId(leadId) &&
           isValidLead(incoming(), studioId) &&
           incoming().userId == existing().userId &&
-          isValidTimestampsUpdate() &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['firstName', 'lastName', 'mobile', 'gender', 'age', 'bodyWeight', 'healthCondition0', 'healthCondition1', 'trialTime', 'yogaExperience', 'trialDate', 'status', 'priority', 'hasYogaMat', 'bookingId', 'passNumber', 'source', 'notes', 'updatedAt']);
+          isValidTimestampsUpdate();
 
         allow delete: if isStudioWorkspace(studioId) && isValidId(leadId);
       }
 
       match /packages/{packageId} {
-        allow get: if isStudioWorkspace(studioId) && isValidId(packageId);
-        allow list: if isStudioWorkspace(studioId);
+        allow read: if isStudioWorkspace(studioId);
 
         allow create: if isStudioWorkspace(studioId) && isValidId(packageId) &&
           incoming().keys().hasAll(['userId', 'name', 'type', 'duration', 'price', 'createdAt', 'updatedAt']) &&
@@ -233,15 +230,13 @@ service cloud.firestore {
         allow update: if isStudioWorkspace(studioId) && isValidId(packageId) &&
           isValidPackage(incoming(), studioId) &&
           incoming().userId == existing().userId &&
-          isValidTimestampsUpdate() &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'duration', 'price', 'discountedPrice', 'description', 'updatedAt']);
+          isValidTimestampsUpdate();
 
         allow delete: if isStudioWorkspace(studioId) && isValidId(packageId);
       }
 
       match /yoga_classes/{classId} {
-        allow get: if isStudioWorkspace(studioId) && isValidId(classId);
-        allow list: if isStudioWorkspace(studioId);
+        allow read: if isStudioWorkspace(studioId);
 
         allow create: if isStudioWorkspace(studioId) && isValidId(classId) &&
           incoming().keys().hasAll(['userId', 'name', 'instructor', 'startTime', 'capacity', 'enrolled', 'status', 'createdAt', 'updatedAt']) &&
@@ -252,15 +247,13 @@ service cloud.firestore {
         allow update: if isStudioWorkspace(studioId) && isValidId(classId) &&
           isValidYogaClass(incoming(), studioId) &&
           incoming().userId == existing().userId &&
-          isValidTimestampsUpdate() &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'instructor', 'startTime', 'days', 'capacity', 'enrolled', 'status', 'updatedAt']);
+          isValidTimestampsUpdate();
 
         allow delete: if isStudioWorkspace(studioId) && isValidId(classId);
       }
 
       match /class_schedules/{scheduleId} {
-        allow get: if isStudioWorkspace(studioId) && isValidId(scheduleId);
-        allow list: if isStudioWorkspace(studioId);
+        allow read: if isStudioWorkspace(studioId);
 
         allow create: if isStudioWorkspace(studioId) && isValidId(scheduleId) &&
           incoming().keys().hasAll(['userId', 'classType', 'coach', 'day', 'startTime', 'endTime', 'createdAt', 'updatedAt']) &&
@@ -271,8 +264,7 @@ service cloud.firestore {
         allow update: if isStudioWorkspace(studioId) && isValidId(scheduleId) &&
           isValidClassSchedule(incoming(), studioId) &&
           incoming().userId == existing().userId &&
-          isValidTimestampsUpdate() &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['classType', 'coach', 'day', 'startTime', 'endTime', 'updatedAt']);
+          isValidTimestampsUpdate();
 
         allow delete: if isStudioWorkspace(studioId) && isValidId(scheduleId);
       }

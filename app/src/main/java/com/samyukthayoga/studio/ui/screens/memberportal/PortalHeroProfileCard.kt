@@ -52,30 +52,27 @@ import coil.compose.AsyncImage
 import com.samyukthayoga.studio.R
 import com.samyukthayoga.studio.data.model.MemberEntity
 import com.samyukthayoga.studio.data.repository.StudioRepository
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialError
+import com.samyukthayoga.studio.ui.theme.BookTrialHeroGlow
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInputSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialOlive
+import com.samyukthayoga.studio.ui.theme.BookTrialOliveSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
 import com.samyukthayoga.studio.ui.theme.PlayfairDisplayFontFamily
-import com.samyukthayoga.studio.ui.theme.PortalBorder
-import com.samyukthayoga.studio.ui.theme.PortalBorderGold
-import com.samyukthayoga.studio.ui.theme.PortalCream
-import com.samyukthayoga.studio.ui.theme.PortalEmerald
-import com.samyukthayoga.studio.ui.theme.PortalForest
-import com.samyukthayoga.studio.ui.theme.PortalGold
-import com.samyukthayoga.studio.ui.theme.PortalGoldDeep
-import com.samyukthayoga.studio.ui.theme.PortalGoldLight
-import com.samyukthayoga.studio.ui.theme.PortalGoldSoft
-import com.samyukthayoga.studio.ui.theme.PortalIvory
-import com.samyukthayoga.studio.ui.theme.PortalLinen
-import com.samyukthayoga.studio.ui.theme.PortalSage
-import com.samyukthayoga.studio.ui.theme.PortalSageSoft
+import com.samyukthayoga.studio.ui.theme.SageDeep
 import com.samyukthayoga.studio.ui.theme.StatusActive
-import com.samyukthayoga.studio.ui.theme.StatusActiveBg
-import com.samyukthayoga.studio.ui.theme.StatusDanger
 import com.samyukthayoga.studio.ui.theme.StatusDangerBg
 import com.samyukthayoga.studio.ui.theme.StatusWarning
 import com.samyukthayoga.studio.ui.theme.StatusWarningBg
-import com.samyukthayoga.studio.ui.theme.WarmSurface
 
 @Composable
 fun PortalHeroProfileCard(
@@ -87,10 +84,10 @@ fun PortalHeroProfileCard(
     modifier: Modifier = Modifier
 ) {
     val (statusDot, statusBg, statusFg) = when (statusLabel) {
-        "Active" -> Triple(StatusActive, StatusActiveBg, PortalForest)
+        "Active" -> Triple(StatusActive, BookTrialOliveSoft, SageDeep)
         "Expiring Soon" -> Triple(StatusWarning, StatusWarningBg, StatusWarning)
-        "Expired" -> Triple(StatusDanger, StatusDangerBg, StatusDanger)
-        else -> Triple(InkMuted, PortalLinen, InkSecondary)
+        "Expired" -> Triple(BookTrialError, StatusDangerBg, BookTrialError)
+        else -> Triple(BookTrialInkMuted, BookTrialBadgeBg, BookTrialInkSoft)
     }
 
     val joinedDisplay = StudioRepository.formatDisplayDate(member.startDate).ifBlank { "Recorded" }
@@ -102,11 +99,11 @@ fun PortalHeroProfileCard(
 
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = WarmSurface,
+        color = BookTrialCardSurface,
         shadowElevation = 6.dp,
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, PortalBorderGold, RoundedCornerShape(24.dp))
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(24.dp))
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Image(
@@ -124,9 +121,9 @@ fun PortalHeroProfileCard(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                PortalIvory.copy(alpha = 0.72f),
-                                WarmSurface.copy(alpha = 0.94f),
-                                WarmSurface
+                                BookTrialHeroGlow.copy(alpha = 0.72f),
+                                BookTrialCardSurface.copy(alpha = 0.94f),
+                                BookTrialCardSurface
                             )
                         )
                     )
@@ -148,32 +145,33 @@ fun PortalHeroProfileCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(PortalGoldSoft)
-                            .border(1.dp, PortalBorderGold, RoundedCornerShape(999.dp))
+                            .background(BookTrialBadgeBg)
+                            .border(1.dp, BookTrialBorder, RoundedCornerShape(999.dp))
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Spa,
-                            contentDescription = null,
-                            tint = PortalGoldDeep,
-                            modifier = Modifier.size(14.dp)
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_studio_logo),
+                            contentDescription = "Samyuktha Yoga Logo",
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clip(CircleShape)
                         )
                         Text(
                             text = "SAMYUKTHA SANCTUARY",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.9.sp,
-                            color = PortalGoldDeep
+                            color = BookTrialClayDark
                         )
                     }
 
                     Surface(
                         onClick = onLogout,
                         shape = RoundedCornerShape(999.dp),
-                        color = PortalCream.copy(alpha = 0.95f),
+                        color = BookTrialInputSurface.copy(alpha = 0.95f),
                         modifier = Modifier
                             .height(48.dp)
-                            .border(1.dp, PortalBorder, RoundedCornerShape(999.dp))
+                            .border(1.dp, BookTrialBorder, RoundedCornerShape(999.dp))
                             .testTag("member_portal_logout_button")
                     ) {
                         Row(
@@ -184,13 +182,13 @@ fun PortalHeroProfileCard(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                                 contentDescription = "Log out",
-                                tint = InkSecondary,
+                                tint = BookTrialInkSoft,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "Log Out",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = InkPrimary
+                                color = BookTrialInk
                             )
                         }
                     }
@@ -274,8 +272,8 @@ fun PortalHeroProfileCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(PortalCream)
-                            .border(1.dp, PortalBorder, RoundedCornerShape(14.dp))
+                            .background(BookTrialInputSurface)
+                            .border(1.dp, BookTrialBorder, RoundedCornerShape(14.dp))
                             .padding(horizontal = 14.dp, vertical = 12.dp)
                     ) {
                         Row(
@@ -286,19 +284,19 @@ fun PortalHeroProfileCard(
                             Text(
                                 text = validityHeadline,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (daysUntilExpiry <= 7) StatusWarning else PortalForest
+                                color = if (daysUntilExpiry <= 7) StatusWarning else BookTrialInk
                             )
                             Text(
                                 text = validUntilDisplay,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = InkMuted
+                                color = BookTrialInkMuted
                             )
                         }
                         LinearProgressIndicator(
                             progress = { progress },
-                            color = if (daysUntilExpiry <= 7) StatusWarning else PortalEmerald,
-                            trackColor = PortalLinen,
+                            color = if (daysUntilExpiry <= 7) StatusWarning else BookTrialClay,
+                            trackColor = BookTrialBadgeBg,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp)
@@ -321,11 +319,11 @@ private fun ProminentMemberPortrait(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(size + 16.dp)
-            .shadow(10.dp, CircleShape, clip = false, ambientColor = PortalGold, spotColor = PortalForest)
+            .shadow(10.dp, CircleShape, clip = false, ambientColor = BookTrialClay, spotColor = BookTrialClayDark)
             .clip(CircleShape)
             .background(
                 Brush.linearGradient(
-                    colors = listOf(PortalGoldLight, PortalGold, PortalSageSoft)
+                    colors = listOf(BookTrialClaySoft, BookTrialClay, BookTrialClayDark)
                 )
             )
             .padding(4.dp)
@@ -335,7 +333,7 @@ private fun ProminentMemberPortrait(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(CircleShape)
-                .background(WarmSurface)
+                .background(BookTrialCardSurface)
                 .padding(3.dp)
         ) {
             if (photoUri.isNotBlank()) {
@@ -355,7 +353,7 @@ private fun ProminentMemberPortrait(
                         .clip(CircleShape)
                         .background(
                             Brush.radialGradient(
-                                colors = listOf(PortalEmerald, PortalForest)
+                                colors = listOf(BookTrialClay, BookTrialClayDark)
                             )
                         )
                 ) {
@@ -368,9 +366,9 @@ private fun ProminentMemberPortrait(
                     Text(
                         text = initials,
                         fontFamily = PlayfairDisplayFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 34.sp,
-                        color = PortalIvory
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 36.sp,
+                        color = BookTrialOnClay
                     )
                 }
             }
@@ -395,16 +393,17 @@ private fun ProfileIdentityHeader(
         Text(
             text = "Namaste, welcome back",
             style = MaterialTheme.typography.bodySmall,
-            color = PortalSage,
+            color = BookTrialClayDark,
             fontWeight = FontWeight.Medium
         )
         Text(
             text = name.ifBlank { "Valued Yogi" },
             fontFamily = PlayfairDisplayFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 26.sp,
-            lineHeight = 32.sp,
-            color = PortalForest,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 29.sp,
+            lineHeight = 35.sp,
+            letterSpacing = 0.15.sp,
+            color = BookTrialInk,
             textAlign = if (centered) TextAlign.Center else TextAlign.Start
         )
         Row(
@@ -438,20 +437,20 @@ private fun ProfileIdentityHeader(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(PortalSageSoft)
+                    .background(BookTrialClaySoft)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Verified,
                     contentDescription = null,
-                    tint = PortalEmerald,
+                    tint = BookTrialClay,
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
                     text = planDisplay,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Medium,
-                    color = PortalForest,
+                    color = BookTrialInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -511,8 +510,8 @@ private fun MetadataCell(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(PortalCream.copy(alpha = 0.85f))
-            .border(1.dp, PortalBorder, RoundedCornerShape(12.dp))
+            .background(BookTrialInputSurface.copy(alpha = 0.85f))
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
         Box(
@@ -520,12 +519,12 @@ private fun MetadataCell(
             modifier = Modifier
                 .size(28.dp)
                 .clip(CircleShape)
-                .background(WarmSurface)
+                .background(BookTrialCardSurface)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = PortalEmerald,
+                tint = BookTrialClay,
                 modifier = Modifier.size(15.dp)
             )
         }
@@ -533,7 +532,7 @@ private fun MetadataCell(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = InkMuted,
+                color = BookTrialInkMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -541,7 +540,7 @@ private fun MetadataCell(
                 text = value,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = InkPrimary,
+                color = BookTrialInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

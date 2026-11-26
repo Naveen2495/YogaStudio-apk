@@ -52,21 +52,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samyukthayoga.studio.data.model.YogaClassEntity
+import com.samyukthayoga.studio.ui.components.BookTrialScreenGradient
 import com.samyukthayoga.studio.ui.components.EmptyStateCard
 import com.samyukthayoga.studio.ui.components.StatusPill
 import com.samyukthayoga.studio.ui.components.TopRightAddButton
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
-import com.samyukthayoga.studio.ui.theme.SagePrimary
-import com.samyukthayoga.studio.ui.theme.SageSoft
-import com.samyukthayoga.studio.ui.theme.StatusActive
-import com.samyukthayoga.studio.ui.theme.StatusActiveBg
-import com.samyukthayoga.studio.ui.theme.StatusDanger
-import com.samyukthayoga.studio.ui.theme.WarmBorder
-import com.samyukthayoga.studio.ui.theme.WarmSandBg
-import com.samyukthayoga.studio.ui.theme.WarmSurface
-import com.samyukthayoga.studio.ui.theme.WarmSurfaceSubtle
+import com.samyukthayoga.studio.ui.components.bookTrialFilterChipBorder
+import com.samyukthayoga.studio.ui.components.bookTrialFilterChipColors
+import com.samyukthayoga.studio.ui.components.bookTrialOutlinedFieldColors
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialError
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOliveSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
+import com.samyukthayoga.studio.ui.theme.SageDeep
 import kotlinx.coroutines.launch
 
 @Composable
@@ -85,7 +90,7 @@ fun ClassesScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmSandBg)
+            .background(BookTrialScreenGradient)
     ) {
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -102,12 +107,13 @@ fun ClassesScreen(
                         Text(
                             text = "Studio Classes",
                             style = MaterialTheme.typography.headlineMedium,
-                            color = InkPrimary
+                            fontWeight = FontWeight.Bold,
+                            color = BookTrialInk
                         )
                         Text(
                             text = "${state.classes.size} recurring yoga programs",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = InkMuted
+                            color = BookTrialClayDark
                         )
                     }
                     if (canModify) {
@@ -136,10 +142,10 @@ fun ClassesScreen(
                 items(state.classes, key = { it.id }) { yc ->
                     Card(
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = WarmSurface),
+                        colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.dp, WarmBorder, RoundedCornerShape(16.dp))
+                            .border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
                             .testTag("class_card_${yc.id}")
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -153,25 +159,25 @@ fun ClassesScreen(
                                         text = yc.name,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = InkPrimary
+                                        color = BookTrialInk
                                     )
                                     Text(
                                         text = "Coach: ${yc.instructor} • ${yc.startTime}",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = InkMuted
+                                        color = BookTrialInkSoft
                                     )
                                 }
                                 StatusPill(
                                     text = yc.status,
-                                    containerColor = if (yc.status == "Active") StatusActiveBg else WarmSurfaceSubtle,
-                                    contentColor = if (yc.status == "Active") StatusActive else InkSecondary
+                                    containerColor = if (yc.status == "Active") BookTrialOliveSoft else BookTrialBadgeBg,
+                                    contentColor = if (yc.status == "Active") SageDeep else BookTrialInkSoft
                                 )
                             }
 
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 yc.days.forEach { d ->
-                                    StatusPill(d, SageSoft, SagePrimary)
+                                    StatusPill(d, BookTrialClaySoft, BookTrialClayDark)
                                 }
                             }
 
@@ -185,14 +191,14 @@ fun ClassesScreen(
                                 Text(
                                     text = "Capacity: ${yc.enrolled}/${yc.capacity} enrolled",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = InkSecondary
+                                    color = BookTrialInkSoft
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             LinearProgressIndicator(
                                 progress = { ratio },
-                                color = SagePrimary,
-                                trackColor = WarmSurfaceSubtle,
+                                color = BookTrialClay,
+                                trackColor = BookTrialBadgeBg,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)
@@ -209,13 +215,13 @@ fun ClassesScreen(
                                         onClick = { editingClass = yc },
                                         modifier = Modifier.testTag("class_edit_${yc.id}")
                                     ) {
-                                        Icon(Icons.Default.Edit, contentDescription = "Edit class", tint = SagePrimary)
+                                        Icon(Icons.Default.Edit, contentDescription = "Edit class", tint = BookTrialClay)
                                     }
                                     IconButton(
                                         onClick = { deletingClass = yc },
                                         modifier = Modifier.testTag("class_delete_${yc.id}")
                                     ) {
-                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete class", tint = StatusDanger)
+                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete class", tint = BookTrialError)
                                     }
                                 }
                             }
@@ -246,6 +252,9 @@ fun ClassesScreen(
     deletingClass?.let { target ->
         AlertDialog(
             onDismissRequest = { deletingClass = null },
+            containerColor = BookTrialCardSurface,
+            titleContentColor = BookTrialInk,
+            textContentColor = BookTrialInkSoft,
             title = { Text("Delete Class?") },
             text = { Text("Remove ${target.name}?") },
             confirmButton = {
@@ -255,11 +264,11 @@ fun ClassesScreen(
                         deletingClass = null
                         scope.launch { snackbarHostState.showSnackbar("Deleted ${target.name}.") }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                    colors = ButtonDefaults.buttonColors(containerColor = BookTrialError, contentColor = BookTrialOnClay)
                 ) { Text("Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { deletingClass = null }) { Text("Cancel") }
+                TextButton(onClick = { deletingClass = null }) { Text("Cancel", color = BookTrialClayDark) }
             }
         )
     }
@@ -279,22 +288,27 @@ private fun ClassEditorDialog(
     var selectedDays by remember { mutableStateOf((initial?.days ?: listOf("Mon", "Wed", "Fri")).toSet()) }
     var status by remember { mutableStateOf(initial?.status ?: "Active") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    val fieldColors = bookTrialOutlinedFieldColors()
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = BookTrialCardSurface,
+        titleContentColor = BookTrialInk,
+        textContentColor = BookTrialInkSoft,
         title = { Text(if (initial == null) "Add Yoga Class" else "Edit Class") },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
-                errorMsg?.let { Text(it, color = StatusDanger, style = MaterialTheme.typography.bodySmall) }
+                errorMsg?.let { Text(it, color = BookTrialError, style = MaterialTheme.typography.bodySmall) }
 
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Class Name *") },
                     singleLine = true,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -302,6 +316,7 @@ private fun ClassEditorDialog(
                     onValueChange = { instructor = it },
                     label = { Text("Instructor *") },
                     singleLine = true,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -310,6 +325,7 @@ private fun ClassEditorDialog(
                         onValueChange = { startTime = it },
                         label = { Text("Time (e.g. 07:00)") },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
@@ -317,29 +333,36 @@ private fun ClassEditorDialog(
                         onValueChange = { capacity = it },
                         label = { Text("Capacity") },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                Text("Days", style = MaterialTheme.typography.labelLarge, color = InkSecondary)
+                Text("Days", style = MaterialTheme.typography.labelLarge, color = BookTrialInkSoft)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ClassesViewModel.SHORT_DAYS.forEach { d ->
+                        val selected = d in selectedDays
                         FilterChip(
-                            selected = d in selectedDays,
+                            selected = selected,
                             onClick = {
                                 selectedDays = if (d in selectedDays) selectedDays - d else selectedDays + d
                             },
-                            label = { Text(d) }
+                            label = { Text(d) },
+                            colors = bookTrialFilterChipColors(),
+                            border = bookTrialFilterChipBorder(selected)
                         )
                     }
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Active", "Paused").forEach { st ->
+                        val selected = status == st
                         FilterChip(
-                            selected = status == st,
+                            selected = selected,
                             onClick = { status = st },
-                            label = { Text(st) }
+                            label = { Text(st) },
+                            colors = bookTrialFilterChipColors(),
+                            border = bookTrialFilterChipBorder(selected)
                         )
                     }
                 }
@@ -371,14 +394,14 @@ private fun ClassEditorDialog(
                     )
                     onSave(updatedClass)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = BookTrialClay, contentColor = BookTrialOnClay),
                 modifier = Modifier.testTag("class_editor_save_button")
             ) {
                 Text("Save Class")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = BookTrialClayDark) }
         }
     )
 }

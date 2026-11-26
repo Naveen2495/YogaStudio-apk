@@ -50,7 +50,7 @@ data class LeadMonthGroup(
 
 data class LeadsUiState(
     val searchQuery: String = "",
-    val periodFilter: LeadPeriodFilter = LeadPeriodFilter.ALL,
+    val periodFilter: LeadPeriodFilter = LeadPeriodFilter.WEEK,
     val minPriorityFilter: Int = 0,
     val sortField: LeadSortField = LeadSortField.DATE,
     val sortDescending: Boolean = true,
@@ -77,7 +77,7 @@ class LeadsViewModel(
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
-    private val periodFilter = MutableStateFlow(LeadPeriodFilter.ALL)
+    private val periodFilter = MutableStateFlow(LeadPeriodFilter.WEEK)
     private val minPriorityFilter = MutableStateFlow(0)
     private val sortField = MutableStateFlow(LeadSortField.DATE)
     private val sortDescending = MutableStateFlow(true)

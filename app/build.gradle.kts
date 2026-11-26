@@ -106,8 +106,7 @@ dependencies {
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
-    // Unused after removing Google Sign-In
-    // implementation(libs.firebase.auth)
+    implementation(libs.firebase.auth)
     // implementation(libs.androidx.credentials)
     // implementation(libs.androidx.credentials.play.services)
     // implementation(libs.googleid)

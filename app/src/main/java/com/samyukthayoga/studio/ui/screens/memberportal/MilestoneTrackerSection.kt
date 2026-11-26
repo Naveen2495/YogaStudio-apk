@@ -53,23 +53,22 @@ import androidx.compose.ui.unit.sp
 import com.samyukthayoga.studio.data.model.MilestoneJourneyNode
 import com.samyukthayoga.studio.data.model.MilestoneProgress
 import com.samyukthayoga.studio.data.model.MilestoneStageStatus
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialCream
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInputSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialOlive
+import com.samyukthayoga.studio.ui.theme.BookTrialOliveSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
 import com.samyukthayoga.studio.ui.theme.PlayfairDisplayFontFamily
-import com.samyukthayoga.studio.ui.theme.PortalBorder
-import com.samyukthayoga.studio.ui.theme.PortalBorderGold
-import com.samyukthayoga.studio.ui.theme.PortalCream
-import com.samyukthayoga.studio.ui.theme.PortalEmerald
-import com.samyukthayoga.studio.ui.theme.PortalForest
-import com.samyukthayoga.studio.ui.theme.PortalGold
-import com.samyukthayoga.studio.ui.theme.PortalGoldDeep
-import com.samyukthayoga.studio.ui.theme.PortalGoldLight
-import com.samyukthayoga.studio.ui.theme.PortalGoldSoft
-import com.samyukthayoga.studio.ui.theme.PortalLinen
-import com.samyukthayoga.studio.ui.theme.PortalSage
-import com.samyukthayoga.studio.ui.theme.PortalSageSoft
-import com.samyukthayoga.studio.ui.theme.WarmSurface
+import com.samyukthayoga.studio.ui.theme.SageDeep
 
 @Composable
 fun MilestoneTrackerSection(
@@ -91,11 +90,11 @@ fun MilestoneTrackerSection(
 
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = WarmSurface,
+        color = BookTrialCardSurface,
         shadowElevation = 3.dp,
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, PortalBorder, RoundedCornerShape(22.dp))
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(22.dp))
             .testTag("portal_milestone_path_card")
     ) {
         Column(
@@ -111,14 +110,15 @@ fun MilestoneTrackerSection(
                     Text(
                         text = "Yogic Milestone Path",
                         fontFamily = PlayfairDisplayFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = PortalForest
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 23.sp,
+                        letterSpacing = 0.15.sp,
+                        color = BookTrialInk
                     )
                     Text(
                         text = "$completedCount of ${journeyNodes.size} stages embodied • ${progress.totalClasses} classes completed",
                         style = MaterialTheme.typography.bodySmall,
-                        color = InkMuted
+                        color = BookTrialInkMuted
                     )
                 }
                 Row(
@@ -126,21 +126,21 @@ fun MilestoneTrackerSection(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(PortalGoldSoft)
-                        .border(1.dp, PortalBorderGold, RoundedCornerShape(999.dp))
+                        .background(BookTrialBadgeBg)
+                        .border(1.dp, BookTrialBorder, RoundedCornerShape(999.dp))
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.EmojiEvents,
                         contentDescription = null,
-                        tint = PortalGoldDeep,
+                        tint = BookTrialClayDark,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
                         text = "${progress.totalClasses} Mats",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = PortalGoldDeep
+                        color = BookTrialClayDark
                     )
                 }
             }
@@ -153,7 +153,7 @@ fun MilestoneTrackerSection(
                     .clip(RoundedCornerShape(16.dp))
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(PortalForest, PortalEmerald)
+                            colors = listOf(BookTrialClayDark, BookTrialClay)
                         )
                     )
                     .padding(14.dp)
@@ -171,7 +171,7 @@ fun MilestoneTrackerSection(
                         },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = WarmSurface
+                        color = BookTrialOnClay
                     )
                     Text(
                         text = progress.nextSolidification?.let {
@@ -179,13 +179,13 @@ fun MilestoneTrackerSection(
                         } ?: "Mastered",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = PortalGoldLight
+                        color = BookTrialCream
                     )
                 }
                 LinearProgressIndicator(
                     progress = { progress.solidificationPercent },
-                    color = PortalGoldLight,
-                    trackColor = WarmSurface.copy(alpha = 0.22f),
+                    color = BookTrialCream,
+                    trackColor = BookTrialOnClay.copy(alpha = 0.25f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(7.dp)
@@ -239,9 +239,9 @@ private fun MilestonePathwayStep(
                     drawLine(
                         brush = Brush.verticalGradient(
                             colors = if (isCompleted || isCurrent) {
-                                listOf(PortalEmerald, PortalGold)
+                                listOf(BookTrialClay, BookTrialClayDark)
                             } else {
-                                listOf(PortalBorder, PortalBorder)
+                                listOf(BookTrialBorder, BookTrialBorder)
                             },
                             startY = 0f,
                             endY = markerCenterY
@@ -257,9 +257,9 @@ private fun MilestonePathwayStep(
                     drawLine(
                         brush = Brush.verticalGradient(
                             colors = if (isCompleted) {
-                                listOf(PortalEmerald, PortalSage)
+                                listOf(BookTrialClay, BookTrialOlive)
                             } else {
-                                listOf(PortalBorder, PortalLinen)
+                                listOf(BookTrialBorder, BookTrialBadgeBg)
                             },
                             startY = markerCenterY,
                             endY = size.height
@@ -282,7 +282,7 @@ private fun MilestonePathwayStep(
                         if (isCurrent) {
                             Modifier
                                 .clip(CircleShape)
-                                .background(PortalGold.copy(alpha = pulseAlpha * 0.45f))
+                                .background(BookTrialClay.copy(alpha = pulseAlpha * 0.45f))
                                 .padding(4.dp)
                         } else {
                             Modifier
@@ -296,17 +296,17 @@ private fun MilestonePathwayStep(
                         .clip(CircleShape)
                         .background(
                             when {
-                                isCompleted -> PortalForest
-                                isCurrent -> PortalGoldSoft
-                                else -> PortalCream
+                                isCompleted -> BookTrialClay
+                                isCurrent -> BookTrialClaySoft
+                                else -> BookTrialInputSurface
                             }
                         )
                         .border(
                             width = if (isCurrent || isCompleted) 1.5.dp else 1.dp,
                             color = when {
-                                isCompleted -> PortalGold
-                                isCurrent -> PortalGoldDeep
-                                else -> PortalBorder
+                                isCompleted -> BookTrialClayDark
+                                isCurrent -> BookTrialClay
+                                else -> BookTrialBorder
                             },
                             shape = CircleShape
                         )
@@ -315,9 +315,9 @@ private fun MilestonePathwayStep(
                         imageVector = icon,
                         contentDescription = node.title,
                         tint = when {
-                            isCompleted -> PortalGoldLight
-                            isCurrent -> PortalGoldDeep
-                            else -> InkMuted
+                            isCompleted -> BookTrialOnClay
+                            isCurrent -> BookTrialClayDark
+                            else -> BookTrialInkMuted
                         },
                         modifier = Modifier.size(18.dp)
                     )
@@ -336,17 +336,17 @@ private fun MilestonePathwayStep(
                 .clip(RoundedCornerShape(16.dp))
                 .background(
                     when {
-                        isCurrent -> PortalGoldSoft.copy(alpha = 0.65f)
-                        isCompleted -> PortalSageSoft.copy(alpha = 0.55f)
-                        else -> PortalCream.copy(alpha = 0.7f)
+                        isCurrent -> BookTrialClaySoft.copy(alpha = 0.72f)
+                        isCompleted -> BookTrialOliveSoft.copy(alpha = 0.7f)
+                        else -> BookTrialInputSurface.copy(alpha = 0.85f)
                     }
                 )
                 .border(
                     width = if (isCurrent) 1.5.dp else 1.dp,
                     color = when {
-                        isCurrent -> PortalGold
-                        isCompleted -> PortalBorderGold
-                        else -> PortalBorder
+                        isCurrent -> BookTrialClay
+                        isCompleted -> BookTrialOlive.copy(alpha = 0.55f)
+                        else -> BookTrialBorder
                     },
                     shape = RoundedCornerShape(16.dp)
                 )
@@ -362,7 +362,7 @@ private fun MilestonePathwayStep(
                     text = "${node.stageNumber}. ${node.title}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (isCompleted || isCurrent) PortalForest else InkSecondary,
+                    color = if (isCompleted || isCurrent) BookTrialInk else BookTrialInkSoft,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -373,20 +373,20 @@ private fun MilestonePathwayStep(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(PortalForest)
+                                .background(BookTrialClayDark)
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = "Completed",
-                                tint = PortalGoldLight,
+                                tint = BookTrialCream,
                                 modifier = Modifier.size(12.dp)
                             )
                             Text(
                                 text = node.badgeTitle,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = WarmSurface
+                                color = BookTrialOnClay
                             )
                         }
                     }
@@ -395,14 +395,14 @@ private fun MilestonePathwayStep(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(PortalGold)
+                                .background(BookTrialClay)
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = "Current Stage",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = WarmSurface
+                                color = BookTrialOnClay
                             )
                         }
                     }
@@ -411,7 +411,7 @@ private fun MilestonePathwayStep(
                         Text(
                             text = "${node.targetCount} classes",
                             style = MaterialTheme.typography.labelSmall,
-                            color = InkMuted
+                            color = BookTrialInkMuted
                         )
                     }
                 }
@@ -420,7 +420,7 @@ private fun MilestonePathwayStep(
             Text(
                 text = node.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (node.status == MilestoneStageStatus.UPCOMING) InkMuted else InkSecondary
+                color = if (node.status == MilestoneStageStatus.UPCOMING) BookTrialInkMuted else BookTrialInkSoft
             )
 
             when (node.status) {
@@ -430,7 +430,7 @@ private fun MilestonePathwayStep(
                         text = achievedText,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = PortalEmerald
+                        color = SageDeep
                     )
                 }
 
@@ -443,19 +443,19 @@ private fun MilestonePathwayStep(
                             Text(
                                 text = "${(node.progressFraction * 100).toInt()}% toward stage",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = PortalGoldDeep,
+                                color = BookTrialClayDark,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = "${node.classesRemaining} class(es) left",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = InkMuted
+                                color = BookTrialInkMuted
                             )
                         }
                         LinearProgressIndicator(
                             progress = { node.progressFraction },
-                            color = PortalEmerald,
-                            trackColor = WarmSurface,
+                            color = BookTrialClay,
+                            trackColor = BookTrialCardSurface,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp)
@@ -468,7 +468,7 @@ private fun MilestonePathwayStep(
                     Text(
                         text = "Badge: ${node.badgeTitle} • ${node.classesRemaining} classes away",
                         style = MaterialTheme.typography.labelSmall,
-                        color = InkMuted
+                        color = BookTrialInkMuted
                     )
                 }
             }

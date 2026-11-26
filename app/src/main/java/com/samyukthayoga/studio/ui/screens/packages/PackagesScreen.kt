@@ -52,20 +52,23 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samyukthayoga.studio.data.model.PackageEntity
+import com.samyukthayoga.studio.ui.components.BookTrialScreenGradient
 import com.samyukthayoga.studio.ui.components.EmptyStateCard
 import com.samyukthayoga.studio.ui.components.StatusPill
 import com.samyukthayoga.studio.ui.components.TopRightAddButton
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
-import com.samyukthayoga.studio.ui.theme.SagePrimary
-import com.samyukthayoga.studio.ui.theme.SageSoft
-import com.samyukthayoga.studio.ui.theme.StatusActive
-import com.samyukthayoga.studio.ui.theme.StatusDanger
-import com.samyukthayoga.studio.ui.theme.WarmBorder
-import com.samyukthayoga.studio.ui.theme.WarmSandBg
-import com.samyukthayoga.studio.ui.theme.WarmSurface
-import com.samyukthayoga.studio.ui.theme.WarmSurfaceSubtle
+import com.samyukthayoga.studio.ui.components.bookTrialOutlinedFieldColors
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialError
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOlive
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -87,7 +90,7 @@ fun PackagesScreen(
     var showCreate by remember { mutableStateOf(false) }
     var deletingPkg by remember { mutableStateOf<PackageEntity?>(null) }
 
-    Box(modifier = Modifier.fillMaxSize().background(WarmSandBg)) {
+    Box(modifier = Modifier.fillMaxSize().background(BookTrialScreenGradient)) {
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
@@ -100,8 +103,17 @@ fun PackagesScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Membership Packages", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
-                        Text("Manage studio plans, class packs, and promotional pricing.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+                        Text(
+                            "Membership Packages",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = BookTrialInk
+                        )
+                        Text(
+                            "Manage studio plans, class packs, and promotional pricing.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BookTrialClayDark
+                        )
                     }
                     if (canModify) {
                         Spacer(modifier = Modifier.width(12.dp))
@@ -129,8 +141,11 @@ fun PackagesScreen(
                 items(state.packages, key = { it.id }) { pkg ->
                     Card(
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = WarmSurface),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, WarmBorder, RoundedCornerShape(16.dp)).testTag("package_card_${pkg.id}")
+                        colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
+                            .testTag("package_card_${pkg.id}")
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
@@ -138,36 +153,36 @@ fun PackagesScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(pkg.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = InkPrimary, modifier = Modifier.weight(1f))
+                                Text(pkg.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BookTrialInk, modifier = Modifier.weight(1f))
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (pkg.discountedPrice.isNotBlank() && pkg.discountedPrice != pkg.price) {
-                                        Text("$symbol${pkg.price}", style = MaterialTheme.typography.bodyMedium, textDecoration = TextDecoration.LineThrough, color = InkMuted)
-                                        Text("$symbol${pkg.discountedPrice}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = StatusActive)
+                                        Text("$symbol${pkg.price}", style = MaterialTheme.typography.bodyMedium, textDecoration = TextDecoration.LineThrough, color = BookTrialInkMuted)
+                                        Text("$symbol${pkg.discountedPrice}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BookTrialOlive)
                                     } else {
-                                        Text("$symbol${pkg.price}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = InkPrimary)
+                                        Text("$symbol${pkg.price}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BookTrialInk)
                                     }
                                 }
                             }
 
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                StatusPill(pkg.type, SageSoft, SagePrimary)
-                                StatusPill(pkg.duration, WarmSurfaceSubtle, InkSecondary)
+                                StatusPill(pkg.type, BookTrialClaySoft, BookTrialClayDark)
+                                StatusPill(pkg.duration, BookTrialBadgeBg, BookTrialInkSoft)
                             }
 
                             if (pkg.description.isNotBlank()) {
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Text(pkg.description, style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+                                Text(pkg.description, style = MaterialTheme.typography.bodyMedium, color = BookTrialInkSoft)
                             }
 
                             if (canModify) {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                                     IconButton(onClick = { editingPkg = pkg }, modifier = Modifier.testTag("package_edit_${pkg.id}")) {
-                                        Icon(Icons.Default.Edit, contentDescription = "Edit package", tint = SagePrimary)
+                                        Icon(Icons.Default.Edit, contentDescription = "Edit package", tint = BookTrialClay)
                                     }
                                     IconButton(onClick = { deletingPkg = pkg }, modifier = Modifier.testTag("package_delete_${pkg.id}")) {
-                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete package", tint = StatusDanger)
+                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete package", tint = BookTrialError)
                                     }
                                 }
                             }
@@ -198,6 +213,9 @@ fun PackagesScreen(
     deletingPkg?.let { target ->
         AlertDialog(
             onDismissRequest = { deletingPkg = null },
+            containerColor = BookTrialCardSurface,
+            titleContentColor = BookTrialInk,
+            textContentColor = BookTrialInkSoft,
             title = { Text("Delete Package?") },
             text = { Text("Delete \"${target.name}\"?") },
             confirmButton = {
@@ -207,10 +225,10 @@ fun PackagesScreen(
                         deletingPkg = null
                         scope.launch { snackbarHostState.showSnackbar("Deleted ${target.name}.") }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                    colors = ButtonDefaults.buttonColors(containerColor = BookTrialError, contentColor = BookTrialOnClay)
                 ) { Text("Delete") }
             },
-            dismissButton = { TextButton(onClick = { deletingPkg = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { deletingPkg = null }) { Text("Cancel", color = BookTrialClayDark) } }
         )
     }
 }
@@ -229,19 +247,24 @@ private fun PackageEditorDialog(
     var description by remember { mutableStateOf(initial?.description.orEmpty()) }
     var typeExpanded by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    val fieldColors = bookTrialOutlinedFieldColors()
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = BookTrialCardSurface,
+        titleContentColor = BookTrialInk,
+        textContentColor = BookTrialInkSoft,
         title = { Text(if (initial == null) "New Package" else "Edit Package") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                errorMsg?.let { Text(it, color = StatusDanger, style = MaterialTheme.typography.bodySmall) }
+                errorMsg?.let { Text(it, color = BookTrialError, style = MaterialTheme.typography.bodySmall) }
 
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Package Name *") },
                     singleLine = true,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth().testTag("package_editor_name")
                 )
 
@@ -252,12 +275,20 @@ private fun PackageEditorDialog(
                         readOnly = true,
                         label = { Text("Type") },
                         trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Box(modifier = Modifier.matchParentSize().clickable { typeExpanded = true })
-                    DropdownMenu(expanded = typeExpanded, onDismissRequest = { typeExpanded = false }) {
+                    DropdownMenu(
+                        expanded = typeExpanded,
+                        onDismissRequest = { typeExpanded = false },
+                        modifier = Modifier.background(BookTrialCardSurface)
+                    ) {
                         PackagesViewModel.PACKAGE_TYPES.forEach { t ->
-                            DropdownMenuItem(text = { Text(t) }, onClick = { type = t; typeExpanded = false })
+                            DropdownMenuItem(
+                                text = { Text(t, color = BookTrialInk) },
+                                onClick = { type = t; typeExpanded = false }
+                            )
                         }
                     }
                 }
@@ -267,15 +298,16 @@ private fun PackageEditorDialog(
                     onValueChange = { duration = it },
                     label = { Text("Duration (e.g. 1 Month, 10 Sessions) *") },
                     singleLine = true,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = price, onValueChange = { price = it }, label = { Text("Price *") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = discountedPrice, onValueChange = { discountedPrice = it }, label = { Text("Offer Price") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = price, onValueChange = { price = it }, label = { Text("Price *") }, singleLine = true, colors = fieldColors, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = discountedPrice, onValueChange = { discountedPrice = it }, label = { Text("Offer Price") }, singleLine = true, colors = fieldColors, modifier = Modifier.weight(1f))
                 }
 
-                OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description / Benefits") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description / Benefits") }, colors = fieldColors, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
@@ -303,10 +335,10 @@ private fun PackageEditorDialog(
                     )
                     onSave(updatedPkg)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = BookTrialClay, contentColor = BookTrialOnClay),
                 modifier = Modifier.testTag("package_editor_save_button")
             ) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = BookTrialClayDark) } }
     )
 }

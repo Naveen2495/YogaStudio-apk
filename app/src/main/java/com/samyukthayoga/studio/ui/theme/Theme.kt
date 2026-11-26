@@ -7,29 +7,27 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-private val StatusGoldFallback = StatusWarning
-
 private val SamyukthaLightColorScheme = lightColorScheme(
-    primary = SagePrimary,
-    onPrimary = WarmSurface,
-    primaryContainer = SageSoft,
-    onPrimaryContainer = SageDeep,
-    secondary = TerracottaPrimary,
-    onSecondary = WarmSurface,
-    secondaryContainer = TerracottaSoft,
-    onSecondaryContainer = TerracottaBurnt,
-    tertiary = StatusGoldFallback,
-    background = WarmCreamBg,
-    onBackground = InkPrimary,
-    surface = WarmSurface,
-    onSurface = InkPrimary,
-    surfaceVariant = WarmSurfaceSubtle,
-    onSurfaceVariant = InkSecondary,
-    outline = WarmBorder,
-    error = StatusDanger,
-    onError = WarmSurface,
+    primary = BookTrialClay,
+    onPrimary = BookTrialOnClay,
+    primaryContainer = BookTrialClaySoft,
+    onPrimaryContainer = BookTrialClayDark,
+    secondary = BookTrialOlive,
+    onSecondary = BookTrialOnClay,
+    secondaryContainer = BookTrialOliveSoft,
+    onSecondaryContainer = SageDeep,
+    tertiary = BookTrialClayDark,
+    background = BookTrialCream,
+    onBackground = BookTrialInk,
+    surface = BookTrialCardSurface,
+    onSurface = BookTrialInk,
+    surfaceVariant = BookTrialInputSurface,
+    onSurfaceVariant = BookTrialInkSoft,
+    outline = BookTrialBorder,
+    error = BookTrialError,
+    onError = BookTrialOnClay,
     errorContainer = StatusDangerBg,
-    onErrorContainer = StatusDanger
+    onErrorContainer = BookTrialError
 )
 
 val StudioShapes = Shapes(

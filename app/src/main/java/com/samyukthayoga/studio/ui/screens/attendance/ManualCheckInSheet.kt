@@ -1,5 +1,6 @@
 package com.samyukthayoga.studio.ui.screens.attendance
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,7 +28,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -58,13 +61,20 @@ import androidx.compose.ui.unit.dp
 import com.samyukthayoga.studio.data.model.MemberEntity
 import com.samyukthayoga.studio.data.repository.StudioRepository
 import com.samyukthayoga.studio.ui.components.AvatarBadge
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.SagePrimary
-import com.samyukthayoga.studio.ui.theme.SageSoft
-import com.samyukthayoga.studio.ui.theme.WarmBorder
-import com.samyukthayoga.studio.ui.theme.WarmSurface
-import com.samyukthayoga.studio.ui.theme.WarmSurfaceSubtle
+import com.samyukthayoga.studio.ui.components.bookTrialFilterChipBorder
+import com.samyukthayoga.studio.ui.components.bookTrialFilterChipColors
+import com.samyukthayoga.studio.ui.components.bookTrialOutlinedFieldColors
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInputSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -96,10 +106,12 @@ fun ManualCheckInSheet(
         }
     }
 
+    val fieldColors = bookTrialOutlinedFieldColors()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = WarmSurface
+        containerColor = BookTrialCardSurface
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -117,19 +129,19 @@ fun ManualCheckInSheet(
                     Text(
                         text = "Manual / Past-Date Check-In",
                         style = MaterialTheme.typography.titleLarge,
-                        color = InkPrimary
+                        color = BookTrialInk
                     )
                     Text(
                         text = "Mark attendance for active members or drop-in visitors",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = InkMuted
+                        color = BookTrialInkSoft
                     )
                 }
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier.testTag("manual_checkin_close_button")
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = "Close check-in sheet")
+                    Icon(Icons.Default.Close, contentDescription = "Close check-in sheet", tint = BookTrialInkSoft)
                 }
             }
 
@@ -141,26 +153,41 @@ fun ManualCheckInSheet(
                     .horizontalScroll(rememberScrollState())
             ) {
                 val today = LocalDate.now()
+                val isToday = checkInDate == today
+                val isYesterday = checkInDate == today.minusDays(1)
+                val isTwoDaysAgo = checkInDate == today.minusDays(2)
+
                 FilterChip(
-                    selected = checkInDate == today,
+                    selected = isToday,
                     onClick = { checkInDate = today },
                     label = { Text("Today") },
+                    colors = bookTrialFilterChipColors(),
+                    border = bookTrialFilterChipBorder(isToday),
                     modifier = Modifier.testTag("manual_checkin_preset_today")
                 )
                 FilterChip(
-                    selected = checkInDate == today.minusDays(1),
+                    selected = isYesterday,
                     onClick = { checkInDate = today.minusDays(1) },
                     label = { Text("Yesterday") },
+                    colors = bookTrialFilterChipColors(),
+                    border = bookTrialFilterChipBorder(isYesterday),
                     modifier = Modifier.testTag("manual_checkin_preset_yesterday")
                 )
                 FilterChip(
-                    selected = checkInDate == today.minusDays(2),
+                    selected = isTwoDaysAgo,
                     onClick = { checkInDate = today.minusDays(2) },
                     label = { Text("2 Days Ago") },
+                    colors = bookTrialFilterChipColors(),
+                    border = bookTrialFilterChipBorder(isTwoDaysAgo),
                     modifier = Modifier.testTag("manual_checkin_preset_2days")
                 )
                 OutlinedButton(
                     onClick = { showDatePicker = true },
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = BookTrialInputSurface,
+                        contentColor = BookTrialClayDark
+                    ),
+                    border = BorderStroke(1.dp, BookTrialClay),
                     modifier = Modifier
                         .height(36.dp)
                         .testTag("manual_checkin_pick_date_button")
@@ -178,6 +205,7 @@ fun ManualCheckInSheet(
                     readOnly = true,
                     label = { Text("Session / Class") },
                     trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = "Select class") },
+                    colors = fieldColors,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("manual_checkin_class_selector")
@@ -185,11 +213,12 @@ fun ManualCheckInSheet(
                 Box(modifier = Modifier.matchParentSize().clickable { classDropdownExpanded = true })
                 DropdownMenu(
                     expanded = classDropdownExpanded,
-                    onDismissRequest = { classDropdownExpanded = false }
+                    onDismissRequest = { classDropdownExpanded = false },
+                    modifier = Modifier.background(BookTrialCardSurface)
                 ) {
                     classOptions.forEach { className ->
                         DropdownMenuItem(
-                            text = { Text(className) },
+                            text = { Text(className, color = BookTrialInk) },
                             onClick = {
                                 selectedClass = className
                                 classDropdownExpanded = false
@@ -205,6 +234,7 @@ fun ManualCheckInSheet(
                 label = { Text("Search active members (${selectedIds.size} selected)") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
+                colors = fieldColors,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("manual_checkin_member_search")
@@ -216,8 +246,8 @@ fun ManualCheckInSheet(
                     .fillMaxWidth()
                     .heightIn(min = 120.dp, max = 220.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(WarmSurfaceSubtle)
-                    .border(1.dp, WarmBorder, RoundedCornerShape(12.dp))
+                    .background(BookTrialBadgeBg)
+                    .border(1.dp, BookTrialBorder, RoundedCornerShape(12.dp))
                     .padding(8.dp)
             ) {
                 if (filteredMembers.isEmpty()) {
@@ -225,7 +255,7 @@ fun ManualCheckInSheet(
                         Text(
                             text = "No matching active members.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = InkMuted,
+                            color = BookTrialInkMuted,
                             modifier = Modifier.padding(12.dp)
                         )
                     }
@@ -237,7 +267,7 @@ fun ManualCheckInSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (checked) SageSoft else WarmSurface)
+                                .background(if (checked) BookTrialClaySoft else BookTrialInputSurface)
                                 .clickable {
                                     selectedIds = if (checked) selectedIds - member.id else selectedIds + member.id
                                 }
@@ -248,27 +278,33 @@ fun ManualCheckInSheet(
                                 checked = checked,
                                 onCheckedChange = {
                                     selectedIds = if (checked) selectedIds - member.id else selectedIds + member.id
-                                }
+                                },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = BookTrialClay,
+                                    checkmarkColor = BookTrialOnClay,
+                                    uncheckedColor = BookTrialInkSoft
+                                )
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             AvatarBadge(name = member.name, photoUri = member.photoUri, size = 34.dp)
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(member.name, style = MaterialTheme.typography.titleSmall, color = InkPrimary)
-                                Text("${member.plan} • ${member.mobile}", style = MaterialTheme.typography.bodySmall, color = InkMuted)
+                                Text(member.name, style = MaterialTheme.typography.titleSmall, color = BookTrialInk)
+                                Text("${member.plan} • ${member.mobile}", style = MaterialTheme.typography.bodySmall, color = BookTrialInkMuted)
                             }
                         }
                     }
                 }
             }
 
-            HorizontalDivider(color = WarmBorder)
+            HorizontalDivider(color = BookTrialBorder)
 
             OutlinedTextField(
                 value = visitorName,
                 onValueChange = { visitorName = it },
                 label = { Text("Or Drop-In Visitor Name (Optional)") },
                 singleLine = true,
+                colors = fieldColors,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("manual_checkin_visitor_input")
@@ -278,7 +314,7 @@ fun ManualCheckInSheet(
             Button(
                 enabled = totalToLog > 0,
                 onClick = { onConfirmCheckIn(checkInDate, selectedClass, selectedIds, visitorName) },
-                colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = BookTrialClay, contentColor = BookTrialOnClay),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
@@ -300,6 +336,7 @@ fun ManualCheckInSheet(
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            colors = DatePickerDefaults.colors(containerColor = BookTrialCardSurface),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -308,13 +345,21 @@ fun ManualCheckInSheet(
                         }
                         showDatePicker = false
                     }
-                ) { Text("Select") }
+                ) { Text("Select", color = BookTrialClayDark) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel", color = BookTrialClayDark) }
             }
         ) {
-            DatePicker(state = datePickerState)
+            DatePicker(
+                state = datePickerState,
+                colors = DatePickerDefaults.colors(
+                    containerColor = BookTrialCardSurface,
+                    selectedDayContainerColor = BookTrialClay,
+                    todayDateBorderColor = BookTrialClay,
+                    todayContentColor = BookTrialClayDark
+                )
+            )
         }
     }
 }

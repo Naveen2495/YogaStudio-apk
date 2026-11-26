@@ -20,14 +20,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -38,12 +41,68 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.samyukthayoga.studio.R
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.SagePrimary
-import com.samyukthayoga.studio.ui.theme.SageSoft
-import com.samyukthayoga.studio.ui.theme.WarmBorder
-import com.samyukthayoga.studio.ui.theme.WarmSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialCream
+import com.samyukthayoga.studio.ui.theme.BookTrialCreamDeep
+import com.samyukthayoga.studio.ui.theme.BookTrialHeroGlow
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInputSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
+
+val BookTrialScreenGradient = Brush.verticalGradient(
+    colors = listOf(
+        BookTrialHeroGlow,
+        BookTrialCream,
+        BookTrialCreamDeep
+    )
+)
+
+@Composable
+fun bookTrialOutlinedFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = BookTrialInk,
+    unfocusedTextColor = BookTrialInk,
+    focusedContainerColor = BookTrialInputSurface,
+    unfocusedContainerColor = BookTrialInputSurface,
+    focusedBorderColor = BookTrialClay,
+    unfocusedBorderColor = BookTrialBorder,
+    focusedLabelColor = BookTrialClayDark,
+    unfocusedLabelColor = BookTrialInkSoft,
+    focusedPlaceholderColor = BookTrialInkMuted,
+    unfocusedPlaceholderColor = BookTrialInkMuted,
+    focusedLeadingIconColor = BookTrialClay,
+    unfocusedLeadingIconColor = BookTrialInkSoft,
+    focusedTrailingIconColor = BookTrialClayDark,
+    unfocusedTrailingIconColor = BookTrialInkSoft,
+    cursorColor = BookTrialClay
+)
+
+@Composable
+fun bookTrialFilterChipColors(
+    selectedContainerColor: Color = BookTrialClay,
+    selectedLabelColor: Color = BookTrialOnClay
+) = FilterChipDefaults.filterChipColors(
+    containerColor = BookTrialInputSurface,
+    labelColor = BookTrialInkSoft,
+    selectedContainerColor = selectedContainerColor,
+    selectedLabelColor = selectedLabelColor
+)
+
+@Composable
+fun bookTrialFilterChipBorder(
+    selected: Boolean,
+    selectedBorderColor: Color = BookTrialClay
+) = FilterChipDefaults.filterChipBorder(
+    enabled = true,
+    selected = selected,
+    borderColor = BookTrialBorder,
+    selectedBorderColor = selectedBorderColor
+)
 
 @Composable
 fun StudioLogoImage(
@@ -78,8 +137,8 @@ fun AvatarBadge(
     name: String,
     photoUri: String = "",
     size: Dp = 44.dp,
-    containerColor: Color = SageSoft,
-    contentColor: Color = SagePrimary
+    containerColor: Color = BookTrialClaySoft,
+    contentColor: Color = BookTrialClayDark
 ) {
     if (photoUri.isNotBlank()) {
         AsyncImage(
@@ -89,7 +148,7 @@ fun AvatarBadge(
             modifier = Modifier
                 .size(size)
                 .clip(CircleShape)
-                .border(1.dp, WarmBorder, CircleShape)
+                .border(1.dp, BookTrialBorder, CircleShape)
         )
     } else {
         Box(
@@ -145,9 +204,9 @@ fun KpiCard(
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = WarmSurface),
+        colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = modifier.border(1.dp, WarmBorder, RoundedCornerShape(16.dp))
+        modifier = modifier.border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -183,7 +242,7 @@ fun KpiCard(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = InkPrimary,
+                color = BookTrialInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -191,7 +250,7 @@ fun KpiCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted,
+                color = BookTrialInkSoft,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -204,14 +263,19 @@ fun EmptyStateCard(
     icon: ImageVector,
     title: String,
     message: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    containerColor: Color = BookTrialCardSurface,
+    borderColor: Color = BookTrialBorder,
+    iconTint: Color = BookTrialClay,
+    titleColor: Color = BookTrialInk,
+    messageColor: Color = BookTrialInkSoft
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = WarmSurface),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, WarmBorder, RoundedCornerShape(16.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(16.dp))
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -222,20 +286,20 @@ fun EmptyStateCard(
             Icon(
                 imageVector = icon,
                 contentDescription = title,
-                tint = InkMuted,
+                tint = iconTint,
                 modifier = Modifier.size(36.dp)
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = InkPrimary
+                color = titleColor
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted
+                color = messageColor
             )
         }
     }
@@ -245,13 +309,15 @@ fun EmptyStateCard(
 fun TopRightAddButton(
     contentDescription: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    containerColor: Color = BookTrialClay,
+    contentColor: Color = BookTrialOnClay
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = SagePrimary,
-        contentColor = WarmSurface,
+        color = containerColor,
+        contentColor = contentColor,
         shadowElevation = 2.dp,
         modifier = modifier.size(48.dp)
     ) {

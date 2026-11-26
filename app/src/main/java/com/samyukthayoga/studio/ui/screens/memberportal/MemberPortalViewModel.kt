@@ -3,6 +3,8 @@ package com.samyukthayoga.studio.ui.screens.memberportal
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.samyukthayoga.studio.data.firebase.unwrapFirestoreException
 import com.samyukthayoga.studio.data.model.AttendanceEntity
 import com.samyukthayoga.studio.data.model.MemberEntity
@@ -56,6 +58,7 @@ data class MemberPortalUiState(
     val intensityMetrics: YogicIntensityMetrics = MilestoneSystem.evaluateIntensity(0, 0, 0, 0, 0, 0),
     val milestoneProgress: MilestoneProgress = MilestoneSystem.evaluate(0, 0),
     val milestoneJourney: List<MilestoneJourneyNode> = MilestoneSystem.evaluateJourney(emptyList(), StudioRepository::formatDisplayDate),
+    val attendedDatesSet: Set<LocalDate> = emptySet(),
     val recentLogs: List<AttendanceEntity> = emptyList(),
     val errorMessage: String? = null
 )
@@ -66,13 +69,30 @@ class MemberPortalViewModel(
 ) : ViewModel() {
 
     private val selectedPeriod = MutableStateFlow(PortalAttendancePeriod.WEEKLY)
+    private val targetMemberId = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<MemberPortalUiState> = combine(
         repository.observeMembers(currentUserId),
         repository.observeAttendance(currentUserId),
-        selectedPeriod
-    ) { members, attendance, period ->
-        val matchedMember = members.firstOrNull()
+        selectedPeriod,
+        targetMemberId
+    ) { members, attendance, period, preferredMemberId ->
+        val signedInEmail = runCatching {
+            com.samyukthayoga.studio.data.auth.AuthSessionManager.currentStaffUser()?.email.orEmpty()
+        }
+            .getOrDefault("")
+            .trim()
+            .lowercase(Locale.ROOT)
+        val emailLocalNormalized = signedInEmail.substringBefore("@").replace(Regex("[._+-]"), " ").trim()
+        val matchedMember = preferredMemberId?.takeIf { it.isNotBlank() }?.let { id ->
+            members.firstOrNull { it.id == id }
+        } ?: members.firstOrNull { m ->
+            val memberNameNorm = m.name.trim().lowercase(Locale.ROOT)
+            emailLocalNormalized.isNotBlank() && (
+                memberNameNorm == emailLocalNormalized ||
+                    memberNameNorm.replace(" ", "") == emailLocalNormalized.replace(" ", "")
+                )
+        } ?: members.firstOrNull()
             ?: return@combine MemberPortalUiState(isLoading = false, selectedPeriod = period)
 
         val memberLogs = attendance
@@ -137,6 +157,7 @@ class MemberPortalViewModel(
             intensityMetrics = intensityMetrics,
             milestoneProgress = MilestoneSystem.evaluate(memberLogs.size, currentStreak),
             milestoneJourney = MilestoneSystem.evaluateJourney(parsedLogDatesAsc, StudioRepository::formatDisplayDate),
+            attendedDatesSet = uniqueDatesSet,
             recentLogs = memberLogs.take(8)
         )
     }.catch { error ->
@@ -154,6 +175,13 @@ class MemberPortalViewModel(
 
     fun selectPeriod(period: PortalAttendancePeriod) {
         selectedPeriod.value = period
+    }
+
+    fun setTargetMemberId(memberId: String?) {
+        val cleaned = memberId?.takeIf { it.isNotBlank() }
+        if (targetMemberId.value != cleaned) {
+            targetMemberId.value = cleaned
+        }
     }
 
     companion object {

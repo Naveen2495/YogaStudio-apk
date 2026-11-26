@@ -6,4 +6,9 @@
     <string name="leads_firestore_database_id" translatable="false">ai-studio-6ecf278f-6857-4b47-8777-9b7d0df5b4cb</string>
     <string name="default_leads_collection" translatable="false">trial_bookings</string>
     <string name="default_trial_booking_url" translatable="false">https://samyukthayoga.com/book-a-free-trial/</string>
+    <string name="breathing_notification_channel_name">Guided Breathing Session</string>
+    <string name="breathing_notification_channel_desc">Keeps your pranayama timer, voice cues, and calming ambience active in the background and when the screen is off.</string>
+    <string name="breathing_notification_pause">Pause</string>
+    <string name="breathing_notification_resume">Resume</string>
+    <string name="breathing_notification_stop">Stop</string>
 </resources>

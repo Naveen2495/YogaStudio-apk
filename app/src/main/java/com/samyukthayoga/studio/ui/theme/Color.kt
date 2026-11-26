@@ -63,3 +63,34 @@ val PortalGoldDeep = Color(0xFF8C6B32)
 val PortalBorder = Color(0xFFE6DFD3)
 val PortalBorderGold = Color(0xFFDDC89F)
 
+// Book Free Trial Palette (yoga.samyukthayoga.com/book-trial)
+val BookTrialCream = Color(0xFFFFF7CD)
+val BookTrialCreamDeep = Color(0xFFFFF1B8)
+val BookTrialHeroGlow = Color(0xFFFFFAE0)
+val BookTrialCardSurface = Color(0xFFFFFDF2)
+val BookTrialInputSurface = Color(0xFFFFFEF9)
+val BookTrialSurfaceHover = Color(0xFFFFF7E2)
+val BookTrialBadgeBg = Color(0xFFFFF8D6)
+val BookTrialInk = Color(0xFF3A1D12)
+val BookTrialInkSoft = Color(0xFF6B4636)
+val BookTrialInkMuted = Color(0xFF8D7A6A)
+val BookTrialClay = Color(0xFFB45433)
+val BookTrialClayDark = Color(0xFF8F3F24)
+val BookTrialClaySoft = Color(0xFFF6E3D7)
+val BookTrialBorder = Color(0xFFE5C4B0)
+val BookTrialOnClay = Color(0xFFFFF7F2)
+val BookTrialError = Color(0xFFC0392B)
+val BookTrialOlive = Color(0xFF8D9A5B)
+val BookTrialOliveSoft = Color(0xFFEEF2E2)
+
+val BookTrialChartPalette = listOf(
+    BookTrialClay,
+    BookTrialOlive,
+    Color(0xFFD4883A),
+    BookTrialClayDark,
+    Color(0xFF6B8263),
+    Color(0xFFC56B52),
+    Color(0xFF9C7A54),
+    Color(0xFF5F6E3B)
+)
+

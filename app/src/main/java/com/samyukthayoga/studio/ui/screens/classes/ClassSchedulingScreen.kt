@@ -50,18 +50,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.samyukthayoga.studio.ui.components.BookTrialScreenGradient
 import com.samyukthayoga.studio.ui.components.EmptyStateCard
 import com.samyukthayoga.studio.ui.components.StatusPill
 import com.samyukthayoga.studio.ui.components.TopRightAddButton
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
-import com.samyukthayoga.studio.ui.theme.SagePrimary
-import com.samyukthayoga.studio.ui.theme.SageSoft
-import com.samyukthayoga.studio.ui.theme.StatusDanger
-import com.samyukthayoga.studio.ui.theme.WarmBorder
-import com.samyukthayoga.studio.ui.theme.WarmSandBg
-import com.samyukthayoga.studio.ui.theme.WarmSurface
+import com.samyukthayoga.studio.ui.components.bookTrialFilterChipBorder
+import com.samyukthayoga.studio.ui.components.bookTrialFilterChipColors
+import com.samyukthayoga.studio.ui.components.bookTrialOutlinedFieldColors
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialError
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -83,7 +88,7 @@ fun ClassSchedulingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmSandBg)
+            .background(BookTrialScreenGradient)
     ) {
         Column(
             modifier = Modifier
@@ -99,12 +104,13 @@ fun ClassSchedulingScreen(
                     Text(
                         text = "Weekly Class Timetable",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = InkPrimary
+                        fontWeight = FontWeight.Bold,
+                        color = BookTrialInk
                     )
                     Text(
                         text = "${state.schedules.size} scheduled weekly slots",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = InkMuted
+                        color = BookTrialClayDark
                     )
                 }
                 if (canModify) {
@@ -126,10 +132,13 @@ fun ClassSchedulingScreen(
                     .horizontalScroll(rememberScrollState())
             ) {
                 (listOf("All") + ClassesViewModel.FULL_DAYS).forEach { day ->
+                    val selected = state.selectedDayFilter == day
                     FilterChip(
-                        selected = state.selectedDayFilter == day,
+                        selected = selected,
                         onClick = { viewModel.selectDayFilter(day) },
                         label = { Text(if (day == "All") "All Days" else day.take(3)) },
+                        colors = bookTrialFilterChipColors(),
+                        border = bookTrialFilterChipBorder(selected),
                         modifier = Modifier.testTag("schedule_day_filter_${day.lowercase()}")
                     )
                 }
@@ -167,9 +176,9 @@ fun ClassSchedulingScreen(
                                         text = dayName,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = InkPrimary
+                                        color = BookTrialInk
                                     )
-                                    StatusPill("${daySlots.size} slots", SageSoft, SagePrimary)
+                                    StatusPill("${daySlots.size} slots", BookTrialClaySoft, BookTrialClayDark)
                                 }
                             }
 
@@ -178,17 +187,17 @@ fun ClassSchedulingScreen(
                                     Text(
                                         text = "No sessions on $dayName.",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = InkMuted
+                                        color = BookTrialInkMuted
                                     )
                                 }
                             } else {
                                 items(daySlots, key = { it.id }) { slot ->
                                     Card(
                                         shape = RoundedCornerShape(14.dp),
-                                        colors = CardDefaults.cardColors(containerColor = WarmSurface),
+                                        colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .border(1.dp, WarmBorder, RoundedCornerShape(14.dp))
+                                            .border(1.dp, BookTrialBorder, RoundedCornerShape(14.dp))
                                             .testTag("schedule_slot_${slot.id}")
                                     ) {
                                         Row(
@@ -197,18 +206,18 @@ fun ClassSchedulingScreen(
                                                 .fillMaxWidth()
                                                 .padding(14.dp)
                                         ) {
-                                            Icon(Icons.Default.Schedule, contentDescription = null, tint = SagePrimary)
+                                            Icon(Icons.Default.Schedule, contentDescription = null, tint = BookTrialClay)
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = slot.classType,
                                                     style = MaterialTheme.typography.titleSmall,
-                                                    color = InkPrimary
+                                                    color = BookTrialInk
                                                 )
                                                 Text(
                                                     text = "${slot.startTime} – ${slot.endTime} • ${slot.coach}",
                                                     style = MaterialTheme.typography.bodyMedium,
-                                                    color = InkSecondary
+                                                    color = BookTrialInkSoft
                                                 )
                                             }
                                             if (canModify) {
@@ -219,7 +228,7 @@ fun ClassSchedulingScreen(
                                                     Icon(
                                                         Icons.Default.DeleteOutline,
                                                         contentDescription = "Delete slot",
-                                                        tint = StatusDanger
+                                                        tint = BookTrialError
                                                     )
                                                 }
                                             }
@@ -259,22 +268,27 @@ private fun AddScheduleSlotDialog(
     var endTime by remember { mutableStateOf("08:00") }
     var selectedDays by remember { mutableStateOf(setOf("Monday", "Wednesday", "Friday")) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    val fieldColors = bookTrialOutlinedFieldColors()
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = BookTrialCardSurface,
+        titleContentColor = BookTrialInk,
+        textContentColor = BookTrialInkSoft,
         title = { Text("Add Timetable Slot") },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
-                errorMsg?.let { Text(it, color = StatusDanger, style = MaterialTheme.typography.bodySmall) }
+                errorMsg?.let { Text(it, color = BookTrialError, style = MaterialTheme.typography.bodySmall) }
 
                 OutlinedTextField(
                     value = classType,
                     onValueChange = { classType = it },
                     label = { Text("Class Style *") },
                     singleLine = true,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -282,6 +296,7 @@ private fun AddScheduleSlotDialog(
                     onValueChange = { coach = it },
                     label = { Text("Coach / Instructor *") },
                     singleLine = true,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -290,6 +305,7 @@ private fun AddScheduleSlotDialog(
                         onValueChange = { startTime = it },
                         label = { Text("Start") },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
@@ -297,19 +313,23 @@ private fun AddScheduleSlotDialog(
                         onValueChange = { endTime = it },
                         label = { Text("End") },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                Text("Select Days *", style = MaterialTheme.typography.labelLarge, color = InkSecondary)
+                Text("Select Days *", style = MaterialTheme.typography.labelLarge, color = BookTrialInkSoft)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ClassesViewModel.FULL_DAYS.forEach { d ->
+                        val selected = d in selectedDays
                         FilterChip(
-                            selected = d in selectedDays,
+                            selected = selected,
                             onClick = {
                                 selectedDays = if (d in selectedDays) selectedDays - d else selectedDays + d
                             },
-                            label = { Text(d.take(3)) }
+                            label = { Text(d.take(3)) },
+                            colors = bookTrialFilterChipColors(),
+                            border = bookTrialFilterChipBorder(selected)
                         )
                     }
                 }
@@ -324,14 +344,14 @@ private fun AddScheduleSlotDialog(
                     }
                     onSave(classType, coach, selectedDays, startTime, endTime)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = BookTrialClay, contentColor = BookTrialOnClay),
                 modifier = Modifier.testTag("schedule_add_save_button")
             ) {
                 Text("Add Slots")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = BookTrialClayDark) }
         }
     )
 }

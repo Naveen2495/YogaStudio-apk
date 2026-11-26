@@ -31,13 +31,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.samyukthayoga.studio.data.repository.StudioRepository
-import com.samyukthayoga.studio.ui.theme.ChartPalette
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
-import com.samyukthayoga.studio.ui.theme.SagePrimary
-import com.samyukthayoga.studio.ui.theme.SageSoft
-import com.samyukthayoga.studio.ui.theme.WarmBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialChartPalette
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
 
 data class ChartBarDatum(
     val label: String,
@@ -84,7 +85,7 @@ fun RevenueBarChart(
                 val top = baseline - barHeight
 
                 drawRoundRect(
-                    color = SagePrimary,
+                    color = BookTrialClay,
                     topLeft = Offset(left, top),
                     size = Size(barWidth, barHeight),
                     cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
@@ -92,7 +93,7 @@ fun RevenueBarChart(
             }
 
             drawLine(
-                color = WarmBorder,
+                color = BookTrialBorder,
                 start = Offset(0f, baseline),
                 end = Offset(size.width, baseline),
                 strokeWidth = 1.dp.toPx()
@@ -112,14 +113,14 @@ fun RevenueBarChart(
                     Text(
                         text = datum.label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = InkMuted,
+                        color = BookTrialInkMuted,
                         maxLines = 1
                     )
                     if (datum.value > 0) {
                         Text(
                             text = StudioRepository.formatCurrencyShort(datum.value, currencyCode),
                             style = MaterialTheme.typography.labelSmall,
-                            color = InkSecondary,
+                            color = BookTrialInkSoft,
                             maxLines = 1
                         )
                     }
@@ -150,7 +151,7 @@ fun RevenueDonutChart(
                 slices.forEachIndexed { idx, slice ->
                     val sweep = ((slice.value / total) * 360.0).toFloat()
                     drawArc(
-                        color = ChartPalette[idx % ChartPalette.size],
+                        color = BookTrialChartPalette[idx % BookTrialChartPalette.size],
                         startAngle = startAngle,
                         sweepAngle = (sweep - 2f).coerceAtLeast(1f),
                         useCenter = false,
@@ -160,12 +161,12 @@ fun RevenueDonutChart(
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Total", style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                Text("Total", style = MaterialTheme.typography.labelSmall, color = BookTrialInkMuted)
                 Text(
                     text = totalFormatted,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = InkPrimary
+                    color = BookTrialInk
                 )
             }
         }
@@ -188,13 +189,13 @@ fun RevenueDonutChart(
                             modifier = Modifier
                                 .size(10.dp)
                                 .clip(CircleShape)
-                                .background(ChartPalette[idx % ChartPalette.size])
+                                .background(BookTrialChartPalette[idx % BookTrialChartPalette.size])
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = slice.label,
                             style = MaterialTheme.typography.bodySmall,
-                            color = InkPrimary,
+                            color = BookTrialInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -203,7 +204,7 @@ fun RevenueDonutChart(
                         text = "${slice.percentage}%",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = InkSecondary
+                        color = BookTrialInkSoft
                     )
                 }
             }
@@ -241,7 +242,7 @@ fun AttendanceTrendAreaChart(
             }
             drawPath(
                 path = areaPath,
-                brush = Brush.verticalGradient(listOf(SageSoft, Color.Transparent))
+                brush = Brush.verticalGradient(listOf(BookTrialClaySoft, Color.Transparent))
             )
 
             val linePath = Path().apply {
@@ -251,13 +252,13 @@ fun AttendanceTrendAreaChart(
             }
             drawPath(
                 path = linePath,
-                color = SagePrimary,
+                color = BookTrialClay,
                 style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
             )
 
             coords.forEach { pt ->
-                drawCircle(color = SagePrimary, radius = 4.5.dp.toPx(), center = pt)
-                drawCircle(color = Color.White, radius = 2.dp.toPx(), center = pt)
+                drawCircle(color = BookTrialClay, radius = 4.5.dp.toPx(), center = pt)
+                drawCircle(color = BookTrialCardSurface, radius = 2.dp.toPx(), center = pt)
             }
         }
 
@@ -269,7 +270,7 @@ fun AttendanceTrendAreaChart(
                 Text(
                     text = p.label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = InkMuted
+                    color = BookTrialInkMuted
                 )
             }
         }

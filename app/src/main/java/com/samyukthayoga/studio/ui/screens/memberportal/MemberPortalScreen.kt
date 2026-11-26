@@ -24,7 +24,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -55,33 +57,31 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samyukthayoga.studio.data.model.AttendanceEntity
 import com.samyukthayoga.studio.data.repository.StudioRepository
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
+import com.samyukthayoga.studio.ui.components.BookTrialScreenGradient
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialError
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInputSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialOlive
+import com.samyukthayoga.studio.ui.theme.BookTrialOliveSoft
 import com.samyukthayoga.studio.ui.theme.PlayfairDisplayFontFamily
-import com.samyukthayoga.studio.ui.theme.PortalBorder
-import com.samyukthayoga.studio.ui.theme.PortalBorderGold
-import com.samyukthayoga.studio.ui.theme.PortalCream
-import com.samyukthayoga.studio.ui.theme.PortalEmerald
-import com.samyukthayoga.studio.ui.theme.PortalForest
-import com.samyukthayoga.studio.ui.theme.PortalGoldDeep
-import com.samyukthayoga.studio.ui.theme.PortalGoldSoft
-import com.samyukthayoga.studio.ui.theme.PortalIvory
-import com.samyukthayoga.studio.ui.theme.PortalLinen
-import com.samyukthayoga.studio.ui.theme.PortalSage
-import com.samyukthayoga.studio.ui.theme.PortalSageSoft
-import com.samyukthayoga.studio.ui.theme.StatusActive
-import com.samyukthayoga.studio.ui.theme.StatusActiveBg
-import com.samyukthayoga.studio.ui.theme.StatusDanger
+import com.samyukthayoga.studio.ui.theme.SageDeep
 import com.samyukthayoga.studio.ui.theme.StatusDangerBg
 import com.samyukthayoga.studio.ui.theme.StatusWarning
 import com.samyukthayoga.studio.ui.theme.StatusWarningBg
-import com.samyukthayoga.studio.ui.theme.WarmSurface
 
 @Composable
 fun MemberPortalScreen(
     viewModel: MemberPortalViewModel,
     snackbarHostState: SnackbarHostState,
+    onOpenBreathing: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -97,7 +97,7 @@ fun MemberPortalScreen(
         PortalLoadingSkeleton(
             modifier = Modifier
                 .fillMaxSize()
-                .background(PortalIvory)
+                .background(BookTrialScreenGradient)
         )
         return
     }
@@ -109,7 +109,7 @@ fun MemberPortalScreen(
             onLogout = onLogout,
             modifier = Modifier
                 .fillMaxSize()
-                .background(PortalIvory)
+                .background(BookTrialScreenGradient)
         )
         return
     }
@@ -117,7 +117,7 @@ fun MemberPortalScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(PortalIvory)
+            .background(BookTrialScreenGradient)
     ) {
         val isTabletOrDesktop = maxWidth >= 680.dp
 
@@ -145,6 +145,18 @@ fun MemberPortalScreen(
             item {
                 PortalQuickSummaryStrip(
                     totalClasses = state.totalClasses,
+                    currentStreak = state.currentStreak,
+                    longestStreak = state.longestStreak
+                )
+            }
+
+            item {
+                PortalBreathingEntryCard(onOpenBreathing = onOpenBreathing)
+            }
+
+            item {
+                PortalCalendarStreakCard(
+                    attendedDatesSet = state.attendedDatesSet,
                     currentStreak = state.currentStreak,
                     longestStreak = state.longestStreak
                 )
@@ -190,10 +202,6 @@ fun MemberPortalScreen(
             }
 
             item {
-                PortalRecentSessionsCard(recentLogs = state.recentLogs)
-            }
-
-            item {
                 Spacer(modifier = Modifier.height(12.dp))
             }
         }
@@ -214,26 +222,97 @@ private fun PortalQuickSummaryStrip(
             icon = Icons.Default.SelfImprovement,
             label = "Total Sessions",
             value = "$totalClasses",
-            iconTint = PortalEmerald,
-            iconBg = PortalSageSoft,
+            iconTint = SageDeep,
+            iconBg = BookTrialOliveSoft,
             modifier = Modifier.weight(1f)
         )
         PortalSummaryTile(
             icon = Icons.Default.LocalFireDepartment,
             label = "Active Streak",
             value = "$currentStreak d",
-            iconTint = PortalGoldDeep,
-            iconBg = PortalGoldSoft,
+            iconTint = BookTrialClayDark,
+            iconBg = BookTrialClaySoft,
             modifier = Modifier.weight(1f)
         )
         PortalSummaryTile(
             icon = Icons.Default.WorkspacePremium,
             label = "Best Streak",
             value = "$longestStreak d",
-            iconTint = PortalForest,
-            iconBg = PortalCream,
+            iconTint = BookTrialClay,
+            iconBg = BookTrialBadgeBg,
             modifier = Modifier.weight(1f)
         )
+    }
+}
+
+@Composable
+private fun PortalBreathingEntryCard(
+    onOpenBreathing: () -> Unit
+) {
+    Surface(
+        onClick = onOpenBreathing,
+        shape = RoundedCornerShape(20.dp),
+        color = BookTrialCardSurface,
+        shadowElevation = 3.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(20.dp))
+            .testTag("portal_open_breathing_card")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(BookTrialClaySoft)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Air,
+                    contentDescription = "Guided Pranayama & Breathing Studio",
+                    tint = BookTrialClayDark,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = "Guided Pranayama & Breathing",
+                    fontFamily = PlayfairDisplayFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 20.sp,
+                    letterSpacing = 0.15.sp,
+                    color = BookTrialInk
+                )
+                Text(
+                    text = "5-5, 4-7-8, Box & Custom breathwork with voice cues & 12 soundscapes",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BookTrialInkMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(BookTrialClay)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = "Open Breathing Studio",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
     }
 }
 
@@ -248,9 +327,9 @@ private fun PortalSummaryTile(
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = WarmSurface,
+        color = BookTrialCardSurface,
         shadowElevation = 2.dp,
-        modifier = modifier.border(1.dp, PortalBorder, RoundedCornerShape(18.dp))
+        modifier = modifier.border(1.dp, BookTrialBorder, RoundedCornerShape(18.dp))
     ) {
         Column(
             horizontalAlignment = Alignment.Start,
@@ -274,15 +353,15 @@ private fun PortalSummaryTile(
             Text(
                 text = value,
                 fontFamily = PlayfairDisplayFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                color = PortalForest,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 24.sp,
+                color = BookTrialInk,
                 maxLines = 1
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = InkMuted,
+                color = BookTrialInkMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -290,141 +369,6 @@ private fun PortalSummaryTile(
     }
 }
 
-@Composable
-private fun PortalRecentSessionsCard(
-    recentLogs: List<AttendanceEntity>
-) {
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = WarmSurface,
-        shadowElevation = 3.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, PortalBorder, RoundedCornerShape(22.dp))
-            .testTag("portal_recent_sessions_card")
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.padding(20.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Recent Practice Sessions",
-                    fontFamily = PlayfairDisplayFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    color = PortalForest
-                )
-                Text(
-                    text = "Your latest studio attendance and mindful check-ins",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = InkMuted
-                )
-            }
-
-            if (recentLogs.isEmpty()) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(PortalCream)
-                        .border(1.dp, PortalBorder, RoundedCornerShape(16.dp))
-                        .padding(vertical = 24.dp, horizontal = 16.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.EventAvailable,
-                        contentDescription = "No recorded sessions",
-                        tint = PortalSage,
-                        modifier = Modifier.size(30.dp)
-                    )
-                    Text(
-                        text = "Your sanctuary mat awaits",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = PortalForest,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = "Once your attendance is logged, your sessions and streaks will appear here automatically.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = InkMuted,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    recentLogs.forEach { log ->
-                        val statusLabel = log.status.ifBlank { "Attended" }
-                        val (pillBg, pillFg) = when {
-                            statusLabel.contains("absent", ignoreCase = true) ||
-                                statusLabel.contains("miss", ignoreCase = true) -> StatusWarningBg to StatusWarning
-                            else -> StatusActiveBg to PortalForest
-                        }
-                        val dateDisplay = StudioRepository.formatDisplayDate(log.date).ifBlank { log.date }
-                        val timeSuffix = log.time.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(PortalCream.copy(alpha = 0.72f))
-                                .border(1.dp, PortalBorder, RoundedCornerShape(14.dp))
-                                .padding(horizontal = 12.dp, vertical = 11.dp)
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(PortalSageSoft)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Spa,
-                                    contentDescription = null,
-                                    tint = PortalEmerald,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = log.classType.ifBlank { "Studio Yoga Session" },
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = InkPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "$dateDisplay$timeSuffix",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = InkMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(pillBg)
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = statusLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = pillFg
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun PortalUnlinkedEmptyState(
@@ -439,11 +383,11 @@ private fun PortalUnlinkedEmptyState(
     ) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = WarmSurface,
+            color = BookTrialCardSurface,
             shadowElevation = 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, PortalBorderGold, RoundedCornerShape(24.dp))
+                .border(1.dp, BookTrialBorder, RoundedCornerShape(24.dp))
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -455,28 +399,29 @@ private fun PortalUnlinkedEmptyState(
                     modifier = Modifier
                         .size(64.dp)
                         .clip(CircleShape)
-                        .background(PortalSageSoft)
-                        .border(1.dp, PortalBorderGold, CircleShape)
+                        .background(BookTrialClaySoft)
+                        .border(1.dp, BookTrialBorder, CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Spa,
                         contentDescription = "Samyuktha Sanctuary",
-                        tint = PortalEmerald,
+                        tint = BookTrialClay,
                         modifier = Modifier.size(32.dp)
                     )
                 }
                 Text(
                     text = "Welcome to Samyuktha Sanctuary",
                     fontFamily = PlayfairDisplayFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    color = PortalForest,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 25.sp,
+                    letterSpacing = 0.15.sp,
+                    color = BookTrialInk,
                     textAlign = TextAlign.Center
                 )
                 Text(
                     text = "No active member profile is linked to this sign-in session yet. Please contact the studio desk if you expect an active membership.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = InkSecondary,
+                    color = BookTrialInkSoft,
                     textAlign = TextAlign.Center
                 )
                 if (!errorMessage.isNullOrBlank()) {
@@ -485,7 +430,7 @@ private fun PortalUnlinkedEmptyState(
                 Spacer(modifier = Modifier.height(4.dp))
                 OutlinedButton(
                     onClick = onLogout,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDanger),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BookTrialError),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
@@ -509,19 +454,19 @@ private fun PortalErrorNotice(message: String) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(StatusDangerBg)
-            .border(1.dp, StatusDanger.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+            .border(1.dp, BookTrialError.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
         Icon(
             imageVector = Icons.Default.ErrorOutline,
             contentDescription = "Error",
-            tint = StatusDanger,
+            tint = BookTrialError,
             modifier = Modifier.size(18.dp)
         )
         Text(
             text = message,
             style = MaterialTheme.typography.bodySmall,
-            color = StatusDanger,
+            color = BookTrialError,
             modifier = Modifier.weight(1f)
         )
     }
@@ -539,7 +484,7 @@ private fun PortalLoadingSkeleton(modifier: Modifier = Modifier) {
         ),
         label = "skeletonAlpha"
     )
-    val shimmer = PortalLinen.copy(alpha = alpha)
+    val shimmer = BookTrialBadgeBg.copy(alpha = alpha)
 
     Column(
         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -547,10 +492,10 @@ private fun PortalLoadingSkeleton(modifier: Modifier = Modifier) {
     ) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = WarmSurface,
+            color = BookTrialCardSurface,
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, PortalBorder, RoundedCornerShape(24.dp))
+                .border(1.dp, BookTrialBorder, RoundedCornerShape(24.dp))
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

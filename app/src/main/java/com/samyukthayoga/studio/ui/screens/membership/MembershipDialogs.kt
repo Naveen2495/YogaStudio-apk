@@ -9,6 +9,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,18 +65,36 @@ import com.samyukthayoga.studio.data.model.PackageEntity
 import com.samyukthayoga.studio.data.repository.StudioRepository
 import com.samyukthayoga.studio.ui.components.AvatarBadge
 import com.samyukthayoga.studio.ui.components.StatusPill
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
-import com.samyukthayoga.studio.ui.theme.SagePrimary
-import com.samyukthayoga.studio.ui.theme.SageSoft
-import com.samyukthayoga.studio.ui.theme.StatusActive
-import com.samyukthayoga.studio.ui.theme.StatusActiveBg
-import com.samyukthayoga.studio.ui.theme.StatusDanger
-import com.samyukthayoga.studio.ui.theme.WarmBorder
-import com.samyukthayoga.studio.ui.theme.WarmSurfaceSubtle
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialError
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInputSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialOliveSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
+import com.samyukthayoga.studio.ui.theme.SageDeep
 import java.io.File
 import java.time.LocalDate
+
+@Composable
+private fun bookTrialFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = BookTrialInk,
+    unfocusedTextColor = BookTrialInk,
+    focusedContainerColor = BookTrialInputSurface,
+    unfocusedContainerColor = BookTrialInputSurface,
+    focusedBorderColor = BookTrialClay,
+    unfocusedBorderColor = BookTrialBorder,
+    focusedLabelColor = BookTrialClayDark,
+    unfocusedLabelColor = BookTrialInkSoft,
+    focusedTrailingIconColor = BookTrialClayDark,
+    unfocusedTrailingIconColor = BookTrialInkSoft,
+    cursorColor = BookTrialClay
+)
 
 private fun copyPickerUriToInternalStorage(context: Context, uri: Uri, prefix: String): String {
     return runCatching {
@@ -192,8 +212,13 @@ fun MemberEditorDialog(
         }
     }
 
+    val fieldColors = bookTrialFieldColors()
+
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = BookTrialCardSurface,
+        titleContentColor = BookTrialInk,
+        textContentColor = BookTrialInkSoft,
         title = { Text(if (initialMember == null) "Add New Member" else "Edit Member") },
         text = {
             Column(
@@ -203,7 +228,7 @@ fun MemberEditorDialog(
                     .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                errorMsg?.let { Text(it, color = StatusDanger, style = MaterialTheme.typography.bodySmall) }
+                errorMsg?.let { Text(it, color = BookTrialError, style = MaterialTheme.typography.bodySmall) }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     AvatarBadge(name = name.ifBlank { "M" }, photoUri = photoUri, size = 56.dp)
@@ -221,7 +246,10 @@ fun MemberEditorDialog(
                                         cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BookTrialClay,
+                                    contentColor = BookTrialOnClay
+                                ),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -237,6 +265,11 @@ fun MemberEditorDialog(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                     )
                                 },
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = BookTrialInputSurface,
+                                    contentColor = BookTrialClayDark
+                                ),
+                                border = BorderStroke(1.dp, BookTrialClay),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -252,7 +285,7 @@ fun MemberEditorDialog(
                                 onClick = { photoUri = "" },
                                 modifier = Modifier.testTag("member_photo_remove_button")
                             ) {
-                                Text("Remove Photo", color = StatusDanger)
+                                Text("Remove Photo", color = BookTrialError)
                             }
                         }
                     }
@@ -263,6 +296,7 @@ fun MemberEditorDialog(
                     onValueChange = { name = it },
                     label = { Text("Full Name *") },
                     singleLine = true,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth().testTag("member_editor_name_input")
                 )
 
@@ -271,6 +305,7 @@ fun MemberEditorDialog(
                     onValueChange = { mobile = it },
                     label = { Text("Phone Number *") },
                     singleLine = true,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth().testTag("member_editor_mobile_input")
                 )
 
@@ -282,13 +317,18 @@ fun MemberEditorDialog(
                             readOnly = true,
                             label = { Text("Gender") },
                             trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+                            colors = fieldColors,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Box(modifier = Modifier.matchParentSize().clickable { genderMenuExpanded = true })
-                        DropdownMenu(expanded = genderMenuExpanded, onDismissRequest = { genderMenuExpanded = false }) {
+                        DropdownMenu(
+                            expanded = genderMenuExpanded,
+                            onDismissRequest = { genderMenuExpanded = false },
+                            modifier = Modifier.background(BookTrialCardSurface)
+                        ) {
                             listOf("Female", "Male", "Other").forEach { option ->
                                 DropdownMenuItem(
-                                    text = { Text(option) },
+                                    text = { Text(option, color = BookTrialInk) },
                                     onClick = {
                                         gender = option
                                         genderMenuExpanded = false
@@ -302,6 +342,7 @@ fun MemberEditorDialog(
                         onValueChange = { age = it },
                         label = { Text("Age") },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.weight(0.7f)
                     )
                 }
@@ -313,13 +354,18 @@ fun MemberEditorDialog(
                         readOnly = true,
                         label = { Text("Membership Plan") },
                         trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Box(modifier = Modifier.matchParentSize().clickable { planMenuExpanded = true })
-                    DropdownMenu(expanded = planMenuExpanded, onDismissRequest = { planMenuExpanded = false }) {
+                    DropdownMenu(
+                        expanded = planMenuExpanded,
+                        onDismissRequest = { planMenuExpanded = false },
+                        modifier = Modifier.background(BookTrialCardSurface)
+                    ) {
                         packages.forEach { pkg ->
                             DropdownMenuItem(
-                                text = { Text("${pkg.name} (${pkg.duration})") },
+                                text = { Text("${pkg.name} (${pkg.duration})", color = BookTrialInk) },
                                 onClick = {
                                     plan = pkg.name
                                     planMenuExpanded = false
@@ -335,6 +381,7 @@ fun MemberEditorDialog(
                         onValueChange = { startDate = it },
                         label = { Text("Start (DD-MM-YYYY)") },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
@@ -342,6 +389,7 @@ fun MemberEditorDialog(
                         onValueChange = { expires = it },
                         label = { Text("Expires") },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -351,6 +399,7 @@ fun MemberEditorDialog(
                     onValueChange = { preferredSlot = it },
                     label = { Text("Preferred Time Slot") },
                     singleLine = true,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -358,6 +407,7 @@ fun MemberEditorDialog(
                     value = healthConditions,
                     onValueChange = { healthConditions = it },
                     label = { Text("Health Notes / Conditions") },
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -396,14 +446,17 @@ fun MemberEditorDialog(
                     ))
                     onSave(updatedMember)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = BookTrialClay,
+                    contentColor = BookTrialOnClay
+                ),
                 modifier = Modifier.testTag("member_editor_save_button")
             ) {
                 Text("Save Member")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = BookTrialClayDark) }
         }
     )
 }
@@ -420,13 +473,17 @@ fun RenewMemberDialog(
     }
     var startDate by remember { mutableStateOf(StudioRepository.formatDisplayDate(LocalDate.now())) }
     var expanded by remember { mutableStateOf(false) }
+    val fieldColors = bookTrialFieldColors()
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = BookTrialCardSurface,
+        titleContentColor = BookTrialInk,
+        textContentColor = BookTrialInkSoft,
         title = { Text("Renew Membership") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Renewing plan for ${member.name}", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+                Text("Renewing plan for ${member.name}", style = MaterialTheme.typography.bodyMedium, color = BookTrialInkSoft)
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = selectedPlan,
@@ -434,13 +491,18 @@ fun RenewMemberDialog(
                         readOnly = true,
                         label = { Text("Select Package") },
                         trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Box(modifier = Modifier.matchParentSize().clickable { expanded = true })
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                        modifier = Modifier.background(BookTrialCardSurface)
+                    ) {
                         packages.forEach { pkg ->
                             DropdownMenuItem(
-                                text = { Text("${pkg.name} • ${pkg.duration}") },
+                                text = { Text("${pkg.name} • ${pkg.duration}", color = BookTrialInk) },
                                 onClick = {
                                     selectedPlan = pkg.name
                                     expanded = false
@@ -454,6 +516,7 @@ fun RenewMemberDialog(
                     onValueChange = { startDate = it },
                     label = { Text("Start Date (DD-MM-YYYY)") },
                     singleLine = true,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -461,14 +524,17 @@ fun RenewMemberDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirmRenew(selectedPlan, startDate.trim()) },
-                colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = BookTrialClay,
+                    contentColor = BookTrialOnClay
+                ),
                 modifier = Modifier.testTag("member_renew_confirm_button")
             ) {
                 Text("Renew Plan")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = BookTrialClayDark) }
         }
     )
 }
@@ -481,10 +547,13 @@ fun ImportFromTrialsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = BookTrialCardSurface,
+        titleContentColor = BookTrialInk,
+        textContentColor = BookTrialInkSoft,
         title = { Text("Import from Recent Trials") },
         text = {
             if (trials.isEmpty()) {
-                Text("No unconverted trial leads found from the last 30 days.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+                Text("No unconverted trial leads found from the last 30 days.", style = MaterialTheme.typography.bodyMedium, color = BookTrialInkMuted)
             } else {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -496,23 +565,23 @@ fun ImportFromTrialsDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(WarmSurfaceSubtle)
-                                .border(1.dp, WarmBorder, RoundedCornerShape(10.dp))
+                                .background(BookTrialInputSurface)
+                                .border(1.dp, BookTrialBorder, RoundedCornerShape(10.dp))
                                 .clickable { onSelectTrial(lead) }
                                 .padding(12.dp)
                                 .testTag("import_trial_item_${lead.id}")
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(lead.fullName, style = MaterialTheme.typography.titleSmall, color = InkPrimary)
-                                Text("${lead.mobile} • Trial: ${StudioRepository.formatDisplayDate(lead.trialDate)}", style = MaterialTheme.typography.bodySmall, color = InkMuted)
+                                Text(lead.fullName, style = MaterialTheme.typography.titleSmall, color = BookTrialInk)
+                                Text("${lead.mobile} • Trial: ${StudioRepository.formatDisplayDate(lead.trialDate)}", style = MaterialTheme.typography.bodySmall, color = BookTrialInkMuted)
                             }
-                            StatusPill("Select", SageSoft, SagePrimary)
+                            StatusPill("Select", BookTrialClaySoft, BookTrialClayDark)
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = BookTrialClayDark) } }
     )
 }
 
@@ -524,10 +593,13 @@ fun MemberAttendanceLogDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = BookTrialCardSurface,
+        titleContentColor = BookTrialInk,
+        textContentColor = BookTrialInkSoft,
         title = { Text("${member.name} — Attendance") },
         text = {
             if (logs.isEmpty()) {
-                Text("No check-ins recorded for ${member.name} yet.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+                Text("No check-ins recorded for ${member.name} yet.", style = MaterialTheme.typography.bodyMedium, color = BookTrialInkMuted)
             } else {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -540,16 +612,16 @@ fun MemberAttendanceLogDialog(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
-                                Text(log.classType, style = MaterialTheme.typography.titleSmall, color = InkPrimary)
-                                Text("${StudioRepository.formatDisplayDate(log.date)} • ${log.time}", style = MaterialTheme.typography.bodySmall, color = InkMuted)
+                                Text(log.classType, style = MaterialTheme.typography.titleSmall, color = BookTrialInk)
+                                Text("${StudioRepository.formatDisplayDate(log.date)} • ${log.time}", style = MaterialTheme.typography.bodySmall, color = BookTrialInkMuted)
                             }
-                            StatusPill(log.status, StatusActiveBg, StatusActive)
+                            StatusPill(log.status, BookTrialOliveSoft, SageDeep)
                         }
-                        HorizontalDivider(color = WarmBorder, modifier = Modifier.padding(top = 6.dp))
+                        HorizontalDivider(color = BookTrialBorder, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = BookTrialClayDark) } }
     )
 }

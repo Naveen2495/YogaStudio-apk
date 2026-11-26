@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,27 +73,33 @@ import com.samyukthayoga.studio.data.model.LeadEntity
 import com.samyukthayoga.studio.data.repository.ExternalLeadsDbStatus
 import com.samyukthayoga.studio.data.repository.StudioRepository
 import com.samyukthayoga.studio.data.repository.TrialLeadsSyncHelper
+import com.samyukthayoga.studio.ui.components.BookTrialScreenGradient
 import com.samyukthayoga.studio.ui.components.EmptyStateCard
 import com.samyukthayoga.studio.ui.components.StatusPill
 import com.samyukthayoga.studio.ui.components.TopRightAddButton
+import com.samyukthayoga.studio.ui.components.bookTrialFilterChipBorder
+import com.samyukthayoga.studio.ui.components.bookTrialFilterChipColors
+import com.samyukthayoga.studio.ui.components.bookTrialOutlinedFieldColors
 import com.samyukthayoga.studio.ui.components.shareTextCsv
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
-import com.samyukthayoga.studio.ui.theme.SagePrimary
-import com.samyukthayoga.studio.ui.theme.SageSoft
-import com.samyukthayoga.studio.ui.theme.StatusActive
-import com.samyukthayoga.studio.ui.theme.StatusActiveBg
-import com.samyukthayoga.studio.ui.theme.StatusDanger
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialError
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOlive
+import com.samyukthayoga.studio.ui.theme.BookTrialOliveSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
+import com.samyukthayoga.studio.ui.theme.SageDeep
 import com.samyukthayoga.studio.ui.theme.StatusDangerBg
 import com.samyukthayoga.studio.ui.theme.StatusInfo
 import com.samyukthayoga.studio.ui.theme.StatusInfoBg
 import com.samyukthayoga.studio.ui.theme.StatusWarning
 import com.samyukthayoga.studio.ui.theme.StatusWarningBg
-import com.samyukthayoga.studio.ui.theme.WarmBorder
-import com.samyukthayoga.studio.ui.theme.WarmSandBg
-import com.samyukthayoga.studio.ui.theme.WarmSurface
-import com.samyukthayoga.studio.ui.theme.WarmSurfaceSubtle
 import kotlinx.coroutines.launch
 
 @Composable
@@ -126,7 +133,7 @@ fun LeadsScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(WarmSandBg)) {
+    Box(modifier = Modifier.fillMaxSize().background(BookTrialScreenGradient)) {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -134,8 +141,17 @@ fun LeadsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text("Trial Bookings & Leads", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
-                    Text("${state.totalFiltered} matching leads", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+                    Text(
+                        "Trial Bookings & Leads",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = BookTrialInk
+                    )
+                    Text(
+                        "${state.totalFiltered} matching leads",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BookTrialClayDark
+                    )
                 }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -143,6 +159,11 @@ fun LeadsScreen(
                 ) {
                     OutlinedButton(
                         onClick = { shareTextCsv(context, "Samyuktha Yoga Leads", viewModel.buildCsvExport()) },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = BookTrialCardSurface,
+                            contentColor = BookTrialClayDark
+                        ),
+                        border = BorderStroke(1.5.dp, BookTrialClay),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                         modifier = Modifier.height(48.dp).testTag("leads_export_csv_button")
                     ) {
@@ -184,6 +205,8 @@ fun LeadsScreen(
                 placeholder = { Text("Search lead name, phone, status...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = bookTrialOutlinedFieldColors(),
                 modifier = Modifier.fillMaxWidth().testTag("leads_search_input")
             )
 
@@ -194,10 +217,13 @@ fun LeadsScreen(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
             ) {
                 LeadPeriodFilter.entries.forEach { period ->
+                    val selected = state.periodFilter == period
                     FilterChip(
-                        selected = state.periodFilter == period,
+                        selected = selected,
                         onClick = { viewModel.selectPeriod(period) },
                         label = { Text(period.label) },
+                        colors = bookTrialFilterChipColors(),
+                        border = bookTrialFilterChipBorder(selected),
                         modifier = Modifier.testTag("leads_period_${period.name.lowercase()}")
                     )
                 }
@@ -208,10 +234,16 @@ fun LeadsScreen(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)
             ) {
                 listOf(0 to "All Stars", 1 to "1★+", 2 to "2★+", 3 to "3★+", 4 to "4★+", 5 to "5★").forEach { (stars, label) ->
+                    val selected = state.minPriorityFilter == stars
                     FilterChip(
-                        selected = state.minPriorityFilter == stars,
+                        selected = selected,
                         onClick = { viewModel.selectMinPriority(stars) },
                         label = { Text(label) },
+                        colors = bookTrialFilterChipColors(
+                            selectedContainerColor = BookTrialClaySoft,
+                            selectedLabelColor = BookTrialInk
+                        ),
+                        border = bookTrialFilterChipBorder(selected),
                         modifier = Modifier.testTag("leads_star_filter_$stars")
                     )
                 }
@@ -219,10 +251,16 @@ fun LeadsScreen(
                     val arrow = if (state.sortField == sort) {
                         if (state.sortDescending) " ↓" else " ↑"
                     } else ""
+                    val selected = state.sortField == sort
                     FilterChip(
-                        selected = state.sortField == sort,
+                        selected = selected,
                         onClick = { viewModel.selectSort(sort) },
                         label = { Text("Sort: ${sort.label}$arrow") },
+                        colors = bookTrialFilterChipColors(
+                            selectedContainerColor = BookTrialClaySoft,
+                            selectedLabelColor = BookTrialInk
+                        ),
+                        border = bookTrialFilterChipBorder(selected),
                         modifier = Modifier.testTag("leads_sort_${sort.name.lowercase()}")
                     )
                 }
@@ -268,8 +306,8 @@ fun LeadsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                             ) {
-                                Text(group.monthKey, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = InkSecondary)
-                                StatusPill("${group.leads.size}", SageSoft, SagePrimary)
+                                Text(group.monthKey, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = BookTrialInkSoft)
+                                StatusPill("${group.leads.size}", BookTrialClaySoft, BookTrialClayDark)
                             }
                         }
 
@@ -369,6 +407,9 @@ fun LeadsScreen(
     deletingLead?.let { target ->
         AlertDialog(
             onDismissRequest = { deletingLead = null },
+            containerColor = BookTrialCardSurface,
+            titleContentColor = BookTrialInk,
+            textContentColor = BookTrialInkSoft,
             title = { Text("Delete Lead?") },
             text = { Text("Delete trial record for ${target.fullName}?") },
             confirmButton = {
@@ -378,11 +419,11 @@ fun LeadsScreen(
                         deletingLead = null
                         scope.launch { snackbarHostState.showSnackbar("Deleted ${target.fullName}.") }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger),
+                    colors = ButtonDefaults.buttonColors(containerColor = BookTrialError, contentColor = BookTrialOnClay),
                     modifier = Modifier.testTag("lead_delete_confirm_button")
                 ) { Text("Delete") }
             },
-            dismissButton = { TextButton(onClick = { deletingLead = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { deletingLead = null }) { Text("Cancel", color = BookTrialClayDark) } }
         )
     }
 }
@@ -396,10 +437,10 @@ private fun ExternalDbDiagnosticCard(
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = WarmSurface),
+        colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, StatusDanger.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            .border(1.dp, BookTrialError.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
             .testTag("leads_db_error_card")
     ) {
         Column(
@@ -410,17 +451,17 @@ private fun ExternalDbDiagnosticCard(
                 text = "Could not read ${dbErr.collectionName} (${dbErr.code})",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = StatusDanger
+                color = BookTrialError
             )
             Text(
                 text = dbErr.message,
                 style = MaterialTheme.typography.bodySmall,
-                color = InkSecondary
+                color = BookTrialInkSoft
             )
             Text(
                 text = "DB: ${dbErr.databaseId} • Project: ${dbErr.projectId}",
                 style = MaterialTheme.typography.labelSmall,
-                color = InkMuted
+                color = BookTrialInkMuted
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -429,6 +470,11 @@ private fun ExternalDbDiagnosticCard(
                 OutlinedButton(
                     onClick = onAutoDetectClick,
                     enabled = !isSyncing,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = BookTrialCardSurface,
+                        contentColor = BookTrialClayDark
+                    ),
+                    border = BorderStroke(1.dp, BookTrialClay),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
@@ -438,7 +484,7 @@ private fun ExternalDbDiagnosticCard(
                 }
                 Button(
                     onClick = onConfigureClick,
-                    colors = ButtonDefaults.buttonColors(containerColor = SagePrimary),
+                    colors = ButtonDefaults.buttonColors(containerColor = BookTrialClay, contentColor = BookTrialOnClay),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
@@ -476,19 +522,19 @@ private fun TrialSourceBar(
             if (hasFeedUrl) "Feed URL configured • Tap to sync" else "Firestore $externalCollection • Tap to configure"
     }
     val subtitleColor = when (externalDbStatus) {
-        is ExternalLeadsDbStatus.Connected -> StatusActive
+        is ExternalLeadsDbStatus.Connected -> BookTrialOlive
         is ExternalLeadsDbStatus.Connecting -> StatusInfo
-        is ExternalLeadsDbStatus.Error -> StatusDanger
-        ExternalLeadsDbStatus.NotConfigured -> InkMuted
+        is ExternalLeadsDbStatus.Error -> BookTrialError
+        ExternalLeadsDbStatus.NotConfigured -> BookTrialInkMuted
     }
-    val borderColor = if (isDbError) StatusDanger.copy(alpha = 0.45f) else WarmBorder
+    val borderColor = if (isDbError) BookTrialError.copy(alpha = 0.45f) else BookTrialBorder
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(WarmSurface)
+            .background(BookTrialCardSurface)
             .border(1.dp, borderColor, RoundedCornerShape(14.dp))
             .clickable(onClick = onConfigureClick)
             .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
@@ -497,7 +543,7 @@ private fun TrialSourceBar(
         Icon(
             imageVector = Icons.Default.Link,
             contentDescription = null,
-            tint = if (isDbError) StatusDanger else SagePrimary,
+            tint = if (isDbError) BookTrialError else BookTrialClay,
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -506,7 +552,7 @@ private fun TrialSourceBar(
                 text = displayUrl,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
-                color = InkPrimary,
+                color = BookTrialInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -524,22 +570,22 @@ private fun TrialSourceBar(
             modifier = Modifier.size(48.dp).testTag("trial_source_quick_sync_button")
         ) {
             if (isSyncing) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = SagePrimary)
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = BookTrialClay)
             } else {
-                Icon(Icons.Default.Sync, contentDescription = "Refresh trial leads database", tint = SagePrimary)
+                Icon(Icons.Default.Sync, contentDescription = "Refresh trial leads database", tint = BookTrialClay)
             }
         }
         IconButton(
             onClick = onShareClick,
             modifier = Modifier.size(48.dp).testTag("trial_source_quick_share_button")
         ) {
-            Icon(Icons.Default.Share, contentDescription = "Share booking link", tint = InkSecondary)
+            Icon(Icons.Default.Share, contentDescription = "Share booking link", tint = BookTrialInkSoft)
         }
         IconButton(
             onClick = onOpenClick,
             modifier = Modifier.size(48.dp).testTag("trial_source_quick_open_button")
         ) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open booking page", tint = InkSecondary)
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open booking page", tint = BookTrialInkSoft)
         }
     }
 }
@@ -554,19 +600,19 @@ private fun LeadCard(
     var statusMenuExpanded by remember { mutableStateOf(false) }
 
     val (statusBg, statusFg) = when (lead.status) {
-        "Membership Purchased" -> StatusActiveBg to StatusActive
+        "Membership Purchased" -> BookTrialOliveSoft to SageDeep
         "Trial Completed" -> StatusInfoBg to StatusInfo
         "Trial Postponed" -> StatusWarningBg to StatusWarning
-        "Not Interested" -> StatusDangerBg to StatusDanger
-        else -> WarmSurfaceSubtle to InkSecondary
+        "Not Interested" -> StatusDangerBg to BookTrialError
+        else -> BookTrialBadgeBg to BookTrialInkSoft
     }
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = WarmSurface),
+        colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, WarmBorder, RoundedCornerShape(16.dp))
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
             .clickable(onClick = onOpenDetail)
             .testTag("lead_card_${lead.id}")
     ) {
@@ -577,9 +623,9 @@ private fun LeadCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(lead.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                    Text(lead.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = BookTrialInk)
                     val formattedTrialDate = StudioRepository.formatDisplayDate(lead.trialDate).ifBlank { "Date TBD" }
-                    Text("${lead.mobile} • $formattedTrialDate ${lead.trialTime}", style = MaterialTheme.typography.bodySmall, color = InkMuted)
+                    Text("${lead.mobile} • $formattedTrialDate ${lead.trialTime}", style = MaterialTheme.typography.bodySmall, color = BookTrialInkMuted)
                 }
 
                 Box {
@@ -589,10 +635,14 @@ private fun LeadCard(
                         contentColor = statusFg,
                         modifier = Modifier.clickable { statusMenuExpanded = true }.testTag("lead_status_pill_${lead.id}")
                     )
-                    DropdownMenu(expanded = statusMenuExpanded, onDismissRequest = { statusMenuExpanded = false }) {
+                    DropdownMenu(
+                        expanded = statusMenuExpanded,
+                        onDismissRequest = { statusMenuExpanded = false },
+                        modifier = Modifier.background(BookTrialCardSurface)
+                    ) {
                         LeadsViewModel.LEAD_STATUSES.forEach { st ->
                             DropdownMenuItem(
-                                text = { Text(st) },
+                                text = { Text(st, color = BookTrialInk) },
                                 onClick = {
                                     onChangeStatus(st)
                                     statusMenuExpanded = false
@@ -619,7 +669,7 @@ private fun LeadCard(
                             Icon(
                                 imageVector = if (star <= lead.priority) Icons.Filled.Star else Icons.Outlined.StarOutline,
                                 contentDescription = "Set priority $star stars",
-                                tint = if (star <= lead.priority) StatusWarning else InkMuted,
+                                tint = if (star <= lead.priority) StatusWarning else BookTrialInkMuted,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -628,9 +678,9 @@ private fun LeadCard(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (lead.notes.isNotEmpty()) {
-                        StatusPill("${lead.notes.size} Notes", SageSoft, SagePrimary)
+                        StatusPill("${lead.notes.size} Notes", BookTrialClaySoft, BookTrialClayDark)
                     }
-                    StatusPill(lead.yogaExperience.split(" ").firstOrNull().orEmpty().ifBlank { "Trial" }, WarmSurfaceSubtle, InkSecondary)
+                    StatusPill(lead.yogaExperience.split(" ").firstOrNull().orEmpty().ifBlank { "Trial" }, BookTrialBadgeBg, BookTrialInkSoft)
                 }
             }
         }

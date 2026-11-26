@@ -54,21 +54,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.samyukthayoga.studio.ui.components.TrendPoint
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInputSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialOlive
+import com.samyukthayoga.studio.ui.theme.BookTrialOliveSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
 import com.samyukthayoga.studio.ui.theme.PlayfairDisplayFontFamily
-import com.samyukthayoga.studio.ui.theme.PortalBorder
-import com.samyukthayoga.studio.ui.theme.PortalCream
-import com.samyukthayoga.studio.ui.theme.PortalEmerald
-import com.samyukthayoga.studio.ui.theme.PortalForest
-import com.samyukthayoga.studio.ui.theme.PortalGold
-import com.samyukthayoga.studio.ui.theme.PortalGoldDeep
-import com.samyukthayoga.studio.ui.theme.PortalGoldSoft
-import com.samyukthayoga.studio.ui.theme.PortalLinen
-import com.samyukthayoga.studio.ui.theme.PortalSage
-import com.samyukthayoga.studio.ui.theme.PortalSageSoft
-import com.samyukthayoga.studio.ui.theme.WarmSurface
+import com.samyukthayoga.studio.ui.theme.SageDeep
+import com.samyukthayoga.studio.ui.theme.StatusWarning
+import com.samyukthayoga.studio.ui.theme.StatusWarningBg
 
 @Composable
 fun PortalAttendanceTrendsCard(
@@ -79,11 +81,11 @@ fun PortalAttendanceTrendsCard(
 ) {
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = WarmSurface,
+        color = BookTrialCardSurface,
         shadowElevation = 3.dp,
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, PortalBorder, RoundedCornerShape(22.dp))
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(22.dp))
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -93,14 +95,15 @@ fun PortalAttendanceTrendsCard(
                 Text(
                     text = "Attendance Trends",
                     fontFamily = PlayfairDisplayFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    color = PortalForest
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 23.sp,
+                    letterSpacing = 0.15.sp,
+                    color = BookTrialInk
                 )
                 Text(
                     text = periodStats.periodSubtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = InkMuted
+                    color = BookTrialInkMuted
                 )
             }
 
@@ -110,19 +113,19 @@ fun PortalAttendanceTrendsCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(PortalCream)
-                    .border(1.dp, PortalBorder, RoundedCornerShape(14.dp))
+                    .background(BookTrialInputSurface)
+                    .border(1.dp, BookTrialBorder, RoundedCornerShape(14.dp))
                     .padding(4.dp)
             ) {
                 PortalAttendancePeriod.entries.forEach { period ->
                     val selected = selectedPeriod == period
                     val pillColor by animateColorAsState(
-                        targetValue = if (selected) PortalForest else Color.Transparent,
+                        targetValue = if (selected) BookTrialClay else Color.Transparent,
                         animationSpec = tween(220),
                         label = "tabBg"
                     )
                     val labelColor by animateColorAsState(
-                        targetValue = if (selected) WarmSurface else InkSecondary,
+                        targetValue = if (selected) BookTrialOnClay else BookTrialInkSoft,
                         animationSpec = tween(220),
                         label = "tabFg"
                     )
@@ -164,16 +167,16 @@ fun PortalAttendanceTrendsCard(
                                 icon = Icons.Default.CheckCircle,
                                 label = "Attended",
                                 value = "${stats.attendedSessions} sessions",
-                                accentColor = PortalEmerald,
-                                bgColor = PortalSageSoft,
+                                accentColor = SageDeep,
+                                bgColor = BookTrialOliveSoft,
                                 modifier = Modifier.weight(1f)
                             )
                             TrendStatTile(
                                 icon = Icons.Default.EventBusy,
                                 label = "Missed",
                                 value = "${stats.missedSessions} of ${stats.targetSessions}",
-                                accentColor = PortalGoldDeep,
-                                bgColor = PortalGoldSoft,
+                                accentColor = BookTrialClayDark,
+                                bgColor = BookTrialClaySoft,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -185,16 +188,16 @@ fun PortalAttendanceTrendsCard(
                                 icon = Icons.Default.Insights,
                                 label = "Consistency",
                                 value = "${stats.attendancePercent}%",
-                                accentColor = PortalForest,
-                                bgColor = PortalCream,
+                                accentColor = BookTrialInk,
+                                bgColor = BookTrialBadgeBg,
                                 modifier = Modifier.weight(1f)
                             )
                             TrendStatTile(
                                 icon = Icons.Default.LocalFireDepartment,
                                 label = "Longest Streak",
                                 value = "${stats.longestStreakDays} days (${stats.periodStreakDays}d period)",
-                                accentColor = PortalGoldDeep,
-                                bgColor = PortalGoldSoft,
+                                accentColor = StatusWarning,
+                                bgColor = StatusWarningBg,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -206,8 +209,8 @@ fun PortalAttendanceTrendsCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(PortalCream)
-                                .border(1.dp, PortalBorder, RoundedCornerShape(16.dp))
+                                .background(BookTrialInputSurface)
+                                .border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
                                 .padding(vertical = 26.dp, horizontal = 16.dp)
                         ) {
                             Column(
@@ -217,19 +220,19 @@ fun PortalAttendanceTrendsCard(
                                 Icon(
                                     imageVector = Icons.Default.CalendarToday,
                                     contentDescription = "No sessions in period",
-                                    tint = PortalSage,
+                                    tint = BookTrialClay,
                                     modifier = Modifier.size(28.dp)
                                 )
                                 Text(
                                     text = "A calm pause in this ${stats.period.label.lowercase()} window",
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = PortalForest,
+                                    color = BookTrialInk,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = "Your next studio check-in will light up your practice cadence.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = InkMuted,
+                                    color = BookTrialInkMuted,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -257,8 +260,8 @@ private fun TrendStatTile(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(bgColor.copy(alpha = 0.65f))
-            .border(1.dp, PortalBorder, RoundedCornerShape(14.dp))
+            .background(bgColor.copy(alpha = 0.72f))
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 10.dp)
     ) {
         Box(
@@ -266,7 +269,7 @@ private fun TrendStatTile(
             modifier = Modifier
                 .size(30.dp)
                 .clip(CircleShape)
-                .background(WarmSurface)
+                .background(BookTrialCardSurface)
         ) {
             Icon(
                 imageVector = icon,
@@ -279,14 +282,14 @@ private fun TrendStatTile(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = InkMuted,
+                color = BookTrialInkMuted,
                 maxLines = 1
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = InkPrimary,
+                color = BookTrialInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -306,8 +309,8 @@ private fun WellnessPracticeChart(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(PortalCream.copy(alpha = 0.65f))
-            .border(1.dp, PortalBorder, RoundedCornerShape(16.dp))
+            .background(BookTrialInputSurface.copy(alpha = 0.8f))
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 14.dp)
     ) {
         // Count labels above points
@@ -320,7 +323,7 @@ private fun WellnessPracticeChart(
                     text = if (p.count > 0) "${p.count}" else "·",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (p.count == maxCount && p.count > 0) FontWeight.Bold else FontWeight.Medium,
-                    color = if (p.count == maxCount && p.count > 0) PortalGoldDeep else InkMuted,
+                    color = if (p.count == maxCount && p.count > 0) BookTrialClayDark else BookTrialInkMuted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
                 )
@@ -343,7 +346,7 @@ private fun WellnessPracticeChart(
             listOf(0.25f, 0.5f, 0.75f, 1f).forEach { frac ->
                 val y = bottomY - usableH * frac
                 drawLine(
-                    color = PortalBorder,
+                    color = BookTrialBorder,
                     start = Offset(0f, y),
                     end = Offset(size.width, y),
                     strokeWidth = 1.dp.toPx(),
@@ -351,7 +354,7 @@ private fun WellnessPracticeChart(
                 )
             }
 
-            // Soft sage/gold pillar bars behind curve
+            // Soft terracotta/olive pillar bars behind curve
             val barW = (slotW * 0.42f).coerceAtMost(28.dp.toPx())
             val coords = points.mapIndexed { idx, p ->
                 val cx = idx * slotW + slotW / 2f
@@ -363,9 +366,9 @@ private fun WellnessPracticeChart(
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         colors = if (isPeak) {
-                            listOf(PortalGold.copy(alpha = 0.42f), PortalGoldSoft.copy(alpha = 0.25f))
+                            listOf(BookTrialClay.copy(alpha = 0.48f), BookTrialClaySoft.copy(alpha = 0.25f))
                         } else {
-                            listOf(PortalSage.copy(alpha = 0.24f), PortalSageSoft.copy(alpha = 0.12f))
+                            listOf(BookTrialOlive.copy(alpha = 0.26f), BookTrialOliveSoft.copy(alpha = 0.14f))
                         }
                     ),
                     topLeft = Offset(cx - barW / 2f, topY),
@@ -395,7 +398,7 @@ private fun WellnessPracticeChart(
                 drawPath(
                     path = fillPath,
                     brush = Brush.verticalGradient(
-                        colors = listOf(PortalEmerald.copy(alpha = 0.22f), Color.Transparent),
+                        colors = listOf(BookTrialClay.copy(alpha = 0.22f), Color.Transparent),
                         startY = topPad,
                         endY = bottomY
                     )
@@ -403,7 +406,7 @@ private fun WellnessPracticeChart(
                 drawPath(
                     path = linePath,
                     brush = Brush.horizontalGradient(
-                        colors = listOf(PortalSage, PortalEmerald, PortalForest)
+                        colors = listOf(BookTrialOlive, BookTrialClay, BookTrialClayDark)
                     ),
                     style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
                 )
@@ -411,7 +414,7 @@ private fun WellnessPracticeChart(
 
             // Baseline
             drawLine(
-                color = PortalBorder,
+                color = BookTrialBorder,
                 start = Offset(0f, bottomY),
                 end = Offset(size.width, bottomY),
                 strokeWidth = 1.2.dp.toPx()
@@ -420,13 +423,13 @@ private fun WellnessPracticeChart(
             // Data point nodes
             coords.forEachIndexed { idx, pt ->
                 val isPeak = points[idx].count == maxCount && points[idx].count > 0
-                val nodeColor = if (isPeak) PortalGoldDeep else PortalEmerald
+                val nodeColor = if (isPeak) BookTrialClayDark else BookTrialClay
                 if (points[idx].count > 0) {
                     drawCircle(color = nodeColor.copy(alpha = 0.2f), radius = 8.dp.toPx(), center = pt)
                     drawCircle(color = nodeColor, radius = 4.5.dp.toPx(), center = pt)
-                    drawCircle(color = WarmSurface, radius = 2.dp.toPx(), center = pt)
+                    drawCircle(color = BookTrialCardSurface, radius = 2.dp.toPx(), center = pt)
                 } else {
-                    drawCircle(color = PortalLinen, radius = 3.dp.toPx(), center = pt)
+                    drawCircle(color = BookTrialBorder, radius = 3.dp.toPx(), center = pt)
                 }
             }
         }
@@ -441,7 +444,7 @@ private fun WellnessPracticeChart(
                 Text(
                     text = p.label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = InkSecondary,
+                    color = BookTrialInkSoft,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
                 )

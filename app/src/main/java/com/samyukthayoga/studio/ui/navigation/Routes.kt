@@ -6,6 +6,7 @@ sealed interface AppRoute {
     @Serializable data object Login : AppRoute
     @Serializable data object Dashboard : AppRoute
     @Serializable data object MemberPortal : AppRoute
+    @Serializable data object BreathingStudio : AppRoute
     @Serializable data object Attendance : AppRoute
     @Serializable data object Members : AppRoute
     @Serializable data object Leads : AppRoute

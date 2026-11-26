@@ -3,6 +3,7 @@ package com.samyukthayoga.studio.ui.screens.membership
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,11 +42,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -76,21 +80,27 @@ import com.samyukthayoga.studio.ui.components.AvatarBadge
 import com.samyukthayoga.studio.ui.components.EmptyStateCard
 import com.samyukthayoga.studio.ui.components.StatusPill
 import com.samyukthayoga.studio.ui.components.TopRightAddButton
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
-import com.samyukthayoga.studio.ui.theme.SagePrimary
-import com.samyukthayoga.studio.ui.theme.StatusActive
-import com.samyukthayoga.studio.ui.theme.StatusActiveBg
-import com.samyukthayoga.studio.ui.theme.StatusDanger
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialCream
+import com.samyukthayoga.studio.ui.theme.BookTrialCreamDeep
+import com.samyukthayoga.studio.ui.theme.BookTrialError
+import com.samyukthayoga.studio.ui.theme.BookTrialHeroGlow
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInputSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialOlive
+import com.samyukthayoga.studio.ui.theme.BookTrialOliveSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
+import com.samyukthayoga.studio.ui.theme.BookTrialSurfaceHover
+import com.samyukthayoga.studio.ui.theme.SageDeep
 import com.samyukthayoga.studio.ui.theme.StatusDangerBg
-import com.samyukthayoga.studio.ui.theme.StatusInfo
 import com.samyukthayoga.studio.ui.theme.StatusWarning
-import com.samyukthayoga.studio.ui.theme.StatusWarningBg
-import com.samyukthayoga.studio.ui.theme.WarmBorder
-import com.samyukthayoga.studio.ui.theme.WarmSandBg
-import com.samyukthayoga.studio.ui.theme.WarmSurface
-import com.samyukthayoga.studio.ui.theme.WarmSurfaceSubtle
 import com.samyukthayoga.studio.ui.theme.WhatsAppGreen
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -115,7 +125,15 @@ fun MembershipScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmSandBg)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        BookTrialHeroGlow,
+                        BookTrialCream,
+                        BookTrialCreamDeep
+                    )
+                )
+            )
     ) {
         Column(
             modifier = Modifier
@@ -128,8 +146,17 @@ fun MembershipScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text("Memberships", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
-                    Text("${state.tabCounts[MemberStatusTab.ALL] ?: 0} enrolled members", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+                    Text(
+                        text = "Memberships",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = BookTrialInk
+                    )
+                    Text(
+                        text = "${state.tabCounts[MemberStatusTab.ALL] ?: 0} enrolled members",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BookTrialClayDark
+                    )
                 }
 
                 if (canModify) {
@@ -139,6 +166,11 @@ fun MembershipScreen(
                     ) {
                         OutlinedButton(
                             onClick = { showImportDialog = true },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = BookTrialCardSurface,
+                                contentColor = BookTrialClayDark
+                            ),
+                            border = BorderStroke(1.5.dp, BookTrialClay),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                             modifier = Modifier.height(48.dp).testTag("membership_import_trials_button")
                         ) {
@@ -152,6 +184,8 @@ fun MembershipScreen(
                                 editingMember = null
                                 showCreateEditor = true
                             },
+                            containerColor = BookTrialClay,
+                            contentColor = BookTrialOnClay,
                             modifier = Modifier.testTag("membership_add_fab")
                         )
                     }
@@ -166,6 +200,20 @@ fun MembershipScreen(
                 placeholder = { Text("Search name, phone, or plan...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = BookTrialInputSurface,
+                    unfocusedContainerColor = BookTrialInputSurface,
+                    focusedBorderColor = BookTrialClay,
+                    unfocusedBorderColor = BookTrialBorder,
+                    focusedTextColor = BookTrialInk,
+                    unfocusedTextColor = BookTrialInk,
+                    focusedLeadingIconColor = BookTrialClay,
+                    unfocusedLeadingIconColor = BookTrialInkSoft,
+                    focusedPlaceholderColor = BookTrialInkMuted,
+                    unfocusedPlaceholderColor = BookTrialInkMuted,
+                    cursorColor = BookTrialClay
+                ),
                 modifier = Modifier.fillMaxWidth().testTag("membership_search_input")
             )
 
@@ -177,10 +225,28 @@ fun MembershipScreen(
             ) {
                 MemberStatusTab.entries.forEach { tab ->
                     val count = state.tabCounts[tab] ?: 0
+                    val isSelected = state.selectedTab == tab
                     FilterChip(
-                        selected = state.selectedTab == tab,
+                        selected = isSelected,
                         onClick = { viewModel.selectTab(tab) },
-                        label = { Text("${tab.label} ($count)") },
+                        label = {
+                            Text(
+                                text = "${tab.label} ($count)",
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = BookTrialInputSurface,
+                            labelColor = BookTrialInkSoft,
+                            selectedContainerColor = BookTrialClay,
+                            selectedLabelColor = BookTrialOnClay
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = BookTrialBorder,
+                            selectedBorderColor = BookTrialClay
+                        ),
                         modifier = Modifier.testTag("membership_tab_${tab.name.lowercase()}")
                     )
                 }
@@ -197,10 +263,28 @@ fun MembershipScreen(
                     val arrow = if (state.sortField == field) {
                         if (state.sortAscending) " ↑" else " ↓"
                     } else ""
+                    val isSelected = state.sortField == field
                     FilterChip(
-                        selected = state.sortField == field,
+                        selected = isSelected,
                         onClick = { viewModel.selectSortField(field) },
-                        label = { Text("${field.label}$arrow") },
+                        label = {
+                            Text(
+                                text = "${field.label}$arrow",
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = BookTrialInputSurface,
+                            labelColor = BookTrialInkSoft,
+                            selectedContainerColor = BookTrialClaySoft,
+                            selectedLabelColor = BookTrialInk
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = BookTrialBorder,
+                            selectedBorderColor = BookTrialClay
+                        ),
                         modifier = Modifier.testTag("membership_sort_${field.name.lowercase()}")
                     )
                 }
@@ -210,7 +294,12 @@ fun MembershipScreen(
                 EmptyStateCard(
                     icon = Icons.Default.Groups,
                     title = "No members match",
-                    message = "Adjust your search or status filter to view studio members."
+                    message = "Adjust your search or status filter to view studio members.",
+                    containerColor = BookTrialCardSurface,
+                    borderColor = BookTrialBorder,
+                    iconTint = BookTrialClay,
+                    titleColor = BookTrialInk,
+                    messageColor = BookTrialInkSoft
                 )
             } else {
                 LazyColumn(
@@ -305,6 +394,9 @@ fun MembershipScreen(
     deletingMember?.let { target ->
         AlertDialog(
             onDismissRequest = { deletingMember = null },
+            containerColor = BookTrialCardSurface,
+            titleContentColor = BookTrialInk,
+            textContentColor = BookTrialInkSoft,
             title = { Text("Remove Member?") },
             text = { Text("Remove ${target.name} from the active studio directory? This cannot be undone.") },
             confirmButton = {
@@ -314,11 +406,19 @@ fun MembershipScreen(
                         deletingMember = null
                         scope.launch { snackbarHostState.showSnackbar("Removed ${target.name}.") }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = BookTrialError,
+                        contentColor = BookTrialOnClay
+                    ),
                     modifier = Modifier.testTag("member_delete_confirm_button")
                 ) { Text("Delete") }
             },
-            dismissButton = { TextButton(onClick = { deletingMember = null }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { deletingMember = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = BookTrialClayDark)
+                ) { Text("Cancel") }
+            }
         )
     }
 
@@ -334,10 +434,10 @@ fun MembershipScreen(
 @Composable
 private fun MemberStatusBadge(status: String) {
     val (bg, fg) = when (status) {
-        "Active" -> StatusActiveBg to StatusActive
-        "Expiring Soon" -> StatusWarningBg to StatusWarning
-        "Expired" -> StatusDangerBg to StatusDanger
-        else -> WarmSurfaceSubtle to InkSecondary
+        "Active" -> BookTrialOliveSoft to SageDeep
+        "Expiring Soon" -> BookTrialBadgeBg to StatusWarning
+        "Expired" -> StatusDangerBg to BookTrialError
+        else -> BookTrialClaySoft to BookTrialClayDark
     }
     StatusPill(status, bg, fg)
 }
@@ -356,9 +456,13 @@ private fun MemberDetailCard(
 ) {
     val m = item.member
     Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = WarmSurface),
-        modifier = Modifier.fillMaxWidth().border(1.dp, WarmBorder, RoundedCornerShape(18.dp)).testTag("member_card_${m.id}")
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.5.dp, BookTrialBorder, RoundedCornerShape(20.dp))
+            .testTag("member_card_${m.id}")
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -369,7 +473,7 @@ private fun MemberDetailCard(
                         text = m.name,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = InkPrimary,
+                        color = BookTrialInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -377,7 +481,8 @@ private fun MemberDetailCard(
                         Text(
                             text = m.plan,
                             style = MaterialTheme.typography.bodySmall,
-                            color = InkSecondary,
+                            fontWeight = FontWeight.Medium,
+                            color = BookTrialClayDark,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -386,7 +491,7 @@ private fun MemberDetailCard(
                         Text(
                             text = m.mobile,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = InkMuted
+                            color = BookTrialInkSoft
                         )
                     }
                 }
@@ -401,7 +506,7 @@ private fun MemberDetailCard(
             ) {
                 val expiryPillText = if (m.expires.isNotBlank()) StudioRepository.formatDisplayDate(m.expires) else "Ongoing"
                 Surface(
-                    color = StatusActiveBg,
+                    color = BookTrialOliveSoft,
                     shape = RoundedCornerShape(999.dp)
                 ) {
                     Row(
@@ -412,23 +517,23 @@ private fun MemberDetailCard(
                         Icon(
                             imageVector = Icons.Default.CalendarMonth,
                             contentDescription = null,
-                            tint = StatusActive,
+                            tint = SageDeep,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
                             text = expiryPillText,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = StatusActive
+                            color = SageDeep
                         )
                     }
                 }
 
                 item.daysRemaining?.let { days ->
                     val (bg, fg, label) = when {
-                        days < 0 -> Triple(StatusDangerBg, StatusDanger, "Expired ${-days}d ago")
-                        days <= 7 -> Triple(StatusWarningBg, StatusWarning, "$days days left")
-                        else -> Triple(WarmSurfaceSubtle, InkSecondary, "$days days left")
+                        days < 0 -> Triple(StatusDangerBg, BookTrialError, "Expired ${-days}d ago")
+                        days <= 7 -> Triple(BookTrialBadgeBg, StatusWarning, "$days days left")
+                        else -> Triple(BookTrialClaySoft, BookTrialClayDark, "$days days left")
                     }
                     StatusPill(label, bg, fg)
                 }
@@ -436,11 +541,11 @@ private fun MemberDetailCard(
 
             if (m.healthConditions.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(text = "Notes: ${m.healthConditions}", style = MaterialTheme.typography.bodySmall, color = InkMuted)
+                Text(text = "Notes: ${m.healthConditions}", style = MaterialTheme.typography.bodySmall, color = BookTrialInkSoft)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = WarmBorder)
+            HorizontalDivider(color = BookTrialBorder)
             Spacer(modifier = Modifier.height(10.dp))
 
             Row(
@@ -452,14 +557,14 @@ private fun MemberDetailCard(
             ) {
                 MemberActionIconTile(
                     icon = Icons.Default.History,
-                    tint = StatusInfo,
+                    tint = BookTrialClayDark,
                     contentDescription = "Attendance log",
                     onClick = onAttendance,
                     modifier = Modifier.testTag("member_attendance_btn_${m.id}")
                 )
                 MemberActionIconTile(
                     icon = Icons.Default.Call,
-                    tint = StatusInfo,
+                    tint = BookTrialClay,
                     contentDescription = "Call ${m.name}",
                     onClick = onCall,
                     modifier = Modifier.testTag("member_call_btn_${m.id}")
@@ -474,7 +579,7 @@ private fun MemberDetailCard(
                 if (canModify) {
                     MemberActionIconTile(
                         icon = Icons.Default.Autorenew,
-                        tint = StatusActive,
+                        tint = BookTrialOlive,
                         contentDescription = "Renew membership",
                         onClick = onRenew,
                         modifier = Modifier.testTag("member_renew_btn_${m.id}")
@@ -488,14 +593,14 @@ private fun MemberDetailCard(
                     )
                     MemberActionIconTile(
                         icon = Icons.Default.Edit,
-                        tint = SagePrimary,
+                        tint = BookTrialClayDark,
                         contentDescription = "Edit member",
                         onClick = onEdit,
                         modifier = Modifier.testTag("member_edit_btn_${m.id}")
                     )
                     MemberActionIconTile(
                         icon = Icons.Default.DeleteOutline,
-                        tint = StatusDanger,
+                        tint = BookTrialError,
                         contentDescription = "Delete member",
                         onClick = onDelete,
                         modifier = Modifier.testTag("member_delete_btn_${m.id}")
@@ -519,8 +624,8 @@ private fun MemberActionIconTile(
         modifier = modifier
             .size(48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(WarmSurfaceSubtle)
-            .border(1.dp, WarmBorder, RoundedCornerShape(12.dp))
+            .background(BookTrialSurfaceHover)
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
     ) {
         Icon(
@@ -545,8 +650,8 @@ private fun MemberActionPainterTile(
         modifier = modifier
             .size(48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(WarmSurfaceSubtle)
-            .border(1.dp, WarmBorder, RoundedCornerShape(12.dp))
+            .background(BookTrialSurfaceHover)
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
     ) {
         Icon(

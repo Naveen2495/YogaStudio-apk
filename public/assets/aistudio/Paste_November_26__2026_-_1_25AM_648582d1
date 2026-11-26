@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Samyuktha Yoga · Guided Pranayama &amp; Breathing Studio</title>
+  <meta
+    name="description"
+    content="Interactive breathing exercises with wave and lung visualization, custom timers, voice guidance, 12 calming ambience soundscapes, focus mode, and weekly analytics."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Outfit:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      --font-display: "Fraunces", Georgia, serif;
+      --font-sans: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: #3a1d12;
+      background:
+        radial-gradient(900px 520px at 88% -8%, rgba(180, 84, 51, 0.1), transparent 60%),
+        radial-gradient(800px 480px at -8% 108%, rgba(180, 84, 51, 0.08), transparent 60%),
+        linear-gradient(160deg, #fff7cd 0%, #fff1b8 100%);
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-display {
+      font-family: var(--font-display);
+    }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-40 bg-[#fff7cd]/95 backdrop-blur-md border-b border-[#b45433]/20">
+    <div class="max-w-[1220px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4 sm:gap-8">
+      <a
+        href="#top"
+        class="font-display text-lg sm:text-xl font-bold tracking-tight text-[#3a1d12] whitespace-nowrap shrink-0"
+      >
+        Samyuktha Yoga
+      </a>
+
+      <nav aria-label="Primary navigation" class="flex items-center gap-4 sm:gap-7">
+        <a
+          href="#studio"
+          class="text-xs sm:text-sm py-1 border-b-2 border-[#b45433] text-[#3a1d12] font-semibold whitespace-nowrap shrink-0"
+        >
+          Breathing
+        </a>
+        <a
+          href="#weekly-progress"
+          class="text-xs sm:text-sm py-1 border-b-2 border-transparent text-[#6b4636] font-medium hover:text-[#b45433] transition-colors whitespace-nowrap shrink-0"
+        >
+          Progress
+        </a>
+      </nav>
+
+      <a
+        href="tel:+918892213318"
+        class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-[#b45433]/35 bg-[#fffdf2] text-[#b45433] text-xs sm:text-sm font-semibold hover:bg-[#b45433] hover:text-white transition-colors whitespace-nowrap shrink-0"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+        </svg>
+        <span class="hidden sm:inline">Call Studio</span>
+        <span class="sm:hidden">Call</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero Header & Audio Controls Studio -->
+  <section
+    id="top"
+    class="border-b border-[#b45433]/20 mb-7"
+    style="background: radial-gradient(700px 360px at 85% 20%, rgba(180, 84, 51, 0.11), transparent 70%), linear-gradient(135deg, #fffae0 0%, #fff7cd 60%, #ffeec4 100%);"
+  >
+    <div id="hero-inner" class="max-w-[1220px] mx-auto px-4 sm:px-6 py-7 sm:py-8 space-y-5">
+      <div class="max-w-[680px]">
+        <p id="hero-kicker" class="text-xs font-semibold uppercase tracking-[0.12em] text-[#8f3f24] mb-2">
+          Samyuktha Yoga · Guided Pranayama Studio
+        </p>
+        <h1 class="font-display text-[clamp(1.75rem,3.4vw,2.65rem)] font-extrabold leading-[1.14] tracking-[-0.02em] text-[#3a1d12]">
+          Breathe with rhythm and <span class="text-[#b45433]">calm your mind</span>
+        </h1>
+        <p id="hero-subtitle" class="text-sm sm:text-base text-[#6b4636] leading-relaxed max-w-[62ch] mt-2.5">
+          Choose from four color-themed breathwork cards, customize your session timer, and pair soothing voice guidance with 12 calming ambience soundscapes.
+        </p>
+      </div>
+
+      <!-- Audio Controls Bar: Voice Volume, Ambience Volume & 12 Music Options + Focus Mode -->
+      <div class="bg-[#fffdf2] border border-[#b45433]/20 rounded-[20px] p-4 shadow-[0_8px_24px_rgba(180,84,51,0.08)]">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          <!-- Voice Guidance + Volume -->
+          <div class="flex items-center justify-between gap-3 bg-[#fff7e2] rounded-xl px-3.5 py-2.5">
+            <button
+              id="btn-voice-toggle"
+              type="button"
+              aria-pressed="true"
+              class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 bg-[#b45433] text-white"
+            >
+              <span id="voice-toggle-icon" aria-hidden="true"></span>
+              <span id="voice-toggle-label">Voice On</span>
+            </button>
+
+            <div class="flex items-center gap-2 flex-1 min-w-0 justify-end">
+              <input
+                id="range-voice-vol"
+                type="range"
+                min="0"
+                max="100"
+                value="85"
+                aria-label="Voice guidance volume"
+                class="w-full max-w-[120px] accent-[#b45433] cursor-pointer"
+              />
+              <span id="text-voice-vol" class="text-xs font-bold text-[#3a1d12] tabular-nums w-9 text-right">
+                85%
+              </span>
+            </div>
+          </div>
+
+          <!-- Ambience Music + Volume -->
+          <div class="flex items-center justify-between gap-3 bg-[#fff7e2] rounded-xl px-3.5 py-2.5">
+            <button
+              id="btn-ambience-toggle"
+              type="button"
+              aria-pressed="true"
+              class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 bg-[#3a1d12] text-[#fffdf2]"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
+              </svg>
+              <span id="ambience-toggle-label">Ambience On</span>
+            </button>
+
+            <div class="flex items-center gap-2 flex-1 min-w-0 justify-end">
+              <input
+                id="range-ambience-vol"
+                type="range"
+                min="0"
+                max="100"
+                value="55"
+                aria-label="Ambience music volume"
+                class="w-full max-w-[120px] accent-[#3a1d12] cursor-pointer"
+              />
+              <span id="text-ambience-vol" class="text-xs font-bold text-[#3a1d12] tabular-nums w-9 text-right">
+                55%
+              </span>
+            </div>
+          </div>
+
+          <!-- 12 Ambience Tracks Selector + Focus Mode Toggle -->
+          <div class="flex items-center gap-2 bg-[#fff7e2] rounded-xl px-3 py-2">
+            <select
+              id="select-ambience-track"
+              aria-label="Select calming ambience music"
+              class="flex-1 min-w-0 min-h-[36px] bg-[#fffdf2] border border-[#b45433]/20 rounded-lg px-2.5 text-xs font-semibold text-[#3a1d12] outline-none cursor-pointer"
+            ></select>
+
+            <button
+              id="btn-focus-toggle"
+              type="button"
+              aria-pressed="false"
+              class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-[#b45433]/25 bg-[#fffdf2] text-xs font-semibold text-[#3a1d12] hover:bg-[#ffefc8] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span id="focus-toggle-icon" aria-hidden="true"></span>
+              <span id="focus-toggle-label">Focus: Off</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content: 4 Breathing Cards + Weekly Progress Chart -->
+  <main id="studio" class="max-w-[1220px] mx-auto px-4 sm:px-6 space-y-8">
+    <div id="cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch"></div>
+
+    <!-- Weekly Practice Analytics Bar Chart -->
+    <section
+      id="weekly-progress"
+      class="bg-[#fffdf2] border border-[#b45433]/20 rounded-[24px] p-6 sm:p-7 shadow-[0_14px_40px_rgba(180,84,51,0.08)]"
+    >
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#b45433]/15 mb-6">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-[0.12em] text-[#8f3f24] block mb-1">
+            Weekly Pranayama Analytics
+          </span>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-[#3a1d12]">
+            Breathing Practice Over the Last Week
+          </h2>
+          <p class="text-xs sm:text-sm text-[#6b4636] mt-1">
+            Visualizing total minutes spent in mindful breathwork each day.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 shrink-0">
+          <div class="bg-[#fff7e2] border border-[#b45433]/15 rounded-2xl px-3.5 py-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[#b45433] mb-0.5">Total</div>
+            <div class="text-lg sm:text-xl font-extrabold text-[#3a1d12] tabular-nums">
+              <span id="stat-total-min">0</span> <span class="text-xs font-medium text-[#6b4636]">min</span>
+            </div>
+          </div>
+          <div class="bg-[#fff7e2] border border-[#b45433]/15 rounded-2xl px-3.5 py-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[#b45433] mb-0.5">Active</div>
+            <div class="text-lg sm:text-xl font-extrabold text-[#3a1d12] tabular-nums">
+              <span id="stat-active-days">0</span> <span class="text-xs font-medium text-[#6b4636]">/ 7 days</span>
+            </div>
+          </div>
+          <div class="bg-[#fff7e2] border border-[#b45433]/15 rounded-2xl px-3.5 py-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[#b45433] mb-0.5">Daily Avg</div>
+            <div class="text-lg sm:text-xl font-extrabold text-[#3a1d12] tabular-nums">
+              <span id="stat-avg-min">0</span> <span class="text-xs font-medium text-[#6b4636]">min</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative w-full h-[260px] sm:h-[300px]">
+        <svg id="weekly-chart-svg" viewBox="0 0 700 260" class="w-full h-full overflow-visible" role="img" aria-label="Bar chart of breathing minutes over the last 7 days"></svg>
+        <div
+          id="chart-tooltip"
+          class="hidden pointer-events-none absolute z-20 bg-[#3a1d12] text-white rounded-xl px-3.5 py-2 shadow-lg text-xs tabular-nums"
+        ></div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-[#b45433]/15 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6b4636]">
+        <span>Practice logs update automatically upon completing a breathing session.</span>
+        <span class="font-semibold text-[#8f3f24]">Samyuktha Yoga Analytics</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fullscreen Overlay Mount -->
+  <div id="fullscreen-root" class="hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Optional: point this to your hosted WAV file (fallback to gentle Web Speech + chimes if unavailable)
+      const VOICE_AUDIO_URL = '/assets/aistudio/multi-speaker_ee29e0ab.wav';
+      const VOICE_SLICES = {
+        inhale: { offset: 0.0, duration: 0.8 },
+        holdIn: { offset: 1.44, duration: 0.98 },
+        exhale: { offset: 2.5, duration: 1.1 },
+        holdOut: { offset: 3.96, duration: 1.0 },
+      };
+
+      const AMBIENCE_TRACKS = [
+        { id: '432hz-tanpura', name: '432 Hz Tanpura Drone', subtitle: 'Warm meditative strings' },
+        { id: 'ocean-waves', name: 'Gentle Ocean Tide', subtitle: 'Slow rolling surf' },
+        { id: 'forest-rain', name: 'Soft Forest Rain', subtitle: 'Steady rainfall canopy' },
+        { id: 'tibetan-bowls', name: 'Tibetan Singing Bowls', subtitle: 'Harmonic bronze resonance' },
+        { id: 'theta-binaural', name: 'Deep Theta (6 Hz)', subtitle: 'Stereo meditative drift' },
+        { id: 'alpha-calm', name: 'Alpha Flow (10 Hz)', subtitle: 'Calm alert clarity' },
+        { id: 'night-wind', name: 'Night Meadow Breeze', subtitle: 'Cool evening air' },
+        { id: 'bamboo-flute', name: 'Misty Bansuri Pad', subtitle: 'Soft airy woodwind chord' },
+        { id: 'celestial-harp', name: 'Celestial Shimmer', subtitle: 'Warm angelic fifths' },
+        { id: 'warm-fireplace', name: 'Hearth Ember Glow', subtitle: 'Cozy hearth warmth' },
+        { id: 'crystal-chimes', name: 'Crystal Wind Chimes', subtitle: 'Airy harmonic bells' },
+        { id: 'om-resonance', name: 'Sacred Om Resonance', subtitle: 'Deep 136.1 Hz grounding' },
+      ];
+
+      const PHASE_META = {
+        inhale: { label: 'Inhale', waveTag: 'in', promptTitle: 'Breathe in', voiceText: 'Inhale', cue: 'slowly through the nose', freq: 396 },
+        holdIn: { label: 'Hold', waveTag: 'hold', promptTitle: 'Hold gently', voiceText: 'Hold', cue: 'keep your chest open and soft', freq: 432 },
+        exhale: { label: 'Exhale', waveTag: 'out', promptTitle: 'Breathe out', voiceText: 'Exhale', cue: 'slow and soft, all the way', freq: 320 },
+        holdOut: { label: 'Rest', waveTag: 'rest', promptTitle: 'Rest empty', voiceText: 'Rest', cue: 'pause effortlessly before the next breath', freq: 288 },
+      };
+
+      const EXERCISES = [
+        {
+          id: 'coherent-5-5',
+          name: '5-5 Breathing',
+          subtitle: 'Coherent Resonance',
+          benefit: 'Balances heart rate variability and steadies the nervous system at 6 breaths per minute.',
+          cadence: { inhale: 5, holdIn: 0, exhale: 5, holdOut: 0 },
+          defaultMinutes: 5,
+          theme: {
+            surfaceStyle: 'radial-gradient(440px 240px at 50% 0%, rgba(218, 114, 78, 0.18), transparent 72%), linear-gradient(175deg, #26131d 0%, #2f1723 55%, #1d0e17 100%)',
+            strokeBg: '#26131d',
+            borderIdle: 'rgba(243, 164, 121, 0.25)',
+            borderActive: 'rgba(255, 211, 157, 0.72)',
+            waveBandFill: 'rgba(255, 240, 224, 0.045)',
+            wavePastStart: '#d9726c',
+            wavePastMid: '#f1986d',
+            wavePastEnd: '#ffd39d',
+            waveFutureStroke: 'rgba(255, 244, 232, 0.28)',
+            orbHalo: '#f59e6c',
+            orbMid: '#f7a974',
+            lungTop: '#f9cf9b',
+            lungMid: '#ee9387',
+            lungBottom: '#d56782',
+            lungOutline: '#f8e1e0',
+            accentHex: '#ffb98a',
+            buttonBg: '#c95c39',
+            mutedText: '#e6cac3',
+            progressGradient: 'linear-gradient(90deg, #d9726c 0%, #ffd39d 100%)',
+          },
+        },
+        {
+          id: 'relax-4-7-8',
+          name: '4-7-8 Breathing',
+          subtitle: 'Deep Relaxation Pranayama',
+          benefit: 'Extended hold and slow exhale gently quiet mental chatter and ease evening tension.',
+          cadence: { inhale: 4, holdIn: 7, exhale: 8, holdOut: 0 },
+          defaultMinutes: 5,
+          theme: {
+            surfaceStyle: 'radial-gradient(440px 240px at 50% 0%, rgba(129, 140, 248, 0.2), transparent 72%), linear-gradient(175deg, #13182d 0%, #19203c 55%, #0e1222 100%)',
+            strokeBg: '#151b32',
+            borderIdle: 'rgba(147, 197, 253, 0.25)',
+            borderActive: 'rgba(186, 230, 253, 0.72)',
+            waveBandFill: 'rgba(224, 231, 255, 0.05)',
+            wavePastStart: '#6366f1',
+            wavePastMid: '#818cf8',
+            wavePastEnd: '#bae6fd',
+            waveFutureStroke: 'rgba(224, 231, 255, 0.28)',
+            orbHalo: '#7dd3fc',
+            orbMid: '#93c5fd',
+            lungTop: '#bae6fd',
+            lungMid: '#93c5fd',
+            lungBottom: '#6366f1',
+            lungOutline: '#e2e8ff',
+            accentHex: '#a5d8ff',
+            buttonBg: '#4f46e5',
+            mutedText: '#cad4fa',
+            progressGradient: 'linear-gradient(90deg, #6366f1 0%, #bae6fd 100%)',
+          },
+        },
+        {
+          id: 'box-4-4-4-4',
+          name: '4-4-4-4 Breathing',
+          subtitle: 'Sama Vritti (Box Breath)',
+          benefit: 'Equal four-part rhythm restores calm concentration and mental clarity.',
+          cadence: { inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 },
+          defaultMinutes: 5,
+          theme: {
+            surfaceStyle: 'radial-gradient(440px 240px at 50% 0%, rgba(52, 211, 153, 0.16), transparent 72%), linear-gradient(175deg, #10231e 0%, #152d27 55%, #0b1815 100%)',
+            strokeBg: '#122621',
+            borderIdle: 'rgba(110, 231, 183, 0.25)',
+            borderActive: 'rgba(167, 243, 208, 0.72)',
+            waveBandFill: 'rgba(209, 250, 229, 0.045)',
+            wavePastStart: '#0d9488',
+            wavePastMid: '#34d399',
+            wavePastEnd: '#a7f3d0',
+            waveFutureStroke: 'rgba(220, 252, 231, 0.28)',
+            orbHalo: '#34d399',
+            orbMid: '#6ee7b7',
+            lungTop: '#bbf7d0',
+            lungMid: '#5eead4',
+            lungBottom: '#0f766e',
+            lungOutline: '#dcfce7',
+            accentHex: '#86efac',
+            buttonBg: '#0f766e',
+            mutedText: '#bfe3d7',
+            progressGradient: 'linear-gradient(90deg, #0d9488 0%, #a7f3d0 100%)',
+          },
+        },
+        {
+          id: 'custom',
+          name: 'Custom Breathing',
+          subtitle: 'Your Personal Rhythm',
+          benefit: 'Tailor inhale, hold, exhale, and rest intervals along with your session timer.',
+          cadence: { inhale: 4, holdIn: 2, exhale: 6, holdOut: 2 },
+          defaultMinutes: 5,
+          theme: {
+            surfaceStyle: 'radial-gradient(440px 240px at 50% 0%, rgba(236, 72, 153, 0.16), transparent 72%), linear-gradient(175deg, #251328 0%, #301834 55%, #190c1c 100%)',
+            strokeBg: '#27142b',
+            borderIdle: 'rgba(249, 168, 212, 0.25)',
+            borderActive: 'rgba(251, 207, 232, 0.72)',
+            waveBandFill: 'rgba(253, 242, 248, 0.045)',
+            wavePastStart: '#c026d3',
+            wavePastMid: '#ec4899',
+            wavePastEnd: '#fde68a',
+            waveFutureStroke: 'rgba(252, 231, 243, 0.28)',
+            orbHalo: '#f472b6',
+            orbMid: '#f9a8d4',
+            lungTop: '#fde68a',
+            lungMid: '#f9a8d4',
+            lungBottom: '#be185d',
+            lungOutline: '#fce7f3',
+            accentHex: '#fbcfe8',
+            buttonBg: '#be185d',
+            mutedText: '#e7cbe1',
+            progressGradient: 'linear-gradient(90deg, #c026d3 0%, #fde68a 100%)',
+          },
+        },
+      ];
+
+      // Global App State
+      const state = {
+        activeRunningId: null,
+        fullscreenId: null,
+        focusMode: false,
+        voiceEnabled: true,
+        voiceVolume: 0.85,
+        ambienceEnabled: true,
+        ambienceVolume: 0.55,
+        ambienceTrack: '432hz-tanpura',
+        ambiencePreviewing: false,
+        cards: {},
+      };
+
+      EXERCISES.forEach((ex) => {
+        state.cards[ex.id] = {
+          minutes: ex.defaultMinutes,
+          cadence: { ...ex.cadence },
+          elapsedMs: 0,
+          isCompleted: false,
+          lastPhase: null,
+        };
+      });
+
+      // Audio Engine (Voice + 12 Ambience Tracks)
+      let audioCtx = null;
+      let voiceBuffer = null;
+      let voiceLoading = null;
+      let activeVoiceSource = null;
+      let voiceMasterGain = null;
+      let ambienceMasterGain = null;
+      let activeAmbience = null;
+      let ambienceStopTimer = null;
+
+      function getCtx() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function getVoiceGain(ctx) {
+        if (!voiceMasterGain) {
+          voiceMasterGain = ctx.createGain();
+          voiceMasterGain.gain.setValueAtTime(state.voiceVolume, ctx.currentTime);
+          voiceMasterGain.connect(ctx.destination);
+        }
+        return voiceMasterGain;
+      }
+
+      function getAmbienceGain(ctx) {
+        if (!ambienceMasterGain) {
+          ambienceMasterGain = ctx.createGain();
+          ambienceMasterGain.gain.setValueAtTime(state.ambienceVolume * 0.34, ctx.currentTime);
+          ambienceMasterGain.connect(ctx.destination);
+        }
+        return ambienceMasterGain;
+      }
+
+      function preloadVoice() {
+        if (voiceBuffer) return Promise.resolve(voiceBuffer);
+        const ctx = getCtx();
+        if (!ctx) return Promise.resolve(null);
+        if (voiceLoading) return voiceLoading;
+        voiceLoading = fetch(VOICE_AUDIO_URL)
+          .then((r) => {
+            if (!r.ok) throw new Error('no wav');
+            return r.arrayBuffer();
+          })
+          .then((b) => ctx.decodeAudioData(b))
+          .then((dec) => {
+            voiceBuffer = dec;
+            return dec;
+          })
+          .catch(() => null);
+        return voiceLoading;
+      }
+
+      function playSoftChime(freq, peak) {
+        const ctx = getCtx();
+        if (!ctx || peak <= 0.001) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(peak, now + 0.07);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.05);
+      }
+
+      function stopVoiceCues() {
+        if (activeVoiceSource) {
+          try {
+            activeVoiceSource.stop();
+            activeVoiceSource.disconnect();
+          } catch {}
+          activeVoiceSource = null;
+        }
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch {}
+        }
+      }
+
+      function playSlice(ctx, buf, phase) {
+        const slice = VOICE_SLICES[phase];
+        const now = ctx.currentTime;
+        const master = getVoiceGain(ctx);
+        if (activeVoiceSource) {
+          try {
+            activeVoiceSource.stop();
+            activeVoiceSource.disconnect();
+          } catch {}
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(1.0, now + 0.015);
+        env.gain.setValueAtTime(1.0, now + Math.max(0.05, slice.duration - 0.035));
+        env.gain.linearRampToValueAtTime(0.0001, now + slice.duration);
+        src.connect(env);
+        env.connect(master);
+        src.onended = () => {
+          if (activeVoiceSource === src) activeVoiceSource = null;
+        };
+        activeVoiceSource = src;
+        src.start(now, slice.offset, slice.duration);
+      }
+
+      function playPhaseCue(phase) {
+        const ctx = getCtx();
+        if (!ctx || state.voiceVolume <= 0.01) return;
+        if (!state.voiceEnabled) {
+          playSoftChime(PHASE_META[phase].freq, 0.045 * state.voiceVolume);
+          return;
+        }
+        if (voiceBuffer) {
+          playSlice(ctx, voiceBuffer, phase);
+          return;
+        }
+        preloadVoice().then((buf) => {
+          if (buf) {
+            playSlice(ctx, buf, phase);
+          } else {
+            playSoftChime(PHASE_META[phase].freq, 0.035 * state.voiceVolume);
+            if ('speechSynthesis' in window) {
+              try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(PHASE_META[phase].voiceText);
+                u.rate = 0.8;
+                u.pitch = 0.94;
+                u.volume = state.voiceVolume;
+                window.speechSynthesis.speak(u);
+              } catch {}
+            }
+          }
+        });
+      }
+
+      function playCompleteCue() {
+        const ctx = getCtx();
+        if (ctx && state.voiceVolume > 0.01) {
+          [396, 495, 594].forEach((freq, idx) => {
+            const start = ctx.currentTime + idx * 0.24;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+            g.gain.setValueAtTime(0.0001, start);
+            g.gain.exponentialRampToValueAtTime(0.06 * state.voiceVolume, start + 0.06);
+            g.gain.exponentialRampToValueAtTime(0.0001, start + 1.5);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 1.55);
+          });
+        }
+        if (state.voiceEnabled && state.voiceVolume > 0.01 && 'speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance('Session complete');
+            u.rate = 0.82;
+            u.pitch = 0.94;
+            u.volume = state.voiceVolume * 0.85;
+            window.speechSynthesis.speak(u);
+          } catch {}
+        }
+      }
+
+      function createNoiseBuffer(ctx, brown) {
+        const len = ctx.sampleRate * 5;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const out = buf.getChannelData(0);
+        if (brown) {
+          let last = 0;
+          for (let i = 0; i < len; i++) {
+            last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+            out[i] = last * 2.2;
+          }
+        } else {
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + w * 0.0555179;
+            b1 = 0.99332 * b1 + w * 0.0750759;
+            b2 = 0.969 * b2 + w * 0.153852;
+            b3 = 0.8665 * b3 + w * 0.3104856;
+            b4 = 0.55 * b4 + w * 0.5329522;
+            b5 = -0.7616 * b5 - w * 0.016898;
+            out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.06;
+            b6 = w * 0.115926;
+          }
+        }
+        const fade = Math.floor(ctx.sampleRate * 0.12);
+        for (let i = 0; i < fade; i++) {
+          const f = i / fade;
+          out[i] *= f;
+          out[len - 1 - i] *= f;
+        }
+        return buf;
+      }
+
+      function buildAmbienceGraph(ctx, trackId, dest) {
+        const now = ctx.currentTime;
+        const stoppables = [];
+        const intervals = [];
+
+        const addOsc = (freq, type, gainVal, target, detune = 0) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (detune) osc.detune.setValueAtTime(detune, now);
+          g.gain.setValueAtTime(gainVal, now);
+          osc.connect(g);
+          g.connect(target);
+          osc.start(now);
+          stoppables.push(osc);
+          return { osc, gain: g };
+        };
+
+        const addLfo = (rate, depth, param) => {
+          const lfo = ctx.createOscillator();
+          const g = ctx.createGain();
+          lfo.type = 'sine';
+          lfo.frequency.setValueAtTime(rate, now);
+          g.gain.setValueAtTime(depth, now);
+          lfo.connect(g);
+          g.connect(param);
+          lfo.start(now);
+          stoppables.push(lfo);
+        };
+
+        const addNoise = (buf, fType, cutoff, gainVal, q = 0.7) => {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const filter = ctx.createBiquadFilter();
+          filter.type = fType;
+          filter.frequency.setValueAtTime(cutoff, now);
+          filter.Q.setValueAtTime(q, now);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(gainVal, now);
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(dest);
+          src.start(now);
+          stoppables.push(src);
+          return { filter, gain: g };
+        };
+
+        switch (trackId) {
+          case '432hz-tanpura': {
+            const f = ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.setValueAtTime(340, now);
+            f.connect(dest);
+            addLfo(0.075, 110, f.frequency);
+            addOsc(73.42, 'sine', 0.24, f);
+            addOsc(146.83, 'triangle', 0.16, f, -3);
+            addOsc(146.83, 'sine', 0.15, f, 4);
+            addOsc(220.0, 'sine', 0.12, f, -2);
+            addOsc(293.66, 'sine', 0.07, f, 3);
+            break;
+          }
+          case 'ocean-waves': {
+            const w = addNoise(createNoiseBuffer(ctx, false), 'lowpass', 360, 0.42, 0.5);
+            addLfo(0.085, 220, w.filter.frequency);
+            addLfo(0.085, 0.22, w.gain.gain);
+            const d = addNoise(createNoiseBuffer(ctx, true), 'lowpass', 140, 0.28);
+            addLfo(0.055, 0.1, d.gain.gain);
+            break;
+          }
+          case 'forest-rain': {
+            const p = createNoiseBuffer(ctx, false);
+            addNoise(p, 'lowpass', 1400, 0.28, 0.4);
+            addNoise(p, 'bandpass', 2400, 0.12, 0.6);
+            const c = addNoise(createNoiseBuffer(ctx, true), 'lowpass', 180, 0.22);
+            addLfo(0.07, 45, c.filter.frequency);
+            break;
+          }
+          case 'tibetan-bowls': {
+            [
+              { freq: 174, rate: 0.08, gain: 0.18 },
+              { freq: 261, rate: 0.11, gain: 0.12 },
+              { freq: 396, rate: 0.06, gain: 0.09 },
+              { freq: 528, rate: 0.09, gain: 0.06 },
+            ].forEach((b) => {
+              const { gain } = addOsc(b.freq, 'sine', b.gain, dest);
+              addLfo(b.rate, b.gain * 0.55, gain.gain);
+            });
+            break;
+          }
+          case 'theta-binaural': {
+            const panL = ctx.createStereoPanner();
+            panL.pan.setValueAtTime(-0.85, now);
+            panL.connect(dest);
+            const panR = ctx.createStereoPanner();
+            panR.pan.setValueAtTime(0.85, now);
+            panR.connect(dest);
+            addOsc(136.1, 'sine', 0.22, panL);
+            addOsc(142.1, 'sine', 0.22, panR);
+            const pad = addOsc(272.2, 'sine', 0.07, dest);
+            addLfo(0.07, 0.03, pad.gain.gain);
+            break;
+          }
+          case 'alpha-calm': {
+            const panL = ctx.createStereoPanner();
+            panL.pan.setValueAtTime(-0.8, now);
+            panL.connect(dest);
+            const panR = ctx.createStereoPanner();
+            panR.pan.setValueAtTime(0.8, now);
+            panR.connect(dest);
+            addOsc(210, 'sine', 0.19, panL);
+            addOsc(220, 'sine', 0.19, panR);
+            const f = addOsc(315, 'sine', 0.07, dest);
+            addLfo(0.09, 0.025, f.gain.gain);
+            break;
+          }
+          case 'night-wind': {
+            const b = addNoise(createNoiseBuffer(ctx, false), 'bandpass', 360, 0.26, 1.4);
+            addLfo(0.065, 160, b.filter.frequency);
+            addLfo(0.09, 0.1, b.gain.gain);
+            const cr = addOsc(3950, 'sine', 0.012, dest);
+            addLfo(0.35, 0.008, cr.gain.gain);
+            break;
+          }
+          case 'bamboo-flute': {
+            const f = ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.setValueAtTime(620, now);
+            f.connect(dest);
+            addLfo(0.11, 140, f.frequency);
+            addOsc(196.0, 'triangle', 0.14, f);
+            addOsc(293.66, 'sine', 0.14, f, 2);
+            addOsc(493.88, 'sine', 0.06, f, -3);
+            addNoise(createNoiseBuffer(ctx, false), 'bandpass', 650, 0.08, 1.8);
+            break;
+          }
+          case 'celestial-harp': {
+            const f = ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.setValueAtTime(760, now);
+            f.connect(dest);
+            [261.63, 392.0, 440.0, 659.25].forEach((hz, idx) => {
+              const { gain } = addOsc(hz, 'sine', 0.09, f, idx % 2 === 0 ? -4 : 4);
+              addLfo(0.06 + idx * 0.02, 0.04, gain.gain);
+            });
+            break;
+          }
+          case 'warm-fireplace': {
+            const r = addNoise(createNoiseBuffer(ctx, true), 'lowpass', 150, 0.45, 0.6);
+            addLfo(0.14, 40, r.filter.frequency);
+            intervals.push(
+              window.setInterval(() => {
+                if (!audioCtx) return;
+                const t = audioCtx.currentTime;
+                const c = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                c.type = 'triangle';
+                c.frequency.setValueAtTime(900 + Math.random() * 1400, t);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(0.025 + Math.random() * 0.02, t + 0.008);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+                c.connect(g);
+                g.connect(dest);
+                c.start(t);
+                c.stop(t + 0.06);
+              }, 420)
+            );
+            break;
+          }
+          case 'crystal-chimes': {
+            const base = addOsc(264, 'sine', 0.08, dest);
+            addLfo(0.06, 0.03, base.gain.gain);
+            const freqs = [528, 660, 792, 1056];
+            intervals.push(
+              window.setInterval(() => {
+                if (!audioCtx) return;
+                const t = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freqs[Math.floor(Math.random() * freqs.length)], t);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(0.06, t + 0.05);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+                osc.connect(g);
+                g.connect(dest);
+                osc.start(t);
+                osc.stop(t + 2.45);
+              }, 1900)
+            );
+            break;
+          }
+          case 'om-resonance': {
+            const f = ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.setValueAtTime(300, now);
+            f.connect(dest);
+            addLfo(0.065, 80, f.frequency);
+            addOsc(68.05, 'sine', 0.24, f);
+            addOsc(136.1, 'sine', 0.22, f, -2);
+            addOsc(136.1, 'triangle', 0.1, f, 3);
+            addOsc(204.15, 'sine', 0.1, f);
+            addOsc(408.3, 'sine', 0.04, f);
+            break;
+          }
+        }
+
+        return () => {
+          intervals.forEach((id) => window.clearInterval(id));
+          stoppables.forEach((n) => {
+            try { n.stop(); } catch {}
+          });
+        };
+      }
+
+      function syncAmbience() {
+        const shouldPlay = state.ambienceEnabled && (state.activeRunningId !== null || state.ambiencePreviewing);
+        if (!shouldPlay) {
+          if (!activeAmbience || !audioCtx) return;
+          const handle = activeAmbience;
+          const now = audioCtx.currentTime;
+          handle.gainNode.gain.cancelScheduledValues(now);
+          handle.gainNode.gain.setValueAtTime(Math.max(0.0001, handle.gainNode.gain.value), now);
+          handle.gainNode.gain.linearRampToValueAtTime(0.0001, now + 0.55);
+          if (ambienceStopTimer) window.clearTimeout(ambienceStopTimer);
+          ambienceStopTimer = window.setTimeout(() => {
+            try { handle.cleanup(); handle.gainNode.disconnect(); } catch {}
+            if (activeAmbience === handle) activeAmbience = null;
+            ambienceStopTimer = null;
+          }, 600);
+          return;
+        }
+
+        const ctx = getCtx();
+        if (!ctx) return;
+        getAmbienceGain(ctx).gain.setTargetAtTime(state.ambienceVolume * 0.34, ctx.currentTime, 0.06);
+
+        if (ambienceStopTimer) {
+          window.clearTimeout(ambienceStopTimer);
+          ambienceStopTimer = null;
+        }
+        if (activeAmbience && activeAmbience.trackId === state.ambienceTrack) {
+          const now = ctx.currentTime;
+          activeAmbience.gainNode.gain.cancelScheduledValues(now);
+          activeAmbience.gainNode.gain.setValueAtTime(Math.max(0.0001, activeAmbience.gainNode.gain.value), now);
+          activeAmbience.gainNode.gain.linearRampToValueAtTime(1.0, now + 1.2);
+          return;
+        }
+        if (activeAmbience) {
+          try { activeAmbience.cleanup(); activeAmbience.gainNode.disconnect(); } catch {}
+          activeAmbience = null;
+        }
+        const now = ctx.currentTime;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(1.0, now + 1.6);
+        g.connect(getAmbienceGain(ctx));
+        activeAmbience = {
+          trackId: state.ambienceTrack,
+          gainNode: g,
+          cleanup: buildAmbienceGraph(ctx, state.ambienceTrack, g),
+        };
+      }
+
+      // Breath Math Helpers
+      function getActivePhases(cadence) {
+        return [
+          { phase: 'inhale', duration: cadence.inhale },
+          { phase: 'holdIn', duration: cadence.holdIn },
+          { phase: 'exhale', duration: cadence.exhale },
+          { phase: 'holdOut', duration: cadence.holdOut },
+        ].filter((p) => p.duration > 0);
+      }
+
+      function getWaveLevelAtTime(timeSec, cadence) {
+        const phases = getActivePhases(cadence);
+        const cycleSec = phases.reduce((s, p) => s + p.duration, 0);
+        if (cycleSec <= 0) return 0;
+        const pos = ((timeSec % cycleSec) + cycleSec) % cycleSec;
+        let cursor = 0;
+        for (let i = 0; i < phases.length; i++) {
+          const item = phases[i];
+          if (pos <= cursor + item.duration || i === phases.length - 1) {
+            const u = item.duration > 0 ? Math.min(1, Math.max(0, (pos - cursor) / item.duration)) : 0;
+            if (item.phase === 'inhale') return 0.5 - 0.5 * Math.cos(Math.PI * u);
+            if (item.phase === 'holdIn') return 1;
+            if (item.phase === 'exhale') return 0.5 + 0.5 * Math.cos(Math.PI * u);
+            return 0;
+          }
+          cursor += item.duration;
+        }
+        return 0;
+      }
+
+      function formatWaveHeadline(c) {
+        const parts = [`In for ${c.inhale}`];
+        if (c.holdIn > 0) parts.push(`hold ${c.holdIn}`);
+        parts.push(`out for ${c.exhale}`);
+        if (c.holdOut > 0) parts.push(`rest ${c.holdOut}`);
+        return parts.join(' · ');
+      }
+
+      function formatClock(sec) {
+        const clamped = Math.max(0, Math.ceil(sec));
+        const m = Math.floor(clamped / 60);
+        const s = clamped % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function getSnapshot(exId) {
+        const cs = state.cards[exId];
+        const phases = getActivePhases(cs.cadence);
+        const cycleSec = Math.max(2, phases.reduce((s, p) => s + p.duration, 0));
+        const elapsedSec = cs.elapsedMs / 1000;
+        const cycleCount = cs.elapsedMs === 0 ? 0 : Math.floor(elapsedSec / cycleSec) + 1;
+        const pos = elapsedSec % cycleSec;
+        let cursor = 0;
+        for (const item of phases) {
+          if (pos < cursor + item.duration) {
+            const within = pos - cursor;
+            return {
+              phase: item.phase,
+              phaseProgress: item.duration > 0 ? within / item.duration : 0,
+              phaseRemainingSec: Math.max(0, item.duration - within),
+              cycleCount,
+              cycleSec,
+              phases,
+            };
+          }
+          cursor += item.duration;
+        }
+        const first = phases[0] || { phase: 'inhale', duration: 4 };
+        return {
+          phase: first.phase,
+          phaseProgress: 0,
+          phaseRemainingSec: first.duration,
+          cycleCount,
+          cycleSec,
+          phases,
+        };
+      }
+
+      // Weekly Practice History (localStorage)
+      const STORAGE_KEY = 'samyuktha_breathing_history_v2';
+      function loadWeeklyHistory() {
+        const result = [];
+        const now = new Date();
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(now);
+          d.setDate(d.getDate() - i);
+          const dateKey = d.toISOString().slice(0, 10);
+          const dayLabel = d.toLocaleDateString('en-US', { weekday: 'short' });
+          const seed = i === 0 ? 0 : i % 3 === 0 ? 15 : i % 2 === 0 ? 10 : 5;
+          result.push({ dateKey, dayLabel, minutes: seed });
+        }
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            return result.map((r) => ({
+              ...r,
+              minutes: parsed[r.dateKey] !== undefined ? parsed[r.dateKey] : r.minutes,
+            }));
+          }
+        } catch {}
+        return result;
+      }
+
+      let weeklyHistory = loadWeeklyHistory();
+
+      function saveWeeklyHistory() {
+        try {
+          const map = {};
+          weeklyHistory.forEach((h) => { map[h.dateKey] = h.minutes; });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+        } catch {}
+      }
+
+      function recordCompletedSession(minutes) {
+        const todayKey = new Date().toISOString().slice(0, 10);
+        weeklyHistory = weeklyHistory.map((h) =>
+          h.dateKey === todayKey ? { ...h, minutes: h.minutes + minutes } : h
+        );
+        saveWeeklyHistory();
+        renderWeeklyChart();
+      }
+
+      function renderWeeklyChart() {
+        const total = weeklyHistory.reduce((s, d) => s + d.minutes, 0);
+        const maxMin = Math.max(...weeklyHistory.map((d) => d.minutes));
+        const activeDays = weeklyHistory.filter((d) => d.minutes > 0).length;
+        const avg = weeklyHistory.length ? Math.round(total / weeklyHistory.length) : 0;
+
+        document.getElementById('stat-total-min').textContent = String(total);
+        document.getElementById('stat-active-days').textContent = String(activeDays);
+        document.getElementById('stat-avg-min').textContent = String(avg);
+
+        const svg = document.getElementById('weekly-chart-svg');
+        const tooltip = document.getElementById('chart-tooltip');
+        const W = 700, H = 260, padL = 38, padR = 16, padT = 16, padB = 34;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const yMax = Math.max(15, maxMin + 5);
+
+        let html = '';
+        for (let i = 0; i <= 4; i++) {
+          const val = Math.round((yMax * i) / 4);
+          const y = padT + plotH - (plotH * i) / 4;
+          html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(180,84,51,0.12)" stroke-dasharray="3 3" />`;
+          html += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#6b4636" font-size="11">${val}</text>`;
+        }
+        html += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="rgba(180,84,51,0.25)" />`;
+
+        const colW = plotW / weeklyHistory.length;
+        const barW = Math.min(52, colW * 0.56);
+
+        weeklyHistory.forEach((d, idx) => {
+          const cx = padL + colW * idx + colW / 2;
+          const x = cx - barW / 2;
+          const barH = Math.max(0, (d.minutes / yMax) * plotH);
+          const y = padT + plotH - barH;
+          html += `<rect data-idx="${idx}" x="${x}" y="${y}" width="${barW}" height="${barH}" rx="8" fill="#b45433" class="transition-opacity cursor-pointer hover:opacity-85" />`;
+          html += `<text x="${cx}" y="${padT + plotH + 20}" text-anchor="middle" fill="#6b4636" font-size="12" font-weight="600">${d.dayLabel}</text>`;
+        });
+
+        svg.innerHTML = html;
+
+        svg.querySelectorAll('rect[data-idx]').forEach((rect) => {
+          rect.addEventListener('mouseenter', () => {
+            const idx = Number(rect.getAttribute('data-idx'));
+            const d = weeklyHistory[idx];
+            tooltip.innerHTML = `<p class="font-bold text-[#ffd39d] mb-0.5">${d.dayLabel}</p><p>Total Practice: <strong class="text-white text-sm">${d.minutes} minutes</strong></p>`;
+            tooltip.classList.remove('hidden');
+            const box = svg.parentElement.getBoundingClientRect();
+            const rBox = rect.getBoundingClientRect();
+            tooltip.style.left = `${Math.min(box.width - 160, Math.max(8, rBox.left - box.left - 24))}px`;
+            tooltip.style.top = `${Math.max(0, rBox.top - box.top - 58)}px`;
+          });
+          rect.addEventListener('mouseleave', () => {
+            tooltip.classList.add('hidden');
+          });
+        });
+      }
+
+      // SVG Visualizer Markup & Fast 60fps Frame Updater
+      const LEFT_LUNG_PATH = 'M 266 204 C 265 177, 234 171, 207 183 C 172 201, 140 257, 136 326 C 133 362, 147 380, 176 382 C 213 384, 246 378, 263 372 C 271 368, 271 348, 267 312 C 264 277, 268 237, 266 204 Z';
+      const RIGHT_LUNG_PATH = 'M 294 204 C 295 177, 326 171, 353 183 C 388 201, 420 257, 424 326 C 427 362, 413 380, 384 382 C 347 384, 314 378, 297 372 C 289 368, 289 348, 293 312 C 296 277, 292 237, 294 204 Z';
+      const TRACHEA_PATH = 'M 270 124 L 270 176 Q 270 186 256 196 L 245 204 L 252 213 L 269 200 Q 280 191 291 200 L 308 213 L 315 204 L 304 196 Q 290 186 290 176 L 290 124 Z';
+
+      function buildVisualizerSVG(ex, scopePrefix) {
+        const uid = `${scopePrefix}-${ex.id}`;
+        const t = ex.theme;
+        return `
+          <svg viewBox="0 0 560 366" class="w-full h-auto overflow-visible" role="img" aria-label="${ex.name} breathing visualization">
+            <defs>
+              <linearGradient id="pwg-${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="${t.wavePastStart}" stop-opacity="0.25" />
+                <stop offset="45%" stop-color="${t.wavePastMid}" stop-opacity="0.78" />
+                <stop offset="100%" stop-color="${t.wavePastEnd}" stop-opacity="1" />
+              </linearGradient>
+              <linearGradient id="lfg-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="${t.lungTop}" stop-opacity="0.95" />
+                <stop offset="48%" stop-color="${t.lungMid}" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="${t.lungBottom}" stop-opacity="0.95" />
+              </linearGradient>
+              <linearGradient id="tfg-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="${t.wavePastEnd}" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="${t.lungMid}" stop-opacity="0.25" />
+              </linearGradient>
+              <radialGradient id="ohg-${uid}" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+                <stop offset="38%" stop-color="${t.orbHalo}" stop-opacity="0.48" />
+                <stop offset="100%" stop-color="${t.orbHalo}" stop-opacity="0" />
+              </radialGradient>
+              <filter id="sg-${uid}" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <clipPath id="lc-${uid}">
+                <path d="${LEFT_LUNG_PATH}" />
+                <path d="${RIGHT_LUNG_PATH}" />
+              </clipPath>
+            </defs>
+
+            <rect x="4" y="8" width="552" height="146" rx="14" fill="${t.waveBandFill}" />
+            <line x1="20" y1="26" x2="540" y2="26" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 6" />
+            <line x1="20" y1="142" x2="540" y2="142" stroke="rgba(255,255,255,0.08)" />
+
+            <path id="future-path-${uid}" fill="none" stroke="${t.waveFutureStroke}" stroke-width="2" stroke-linecap="round" />
+            <path id="past-glow-${uid}" fill="none" stroke="url(#pwg-${uid})" stroke-width="8" stroke-opacity="0.28" stroke-linecap="round" />
+            <path id="past-core-${uid}" fill="none" stroke="url(#pwg-${uid})" stroke-width="3.5" stroke-linecap="round" />
+            <g id="wave-labels-${uid}"></g>
+
+            <line id="orb-channel-${uid}" x1="280" y1="149" x2="280" y2="164" stroke="${t.wavePastEnd}" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="2 4" />
+            <circle id="orb-halo-${uid}" cx="280" cy="142" r="24" fill="url(#ohg-${uid})" />
+            <circle id="orb-mid-${uid}" cx="280" cy="142" r="8.5" fill="${t.orbMid}" fill-opacity="0.64" />
+            <circle id="orb-core-${uid}" cx="280" cy="142" r="4.8" fill="#ffffff" stroke="${t.wavePastEnd}" stroke-width="1.3" />
+
+            <g transform="translate(280 164) scale(0.72) translate(-280 -124)">
+              <path id="trachea-fill-${uid}" d="${TRACHEA_PATH}" fill="url(#tfg-${uid})" fill-opacity="0.08" />
+              <path d="${LEFT_LUNG_PATH}" fill="rgba(10, 8, 16, 0.56)" />
+              <path d="${RIGHT_LUNG_PATH}" fill="rgba(10, 8, 16, 0.56)" />
+
+              <g clip-path="url(#lc-${uid})">
+                <rect id="lung-fill-${uid}" x="120" y="370" width="320" height="24" fill="url(#lfg-${uid})" />
+                <rect id="lung-sheen-${uid}" x="120" y="370" width="320" height="8" fill="rgba(255,255,255,0.24)" />
+                <line id="lung-meniscus-${uid}" x1="120" y1="370" x2="440" y2="370" stroke="${t.lungOutline}" stroke-width="2" stroke-opacity="0.92" />
+              </g>
+
+              <g fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M 248 208 Q 230 220 212 246" /><path d="M 234 218 Q 214 216 196 226" /><path d="M 230 226 Q 232 250 224 272" />
+                <path d="M 312 208 Q 330 220 348 246" /><path d="M 326 218 Q 346 216 364 226" /><path d="M 330 226 Q 328 250 336 272" />
+              </g>
+
+              <g stroke="rgba(255,255,255,0.68)" stroke-width="1.6" stroke-linecap="round">
+                ${[132, 140, 148, 156, 164, 172].map((ry) => `<line x1="272" y1="${ry}" x2="288" y2="${ry}" />`).join('')}
+              </g>
+
+              <g fill="none" stroke="${t.lungOutline}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" filter="url(#sg-${uid})">
+                <path d="${TRACHEA_PATH}" /><path d="${LEFT_LUNG_PATH}" /><path d="${RIGHT_LUNG_PATH}" />
+              </g>
+            </g>
+          </svg>
+        `;
+      }
+
+      function updateVisualizerDOM(ex, scopePrefix) {
+        const uid = `${scopePrefix}-${ex.id}`;
+        const cs = state.cards[ex.id];
+        const snap = getSnapshot(ex.id);
+        const isRunning = state.activeRunningId === ex.id;
+        const hideProgress = state.focusMode && !cs.isCompleted;
+        const elapsedSec = cs.elapsedMs / 1000;
+
+        const windowSec = Math.max(12, Math.min(24, snap.cycleSec * 1.18));
+        const halfWin = windowSec / 2;
+        const samples = 72;
+        const WAVE_BOT = 142, WAVE_AMP = 116, CX = 280;
+
+        const pastPts = [];
+        const futurePts = [];
+        for (let i = 0; i <= samples; i++) {
+          const r = i / samples;
+          const xP = r * CX;
+          const tP = elapsedSec - halfWin + r * halfWin;
+          const yP = WAVE_BOT - getWaveLevelAtTime(tP, cs.cadence) * WAVE_AMP;
+          pastPts.push(`${i === 0 ? 'M' : 'L'} ${xP.toFixed(1)} ${yP.toFixed(1)}`);
+
+          const xF = CX + r * CX;
+          const tF = elapsedSec + r * halfWin;
+          const yF = WAVE_BOT - getWaveLevelAtTime(tF, cs.cadence) * WAVE_AMP;
+          futurePts.push(`${i === 0 ? 'M' : 'L'} ${xF.toFixed(1)} ${yF.toFixed(1)}`);
+        }
+
+        const pPath = pastPts.join(' ');
+        const fPath = futurePts.join(' ');
+        const elFuture = document.getElementById(`future-path-${uid}`);
+        const elPastGlow = document.getElementById(`past-glow-${uid}`);
+        const elPastCore = document.getElementById(`past-core-${uid}`);
+        if (!elFuture) return;
+
+        elFuture.setAttribute('d', fPath);
+        elPastGlow.setAttribute('d', pPath);
+        elPastCore.setAttribute('d', pPath);
+
+        const levelNow = cs.isCompleted ? 0.14 : getWaveLevelAtTime(elapsedSec, cs.cadence);
+        const orbY = WAVE_BOT - levelNow * WAVE_AMP;
+        document.getElementById(`orb-channel-${uid}`).setAttribute('y1', String(orbY + 7));
+        document.getElementById(`orb-halo-${uid}`).setAttribute('cy', String(orbY));
+        document.getElementById(`orb-mid-${uid}`).setAttribute('cy', String(orbY));
+        document.getElementById(`orb-core-${uid}`).setAttribute('cy', String(orbY));
+
+        const labelsEl = document.getElementById(`wave-labels-${uid}`);
+        if (hideProgress) {
+          labelsEl.innerHTML = '';
+        } else {
+          let labelsHtml = '';
+          const startC = Math.floor((elapsedSec - halfWin) / snap.cycleSec) - 1;
+          const endC = Math.ceil((elapsedSec + halfWin) / snap.cycleSec) + 1;
+          for (let c = startC; c <= endC; c++) {
+            let cur = 0;
+            for (const item of snap.phases) {
+              const tMid = c * snap.cycleSec + cur + item.duration * 0.5;
+              const xMid = CX + ((tMid - elapsedSec) / halfWin) * CX;
+              if (xMid >= 24 && xMid <= 536) {
+                const yWave = WAVE_BOT - getWaveLevelAtTime(tMid, cs.cadence) * WAVE_AMP;
+                const yLabel = item.phase === 'holdIn' ? yWave + 19 : yWave - 12;
+                const edgeFade = Math.min(1, Math.min(xMid - 18, 542 - xMid) / 42);
+                const isPast = tMid <= elapsedSec;
+                const opacity = Math.max(0.18, edgeFade * (isPast ? 0.94 : 0.64));
+                const fill = isPast ? ex.theme.wavePastEnd : ex.theme.mutedText;
+                labelsHtml += `<text x="${xMid.toFixed(1)}" y="${yLabel.toFixed(1)}" text-anchor="middle" fill="${fill}" fill-opacity="${opacity.toFixed(2)}" font-size="13.5" font-weight="${isPast ? 600 : 500}" style="paint-order:stroke;stroke:${ex.theme.strokeBg};stroke-width:4.5;stroke-linejoin:round;">${PHASE_META[item.phase].waveTag} ${item.duration}</text>`;
+              }
+              cur += item.duration;
+            }
+          }
+          labelsEl.innerHTML = labelsHtml;
+        }
+
+        const fillFrac = cs.isCompleted ? 0.22 : 0.045 + levelNow * 0.955;
+        const fillTopY = 382 - fillFrac * 208;
+        const fillH = Math.max(8, 382 - fillTopY + 12);
+        document.getElementById(`lung-fill-${uid}`).setAttribute('y', String(fillTopY));
+        document.getElementById(`lung-fill-${uid}`).setAttribute('height', String(fillH));
+        document.getElementById(`lung-sheen-${uid}`).setAttribute('y', String(fillTopY));
+        const men = document.getElementById(`lung-meniscus-${uid}`);
+        men.setAttribute('y1', String(fillTopY));
+        men.setAttribute('y2', String(fillTopY));
+
+        const trOp = isRunning && !cs.isCompleted ? (snap.phase === 'inhale' ? 0.34 : snap.phase === 'holdIn' ? 0.24 : 0.16) : 0.08;
+        document.getElementById(`trachea-fill-${uid}`).setAttribute('fill-opacity', String(trOp));
+
+        const isIdleStart = !isRunning && !cs.isCompleted && snap.phaseProgress === 0 && cs.elapsedMs === 0;
+        const headline = cs.isCompleted ? 'Session complete' : isIdleStart ? 'Ready to breathe' : PHASE_META[snap.phase].promptTitle;
+        const countdown = cs.isCompleted ? 'Done' : isIdleStart ? `${Math.ceil(snap.phaseRemainingSec)}s` : `${Math.max(1, Math.ceil(snap.phaseRemainingSec))}s`;
+        const cue = cs.isCompleted
+          ? `You completed ${snap.cycleCount} calm ${snap.cycleCount === 1 ? 'loop' : 'loops'} of ${ex.name}`
+          : isIdleStart
+          ? 'Follow the rising wave and watch your lungs fill'
+          : PHASE_META[snap.phase].cue;
+
+        const hEl = document.getElementById(`prompt-title-${uid}`);
+        const cEl = document.getElementById(`prompt-count-${uid}`);
+        const qEl = document.getElementById(`prompt-cue-${uid}`);
+        const lEl = document.getElementById(`prompt-loop-${uid}`);
+        if (hEl) hEl.textContent = headline;
+        if (cEl) {
+          cEl.textContent = countdown;
+          cEl.style.display = hideProgress ? 'none' : 'inline';
+        }
+        if (qEl) qEl.textContent = cue;
+        if (lEl) {
+          lEl.style.display = !hideProgress && snap.cycleCount > 0 && !cs.isCompleted ? 'block' : 'none';
+          lEl.textContent = `Loop ${snap.cycleCount}`;
+        }
+
+        // Update session bar & phase strip
+        const totalSec = cs.minutes * 60;
+        const remSec = Math.max(0, totalSec - elapsedSec);
+        const pct = totalSec > 0 ? Math.min(100, (elapsedSec / totalSec) * 100) : 0;
+        const tlEl = document.getElementById(`time-left-${uid}`);
+        const lpEl = document.getElementById(`session-loops-${uid}`);
+        const pbEl = document.getElementById(`progress-fill-${uid}`);
+        if (tlEl) tlEl.textContent = formatClock(remSec);
+        if (lpEl) lpEl.textContent = snap.cycleCount > 0 ? ` · ${snap.cycleCount} loops` : '';
+        if (pbEl) pbEl.style.width = `${pct.toFixed(2)}%`;
+
+        snap.phases.forEach((item) => {
+          const box = document.getElementById(`phase-chip-${uid}-${item.phase}`);
+          const lbl = document.getElementById(`phase-chip-lbl-${uid}-${item.phase}`);
+          if (!box || !lbl) return;
+          const active = (isRunning || cs.elapsedMs > 0) && !cs.isCompleted && snap.phase === item.phase;
+          box.style.background = active ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.06)';
+          box.style.borderColor = active ? 'rgba(255,255,255,0.35)' : 'transparent';
+          lbl.style.color = active ? ex.theme.accentHex : ex.theme.mutedText;
+        });
+      }
+
+      function renderCardMarkup(ex, index, isFullscreen) {
+        const scope = isFullscreen ? 'fs' : 'grid';
+        const uid = `${scope}-${ex.id}`;
+        const cs = state.cards[ex.id];
+        const isRunning = state.activeRunningId === ex.id;
+        const hideChrome = state.focusMode && !cs.isCompleted;
+        const phases = getActivePhases(cs.cadence);
+        const t = ex.theme;
+
+        const playLabel = isRunning ? 'Pause' : cs.isCompleted ? 'Restart' : cs.elapsedMs > 0 ? 'Resume' : 'Start Breathing';
+        const playIcon = isRunning
+          ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+          : cs.isCompleted
+          ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>'
+          : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+
+        return `
+          <div
+            class="${isFullscreen ? 'fixed inset-0 z-50 overflow-y-auto text-white flex flex-col justify-between p-4 sm:p-8' : 'rounded-[24px] p-5 sm:p-6 text-white border transition-all duration-200 shadow-[0_18px_42px_rgba(32,16,24,0.2)] flex flex-col justify-between'}"
+            style="background: ${t.surfaceStyle}; ${!isFullscreen ? `border-color: ${isRunning ? t.borderActive : t.borderIdle};` : ''}"
+          >
+            <div class="${isFullscreen ? 'max-w-[820px] w-full mx-auto flex-1 flex flex-col justify-between gap-4' : 'flex flex-col gap-3'}">
+              <div class="flex items-start justify-between gap-3 pb-3 border-b border-white/10">
+                <div class="min-w-0">
+                  ${!hideChrome ? `<p id="card-sub-${uid}" class="text-xs font-semibold tracking-wide tabular-nums" style="color:${t.accentHex}">0${index + 1}. ${ex.subtitle} · ${formatWaveHeadline(cs.cadence)}</p>` : ''}
+                  <h2 class="font-display font-bold text-white ${hideChrome ? '' : 'mt-0.5'} ${isFullscreen ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'}">
+                    ${ex.name}
+                  </h2>
+                  ${!hideChrome ? `<p class="text-xs sm:text-sm leading-relaxed mt-1" style="color:${t.mutedText}">${ex.benefit}</p>` : ''}
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  ${isFullscreen ? `
+                    <button type="button" data-action="toggle-focus" class="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-full border border-white/15 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer whitespace-nowrap">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${state.focusMode ? '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>' : '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>'}</svg>
+                      <span>${state.focusMode ? 'Focus On' : 'Focus'}</span>
+                    </button>
+                    <button type="button" data-action="toggle-voice" class="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-full border border-white/15 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer whitespace-nowrap">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${state.voiceEnabled ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>' : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>'}</svg>
+                      <span>${state.voiceEnabled ? 'Voice On' : 'Voice Off'}</span>
+                    </button>
+                    <button type="button" data-action="toggle-ambience" class="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-full border border-white/15 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer whitespace-nowrap">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                      <span>${state.ambienceEnabled ? 'Ambience On' : 'Ambience Off'}</span>
+                    </button>
+                  ` : ''}
+
+                  <button
+                    type="button"
+                    data-action="fullscreen"
+                    data-id="${ex.id}"
+                    class="inline-flex items-center justify-center gap-1.5 min-h-[40px] min-w-[40px] px-3 py-2 rounded-full border border-white/15 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${isFullscreen ? '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>' : '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>'}</svg>
+                    <span>${isFullscreen ? 'Exit' : 'Fullscreen'}</span>
+                  </button>
+                </div>
+              </div>
+
+              ${isFullscreen ? `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-white/6 border border-white/10 rounded-2xl p-3">
+                  <label class="flex items-center justify-between gap-2.5 text-xs">
+                    <span class="whitespace-nowrap font-medium" style="color:${t.mutedText}">Voice Vol (${Math.round(state.voiceVolume * 100)}%)</span>
+                    <input type="range" min="0" max="100" value="${Math.round(state.voiceVolume * 100)}" data-action="fs-voice-vol" class="w-24 sm:w-28 cursor-pointer" style="accent-color:${t.accentHex}" />
+                  </label>
+                  <label class="flex items-center justify-between gap-2.5 text-xs">
+                    <span class="whitespace-nowrap font-medium" style="color:${t.mutedText}">Ambience Vol (${Math.round(state.ambienceVolume * 100)}%)</span>
+                    <input type="range" min="0" max="100" value="${Math.round(state.ambienceVolume * 100)}" data-action="fs-amb-vol" class="w-24 sm:w-28 cursor-pointer" style="accent-color:${t.accentHex}" />
+                  </label>
+                  <label class="flex items-center justify-between gap-2 text-xs">
+                    <span class="whitespace-nowrap font-medium" style="color:${t.mutedText}">Sound:</span>
+                    <select data-action="fs-track" class="flex-1 min-w-0 bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white font-medium outline-none cursor-pointer">
+                      ${AMBIENCE_TRACKS.map((tr) => `<option value="${tr.id}" ${tr.id === state.ambienceTrack ? 'selected' : ''} class="bg-[#1e121a] text-white">${tr.name}</option>`).join('')}
+                    </select>
+                  </label>
+                </div>
+              ` : ''}
+
+              <div class="flex flex-col items-center justify-center select-none">
+                <div class="${isFullscreen ? 'w-full max-w-[680px]' : 'w-full max-w-[480px]'}">
+                  ${buildVisualizerSVG(ex, scope)}
+                </div>
+                <div class="mt-1 text-center px-2">
+                  <div class="inline-flex items-baseline justify-center gap-3">
+                    <h3 id="prompt-title-${uid}" class="font-display font-bold tracking-tight text-white ${isFullscreen ? 'text-3xl sm:text-4xl' : 'text-xl sm:text-2xl'}">Ready to breathe</h3>
+                    <span id="prompt-count-${uid}" class="font-bold tabular-nums ${isFullscreen ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'}" style="color:${t.accentHex}"></span>
+                  </div>
+                  <p id="prompt-cue-${uid}" aria-live="polite" class="mt-1 font-medium min-h-[20px] ${isFullscreen ? 'text-base sm:text-lg' : 'text-xs sm:text-sm'}" style="color:${t.mutedText}"></p>
+                  <p id="prompt-loop-${uid}" class="mt-1 text-[11px] uppercase tracking-[0.14em] tabular-nums opacity-80 hidden" style="color:${t.mutedText}"></p>
+                </div>
+              </div>
+
+              ${!hideChrome ? `
+                <div id="phase-chips-${uid}" class="grid gap-2" style="grid-template-columns: repeat(${phases.length}, minmax(0, 1fr))">
+                  ${phases.map((item) => `
+                    <div id="phase-chip-${uid}-${item.phase}" class="rounded-xl px-2 py-1.5 text-center border transition-colors bg-white/6 border-transparent">
+                      <span id="phase-chip-lbl-${uid}-${item.phase}" class="block text-[11px] font-semibold uppercase tracking-wider" style="color:${t.mutedText}">${PHASE_META[item.phase].label}</span>
+                      <span class="block text-sm font-bold text-white tabular-nums">${item.duration}s</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              ${!hideChrome && ex.id === 'custom' ? `
+                <div class="pt-3 border-t border-white/10">
+                  <div class="text-xs font-semibold mb-2.5" style="color:${t.accentHex}">Customize Breath Intervals (seconds)</div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5">
+                    ${[
+                      { key: 'inhale', label: 'Inhale', min: 1 },
+                      { key: 'holdIn', label: 'Hold Full', min: 0 },
+                      { key: 'exhale', label: 'Exhale', min: 1 },
+                      { key: 'holdOut', label: 'Hold Empty', min: 0 },
+                    ].map((ctrl) => `
+                      <div class="bg-white/8 rounded-xl px-3 py-2 border border-white/8">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                          <span style="color:${t.mutedText}">${ctrl.label}</span>
+                          <span id="cadence-val-${uid}-${ctrl.key}" class="font-bold text-white tabular-nums">${cs.cadence[ctrl.key]}s</span>
+                        </div>
+                        <input type="range" min="${ctrl.min}" max="20" value="${cs.cadence[ctrl.key]}" data-action="custom-cadence" data-field="${ctrl.key}" data-id="${ex.id}" class="w-full cursor-pointer" style="accent-color:${t.accentHex}" />
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="pt-3 border-t border-white/10 space-y-3">
+                ${!hideChrome ? `
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-semibold" style="color:${t.mutedText}">Custom Timer:</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${[2, 5, 10].map((m) => `
+                        <button type="button" data-action="set-min" data-id="${ex.id}" data-min="${m}" class="min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums cursor-pointer ${cs.minutes === m ? 'bg-white text-[#1e121a]' : 'bg-white/10 text-white/85 hover:bg-white/18'}">${m}m</button>
+                      `).join('')}
+                      <div class="inline-flex items-center bg-white/10 border border-white/15 rounded-lg p-0.5">
+                        <button type="button" data-action="set-min" data-id="${ex.id}" data-min="${Math.max(1, cs.minutes - 1)}" class="w-8 h-8 flex items-center justify-center rounded-md text-white hover:bg-white/15 cursor-pointer" aria-label="Decrease minutes">-</button>
+                        <input type="number" min="1" max="60" value="${cs.minutes}" data-action="input-min" data-id="${ex.id}" class="w-10 text-center bg-transparent text-base sm:text-xs font-bold text-white tabular-nums outline-none" aria-label="Custom session minutes" />
+                        <span class="text-[11px] pr-1.5" style="color:${t.mutedText}">min</span>
+                        <button type="button" data-action="set-min" data-id="${ex.id}" data-min="${Math.min(60, cs.minutes + 1)}" class="w-8 h-8 flex items-center justify-center rounded-md text-white hover:bg-white/15 cursor-pointer" aria-label="Increase minutes">+</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between text-xs tabular-nums mb-1.5" style="color:${t.mutedText}">
+                      <span>Time Left: <strong id="time-left-${uid}" class="text-white">${formatClock(cs.minutes * 60)}</strong></span>
+                      <span>Session: <strong id="session-min-${uid}" class="text-white">${cs.minutes} min</strong><span id="session-loops-${uid}"></span></span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                      <div id="progress-fill-${uid}" class="h-full rounded-full transition-[width] duration-150" style="width:0%; background:${t.progressGradient};"></div>
+                    </div>
+                  </div>
+                ` : ''}
+
+                <div class="flex items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    data-action="play-toggle"
+                    data-id="${ex.id}"
+                    class="flex-1 min-h-[46px] px-4 py-2.5 rounded-2xl text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                    style="background:${t.buttonBg}"
+                  >
+                    ${playIcon}
+                    <span>${playLabel}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-action="reset"
+                    data-id="${ex.id}"
+                    ${cs.elapsedMs === 0 && !isRunning && !cs.isCompleted ? 'disabled' : ''}
+                    class="min-h-[46px] px-4 py-2.5 rounded-2xl border border-white/20 bg-white/8 text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5 hover:bg-white/16 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    <span>Reset</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAllCards() {
+        const grid = document.getElementById('cards-grid');
+        grid.innerHTML = EXERCISES.map((ex, idx) => {
+          if (state.fullscreenId === ex.id) {
+            return `<div class="rounded-[24px] p-6 border border-[#b45433]/20 bg-[#fffdf2]/60 min-h-[420px] flex items-center justify-center text-sm text-[#6b4636]">Viewing ${ex.name} in fullscreen</div>`;
+          }
+          return renderCardMarkup(ex, idx, false);
+        }).join('');
+
+        const fsRoot = document.getElementById('fullscreen-root');
+        if (state.fullscreenId) {
+          const idx = EXERCISES.findIndex((e) => e.id === state.fullscreenId);
+          fsRoot.innerHTML = renderCardMarkup(EXERCISES[idx], idx, true);
+          fsRoot.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+        } else {
+          fsRoot.innerHTML = '';
+          fsRoot.classList.add('hidden');
+          document.body.style.overflow = '';
+        }
+
+        EXERCISES.forEach((ex) => {
+          updateVisualizerDOM(ex, 'grid');
+          if (state.fullscreenId === ex.id) updateVisualizerDOM(ex, 'fs');
+        });
+      }
+
+      function renderHeaderControls() {
+        const vBtn = document.getElementById('btn-voice-toggle');
+        const vIcon = document.getElementById('voice-toggle-icon');
+        const vLbl = document.getElementById('voice-toggle-label');
+        vBtn.setAttribute('aria-pressed', String(state.voiceEnabled));
+        vBtn.className = `inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+          state.voiceEnabled ? 'bg-[#b45433] text-white' : 'bg-[#fffdf2] border border-[#b45433]/25 text-[#6b4636]'
+        }`;
+        vIcon.innerHTML = state.voiceEnabled
+          ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+          : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>';
+        vLbl.textContent = state.voiceEnabled ? 'Voice On' : 'Voice Off';
+        document.getElementById('range-voice-vol').value = String(Math.round(state.voiceVolume * 100));
+        document.getElementById('text-voice-vol').textContent = `${Math.round(state.voiceVolume * 100)}%`;
+
+        const aBtn = document.getElementById('btn-ambience-toggle');
+        const aLbl = document.getElementById('ambience-toggle-label');
+        aBtn.setAttribute('aria-pressed', String(state.ambienceEnabled));
+        aBtn.className = `inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+          state.ambienceEnabled ? 'bg-[#3a1d12] text-[#fffdf2]' : 'bg-[#fffdf2] border border-[#b45433]/25 text-[#6b4636]'
+        }`;
+        aLbl.textContent = state.ambienceEnabled ? 'Ambience On' : 'Ambience Off';
+        document.getElementById('range-ambience-vol').value = String(Math.round(state.ambienceVolume * 100));
+        document.getElementById('text-ambience-vol').textContent = `${Math.round(state.ambienceVolume * 100)}%`;
+        document.getElementById('select-ambience-track').value = state.ambienceTrack;
+
+        const fBtn = document.getElementById('btn-focus-toggle');
+        const fIcon = document.getElementById('focus-toggle-icon');
+        const fLbl = document.getElementById('focus-toggle-label');
+        fBtn.setAttribute('aria-pressed', String(state.focusMode));
+        fBtn.className = `inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+          state.focusMode ? 'bg-[#6b4636] border-[#6b4636] text-[#fffdf2]' : 'bg-[#fffdf2] border-[#b45433]/25 text-[#3a1d12] hover:bg-[#ffefc8]'
+        }`;
+        fIcon.innerHTML = state.focusMode
+          ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>'
+          : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>';
+        fLbl.textContent = state.focusMode ? 'Focus: On' : 'Focus: Off';
+
+        document.getElementById('hero-kicker').style.display = state.focusMode ? 'none' : 'block';
+        document.getElementById('hero-subtitle').style.display = state.focusMode ? 'none' : 'block';
+        document.getElementById('weekly-progress').style.display = state.focusMode ? 'none' : 'block';
+      }
+
+      // Animation Loop (60fps)
+      let lastTick = null;
+      function frameLoop(now) {
+        if (state.activeRunningId) {
+          if (lastTick === null) lastTick = now;
+          const delta = now - lastTick;
+          lastTick = now;
+
+          const id = state.activeRunningId;
+          const ex = EXERCISES.find((e) => e.id === id);
+          const cs = state.cards[id];
+          const totalMs = cs.minutes * 60 * 1000;
+          cs.elapsedMs += delta;
+
+          if (cs.elapsedMs >= totalMs) {
+            cs.elapsedMs = totalMs;
+            cs.isCompleted = true;
+            cs.lastPhase = null;
+            state.activeRunningId = null;
+            state.ambiencePreviewing = false;
+            lastTick = null;
+            syncAmbience();
+            playCompleteCue();
+            recordCompletedSession(cs.minutes);
+            renderAllCards();
+          } else {
+            const snap = getSnapshot(id);
+            if (cs.lastPhase !== snap.phase) {
+              cs.lastPhase = snap.phase;
+              playPhaseCue(snap.phase);
+            }
+            updateVisualizerDOM(ex, 'grid');
+            if (state.fullscreenId === id) updateVisualizerDOM(ex, 'fs');
+          }
+        } else {
+          lastTick = null;
+        }
+        requestAnimationFrame(frameLoop);
+      }
+
+      // Event Delegation for Cards & Controls
+      function handleAction(e) {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const action = target.getAttribute('data-action');
+        const id = target.getAttribute('data-id');
+
+        if (action === 'play-toggle') {
+          const cs = state.cards[id];
+          if (state.activeRunningId === id) {
+            state.activeRunningId = null;
+            stopVoiceCues();
+            syncAmbience();
+            renderAllCards();
+          } else {
+            if (state.activeRunningId && state.activeRunningId !== id) {
+              stopVoiceCues();
+            }
+            if (cs.isCompleted) {
+              cs.elapsedMs = 0;
+              cs.isCompleted = false;
+              cs.lastPhase = null;
+            }
+            if (cs.elapsedMs === 0) {
+              const snap = getSnapshot(id);
+              cs.lastPhase = snap.phase;
+              playPhaseCue(snap.phase);
+            }
+            state.ambiencePreviewing = false;
+            state.activeRunningId = id;
+            lastTick = null;
+            syncAmbience();
+            renderAllCards();
+          }
+        } else if (action === 'reset') {
+          const cs = state.cards[id];
+          cs.elapsedMs = 0;
+          cs.isCompleted = false;
+          cs.lastPhase = null;
+          if (state.activeRunningId === id) {
+            state.activeRunningId = null;
+            stopVoiceCues();
+            syncAmbience();
+          }
+          renderAllCards();
+        } else if (action === 'set-min') {
+          const mins = Math.min(60, Math.max(1, Number(target.getAttribute('data-min'))));
+          const cs = state.cards[id];
+          cs.minutes = mins;
+          cs.elapsedMs = 0;
+          cs.isCompleted = false;
+          cs.lastPhase = null;
+          if (state.activeRunningId === id) {
+            state.activeRunningId = null;
+            stopVoiceCues();
+            syncAmbience();
+          }
+          renderAllCards();
+        } else if (action === 'fullscreen') {
+          state.fullscreenId = state.fullscreenId === id ? null : id;
+          renderAllCards();
+        } else if (action === 'toggle-focus') {
+          state.focusMode = !state.focusMode;
+          renderHeaderControls();
+          renderAllCards();
+        } else if (action === 'toggle-voice') {
+          state.voiceEnabled = !state.voiceEnabled;
+          if (!state.voiceEnabled) stopVoiceCues();
+          else preloadVoice();
+          renderHeaderControls();
+          renderAllCards();
+        } else if (action === 'toggle-ambience') {
+          state.ambienceEnabled = !state.ambienceEnabled;
+          if (!state.ambienceEnabled) state.ambiencePreviewing = false;
+          syncAmbience();
+          renderHeaderControls();
+          renderAllCards();
+        }
+      }
+
+      document.addEventListener('click', handleAction);
+      document.addEventListener('input', (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const action = target.getAttribute('data-action');
+        const id = target.getAttribute('data-id');
+
+        if (action === 'custom-cadence') {
+          const field = target.getAttribute('data-field');
+          const exIndex = EXERCISES.findIndex((x) => x.id === id);
+          const ex = EXERCISES[exIndex];
+          const cs = state.cards[id];
+          cs.cadence[field] = Number(target.value);
+          cs.elapsedMs = 0;
+          cs.isCompleted = false;
+          cs.lastPhase = null;
+          if (state.activeRunningId === id) {
+            state.activeRunningId = null;
+            stopVoiceCues();
+            syncAmbience();
+          }
+          const scope = state.fullscreenId === id ? 'fs' : 'grid';
+          const uid = `${scope}-${id}`;
+          const valEl = document.getElementById(`cadence-val-${uid}-${field}`);
+          if (valEl) valEl.textContent = `${cs.cadence[field]}s`;
+          const subEl = document.getElementById(`card-sub-${uid}`);
+          if (subEl) subEl.textContent = `0${exIndex + 1}. ${ex.subtitle} · ${formatWaveHeadline(cs.cadence)}`;
+          const chipsWrap = document.getElementById(`phase-chips-${uid}`);
+          if (chipsWrap) {
+            const phases = getActivePhases(cs.cadence);
+            chipsWrap.style.gridTemplateColumns = `repeat(${phases.length}, minmax(0, 1fr))`;
+            chipsWrap.innerHTML = phases.map((item) => `
+              <div id="phase-chip-${uid}-${item.phase}" class="rounded-xl px-2 py-1.5 text-center border transition-colors bg-white/6 border-transparent">
+                <span id="phase-chip-lbl-${uid}-${item.phase}" class="block text-[11px] font-semibold uppercase tracking-wider" style="color:${ex.theme.mutedText}">${PHASE_META[item.phase].label}</span>
+                <span class="block text-sm font-bold text-white tabular-nums">${item.duration}s</span>
+              </div>
+            `).join('');
+          }
+          updateVisualizerDOM(ex, scope);
+        } else if (action === 'input-min') {
+          const val = Number(target.value);
+          if (!Number.isNaN(val) && val >= 1 && val <= 60) {
+            const cs = state.cards[id];
+            cs.minutes = Math.round(val);
+            cs.elapsedMs = 0;
+            cs.isCompleted = false;
+            cs.lastPhase = null;
+            if (state.activeRunningId === id) {
+              state.activeRunningId = null;
+              stopVoiceCues();
+              syncAmbience();
+            }
+            const scope = state.fullscreenId === id ? 'fs' : 'grid';
+            const uid = `${scope}-${id}`;
+            const smEl = document.getElementById(`session-min-${uid}`);
+            if (smEl) smEl.textContent = `${cs.minutes} min`;
+            updateVisualizerDOM(EXERCISES.find((x) => x.id === id), scope);
+          }
+        } else if (action === 'fs-voice-vol') {
+          state.voiceVolume = Number(target.value) / 100;
+          if (audioCtx && voiceMasterGain) voiceMasterGain.gain.setTargetAtTime(state.voiceVolume, audioCtx.currentTime, 0.04);
+          renderHeaderControls();
+          target.previousElementSibling.textContent = `Voice Vol (${Math.round(state.voiceVolume * 100)}%)`;
+        } else if (action === 'fs-amb-vol') {
+          state.ambienceVolume = Number(target.value) / 100;
+          if (audioCtx && ambienceMasterGain) ambienceMasterGain.gain.setTargetAtTime(state.ambienceVolume * 0.34, audioCtx.currentTime, 0.06);
+          renderHeaderControls();
+          target.previousElementSibling.textContent = `Ambience Vol (${Math.round(state.ambienceVolume * 100)}%)`;
+        }
+      });
+
+      document.addEventListener('change', (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const action = target.getAttribute('data-action');
+        if (action === 'fs-track') {
+          state.ambienceTrack = target.value;
+          state.ambienceEnabled = true;
+          state.ambiencePreviewing = true;
+          syncAmbience();
+          renderHeaderControls();
+        } else if (action === 'custom-cadence' || action === 'input-min') {
+          renderAllCards();
+        }
+      });
+
+      // Global Header Toolbar Listeners
+      const selectEl = document.getElementById('select-ambience-track');
+      selectEl.innerHTML = AMBIENCE_TRACKS.map(
+        (t, idx) => `<option value="${t.id}">${idx + 1}. ${t.name}</option>`
+      ).join('');
+
+      document.getElementById('btn-voice-toggle').addEventListener('click', () => {
+        state.voiceEnabled = !state.voiceEnabled;
+        if (!state.voiceEnabled) stopVoiceCues();
+        else preloadVoice();
+        renderHeaderControls();
+        if (state.fullscreenId) renderAllCards();
+      });
+
+      document.getElementById('range-voice-vol').addEventListener('input', (e) => {
+        state.voiceVolume = Number(e.target.value) / 100;
+        if (audioCtx && voiceMasterGain) voiceMasterGain.gain.setTargetAtTime(state.voiceVolume, audioCtx.currentTime, 0.04);
+        renderHeaderControls();
+      });
+
+      document.getElementById('btn-ambience-toggle').addEventListener('click', () => {
+        state.ambienceEnabled = !state.ambienceEnabled;
+        if (!state.ambienceEnabled) state.ambiencePreviewing = false;
+        syncAmbience();
+        renderHeaderControls();
+        if (state.fullscreenId) renderAllCards();
+      });
+
+      document.getElementById('range-ambience-vol').addEventListener('input', (e) => {
+        state.ambienceVolume = Number(e.target.value) / 100;
+        if (audioCtx && ambienceMasterGain) ambienceMasterGain.gain.setTargetAtTime(state.ambienceVolume * 0.34, audioCtx.currentTime, 0.06);
+        renderHeaderControls();
+      });
+
+      selectEl.addEventListener('change', (e) => {
+        state.ambienceTrack = e.target.value;
+        state.ambienceEnabled = true;
+        state.ambiencePreviewing = true;
+        syncAmbience();
+        renderHeaderControls();
+      });
+
+      document.getElementById('btn-focus-toggle').addEventListener('click', () => {
+        state.focusMode = !state.focusMode;
+        renderHeaderControls();
+        renderAllCards();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.fullscreenId) {
+          state.fullscreenId = null;
+          renderAllCards();
+        }
+      });
+
+      // Initialize UI
+      preloadVoice();
+      renderHeaderControls();
+      renderAllCards();
+      renderWeeklyChart();
+      requestAnimationFrame(frameLoop);
+    })();
+  </script>
+</body>
+</html>

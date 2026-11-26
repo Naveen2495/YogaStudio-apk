@@ -133,14 +133,14 @@ class StudioRepository(
     private fun leadsSubCollection(workspaceId: String = studioId): CollectionReference =
         leadsDb.collection("studios").document(workspaceId).collection("leads")
 
-    private fun <T> Flow<T>.handleStreamError(path: String): Flow<T> = catch { error ->
+    private fun <T> Flow<T>.handleStreamError(path: String, operationType: OperationType = OperationType.LIST): Flow<T> = catch { error ->
         val firestoreError = generateSequence(error) { it.cause }
             .filterIsInstance<FirebaseFirestoreException>()
             .firstOrNull()
         if (firestoreError == null && error is CancellationException) throw error
         val exceptionToLog = firestoreError ?: (error as? Exception)
         if (exceptionToLog != null) {
-            handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+            handleFirestoreError(exceptionToLog, operationType, path)
         }
         throw error
     }
@@ -155,7 +155,7 @@ class StudioRepository(
                     DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                 ) ?: SeedDataProvider.defaultSettings.copy(id = workspaceId, userId = workspaceId)
             }
-            .handleStreamError(path)
+            .handleStreamError(path, OperationType.GET)
     }
 
     fun observeMembers(workspaceId: String = studioId): Flow<List<MemberEntity>> {
@@ -842,8 +842,16 @@ class StudioRepository(
 
     suspend fun ensureSeededForStudio(workspaceId: String = studioId) = withContext(Dispatchers.IO) {
         val profileRef = studioDoc(workspaceId)
+        val profileSnap = try {
+            profileRef.get().await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, profileRef.path)
+            throw e
+        }
+
         try {
-            val profileSnap = profileRef.get().await()
             val alreadySeeded = profileSnap.exists() && profileSnap.getBoolean("seeded") == true
             if (alreadySeeded) return@withContext
 

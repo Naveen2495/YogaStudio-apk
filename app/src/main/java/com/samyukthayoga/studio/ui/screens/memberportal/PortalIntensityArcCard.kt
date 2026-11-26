@@ -41,23 +41,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.samyukthayoga.studio.data.model.IntensityZone
 import com.samyukthayoga.studio.data.model.YogicIntensityMetrics
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.InkSecondary
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInputSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialOlive
+import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
 import com.samyukthayoga.studio.ui.theme.PlayfairDisplayFontFamily
-import com.samyukthayoga.studio.ui.theme.PortalBorder
-import com.samyukthayoga.studio.ui.theme.PortalBorderGold
-import com.samyukthayoga.studio.ui.theme.PortalCream
-import com.samyukthayoga.studio.ui.theme.PortalEmerald
-import com.samyukthayoga.studio.ui.theme.PortalForest
-import com.samyukthayoga.studio.ui.theme.PortalGold
-import com.samyukthayoga.studio.ui.theme.PortalGoldDeep
-import com.samyukthayoga.studio.ui.theme.PortalGoldLight
-import com.samyukthayoga.studio.ui.theme.PortalGoldSoft
-import com.samyukthayoga.studio.ui.theme.PortalLinen
-import com.samyukthayoga.studio.ui.theme.PortalSage
-import com.samyukthayoga.studio.ui.theme.PortalSageSoft
-import com.samyukthayoga.studio.ui.theme.WarmSurface
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
@@ -75,11 +71,11 @@ fun PortalIntensityArcCard(
 
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = WarmSurface,
+        color = BookTrialCardSurface,
         shadowElevation = 3.dp,
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, PortalBorder, RoundedCornerShape(22.dp))
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(22.dp))
             .testTag("portal_intensity_arc_card")
     ) {
         Column(
@@ -95,14 +91,15 @@ fun PortalIntensityArcCard(
                     Text(
                         text = "Yogic Intensity Arc",
                         fontFamily = PlayfairDisplayFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = PortalForest
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 23.sp,
+                        letterSpacing = 0.15.sp,
+                        color = BookTrialInk
                     )
                     Text(
                         text = "Practice depth, cadence & consistency score",
                         style = MaterialTheme.typography.bodySmall,
-                        color = InkMuted
+                        color = BookTrialInkMuted
                     )
                 }
                 Box(
@@ -110,12 +107,12 @@ fun PortalIntensityArcCard(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(PortalSageSoft)
+                        .background(BookTrialClaySoft)
                 ) {
                     Icon(
                         imageVector = Icons.Default.SelfImprovement,
                         contentDescription = null,
-                        tint = PortalEmerald,
+                        tint = BookTrialClay,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -154,7 +151,7 @@ fun PortalIntensityArcCard(
                             val sinA = sin(rad).toFloat()
                             val activeTick = tickFraction <= animatedFraction && metrics.score > 0
                             drawLine(
-                                color = if (activeTick) PortalGold else PortalBorder,
+                                color = if (activeTick) BookTrialClay else BookTrialBorder,
                                 start = Offset(center.x + tickInnerR * cosA, center.y + tickInnerR * sinA),
                                 end = Offset(center.x + tickOuterR * cosA, center.y + tickOuterR * sinA),
                                 strokeWidth = if (i % 6 == 0) 2.2.dp.toPx() else 1.2.dp.toPx(),
@@ -164,7 +161,7 @@ fun PortalIntensityArcCard(
 
                         // Inner subtle guide ring
                         drawArc(
-                            color = PortalBorder.copy(alpha = 0.65f),
+                            color = BookTrialBorder.copy(alpha = 0.65f),
                             startAngle = startAngle,
                             sweepAngle = totalSweep,
                             useCenter = false,
@@ -175,7 +172,7 @@ fun PortalIntensityArcCard(
 
                         // Ambient background arc track
                         drawArc(
-                            color = PortalLinen,
+                            color = BookTrialBadgeBg,
                             startAngle = startAngle,
                             sweepAngle = totalSweep,
                             useCenter = false,
@@ -190,7 +187,7 @@ fun PortalIntensityArcCard(
 
                             // Subtle glow behind active arc
                             drawArc(
-                                color = PortalEmerald.copy(alpha = 0.14f),
+                                color = BookTrialClay.copy(alpha = 0.14f),
                                 startAngle = startAngle,
                                 sweepAngle = activeSweep,
                                 useCenter = false,
@@ -201,7 +198,7 @@ fun PortalIntensityArcCard(
 
                             drawArc(
                                 brush = Brush.linearGradient(
-                                    colors = listOf(PortalSage, PortalEmerald, PortalForest, PortalGold),
+                                    colors = listOf(BookTrialClaySoft, BookTrialClay, BookTrialClayDark, BookTrialOlive),
                                     start = Offset(0f, size.height),
                                     end = Offset(size.width, 0f)
                                 ),
@@ -220,17 +217,17 @@ fun PortalIntensityArcCard(
                                 y = center.y + arcRadius * sin(tipAngle).toFloat()
                             )
                             drawCircle(
-                                color = PortalGold.copy(alpha = 0.35f),
+                                color = BookTrialClay.copy(alpha = 0.35f),
                                 radius = 11.dp.toPx(),
                                 center = tipCenter
                             )
                             drawCircle(
-                                color = WarmSurface,
+                                color = BookTrialCardSurface,
                                 radius = 6.5.dp.toPx(),
                                 center = tipCenter
                             )
                             drawCircle(
-                                color = PortalForest,
+                                color = BookTrialInk,
                                 radius = 3.5.dp.toPx(),
                                 center = tipCenter
                             )
@@ -247,28 +244,28 @@ fun PortalIntensityArcCard(
                             text = "INTENSITY",
                             style = MaterialTheme.typography.labelSmall,
                             letterSpacing = 1.2.sp,
-                            color = InkMuted
+                            color = BookTrialInkMuted
                         )
                         Text(
                             text = "${metrics.score}",
                             fontFamily = PlayfairDisplayFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 42.sp,
-                            lineHeight = 44.sp,
-                            color = PortalForest
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 44.sp,
+                            lineHeight = 46.sp,
+                            color = BookTrialInk
                         )
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(PortalSageSoft)
-                                .border(1.dp, PortalBorderGold, RoundedCornerShape(999.dp))
+                                .background(BookTrialClaySoft)
+                                .border(1.dp, BookTrialBorder, RoundedCornerShape(999.dp))
                                 .padding(horizontal = 12.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = metrics.zone.title,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = PortalForest
+                                color = BookTrialClayDark
                             )
                         }
                     }
@@ -302,7 +299,7 @@ fun PortalIntensityArcCard(
                 Text(
                     text = "Practice Intensity Zones",
                     style = MaterialTheme.typography.labelMedium,
-                    color = InkSecondary
+                    color = BookTrialInkSoft
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -316,10 +313,10 @@ fun PortalIntensityArcCard(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (active) PortalForest else PortalCream)
+                                .background(if (active) BookTrialClay else BookTrialInputSurface)
                                 .border(
                                     width = 1.dp,
-                                    color = if (active) PortalGold else PortalBorder,
+                                    color = if (active) BookTrialClayDark else BookTrialBorder,
                                     shape = RoundedCornerShape(12.dp)
                                 )
                                 .padding(horizontal = 4.dp, vertical = 8.dp)
@@ -328,7 +325,7 @@ fun PortalIntensityArcCard(
                                 text = zone.shortTitle,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                color = if (active) WarmSurface else InkPrimary,
+                                color = if (active) BookTrialOnClay else BookTrialInk,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center
@@ -336,7 +333,7 @@ fun PortalIntensityArcCard(
                             Text(
                                 text = zone.rangeLabel,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (active) PortalGoldLight else InkMuted,
+                                color = if (active) BookTrialBadgeBg else BookTrialInkMuted,
                                 maxLines = 1
                             )
                         }
@@ -351,8 +348,8 @@ fun PortalIntensityArcCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(PortalGoldSoft.copy(alpha = 0.7f))
-                    .border(1.dp, PortalBorderGold, RoundedCornerShape(14.dp))
+                    .background(BookTrialBadgeBg.copy(alpha = 0.8f))
+                    .border(1.dp, BookTrialBorder, RoundedCornerShape(14.dp))
                     .padding(12.dp)
             ) {
                 Box(
@@ -360,19 +357,19 @@ fun PortalIntensityArcCard(
                         .padding(top = 4.dp)
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(PortalGoldDeep)
+                        .background(BookTrialClayDark)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "${metrics.zone.title} Reflection",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = PortalForest
+                        color = BookTrialInk
                     )
                     Text(
                         text = metrics.zone.interpretation,
                         style = MaterialTheme.typography.bodySmall,
-                        color = InkSecondary
+                        color = BookTrialInkSoft
                     )
                 }
             }
@@ -390,22 +387,22 @@ private fun ArcMetricPill(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(PortalCream)
-            .border(1.dp, PortalBorder, RoundedCornerShape(12.dp))
+            .background(BookTrialInputSurface)
+            .border(1.dp, BookTrialBorder, RoundedCornerShape(12.dp))
             .padding(vertical = 10.dp, horizontal = 8.dp)
     ) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = PortalForest,
+            color = BookTrialInk,
             maxLines = 1
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = InkMuted,
+            color = BookTrialInkMuted,
             maxLines = 1
         )
     }

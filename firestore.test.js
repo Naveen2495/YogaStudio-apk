@@ -73,8 +73,35 @@ test("Unauthorized paths: rejects reads and writes to rogue studios or legacy /u
   );
 });
 
-test("Studio workspace: allows valid CRUD on studio profile and all subcollections", async () => {
-  const db = testEnv.unauthenticatedContext().firestore();
+test("Unauthenticated access: rejects reads and writes to the studio workspace without credentials", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const created = ts();
+
+  await assertFails(unauthDb.collection("studios").doc(STUDIO_ID).get());
+  await assertFails(
+    unauthDb.collection("studios").doc(STUDIO_ID).collection("members").get()
+  );
+  await assertFails(
+    unauthDb
+      .collection("studios")
+      .doc(STUDIO_ID)
+      .collection("members")
+      .doc("m_unauth")
+      .set({
+        userId: STUDIO_ID,
+        name: "Unauthorized Caller",
+        mobile: "9876543210",
+        gender: "Female",
+        plan: "Monthly Standard",
+        status: "Active",
+        createdAt: created,
+        updatedAt: created,
+      })
+  );
+});
+
+test("Studio workspace: allows valid CRUD on studio profile and all subcollections when authenticated", async () => {
+  const db = testEnv.authenticatedContext("studio_uid_1", { email: "samyukthayoga@gmail.com" }).firestore();
   const created = ts();
 
   await assertSucceeds(
@@ -227,7 +254,7 @@ test("Studio workspace: allows valid CRUD on studio profile and all subcollectio
 });
 
 test("Shadow Update & Validation Guards: rejects ghost fields, spoofed userId, invalid status, or oversized strings", async () => {
-  const db = testEnv.unauthenticatedContext().firestore();
+  const db = testEnv.authenticatedContext("studio_uid_1", { email: "samyukthayoga@gmail.com" }).firestore();
   const created = ts();
 
   await assertFails(

@@ -47,26 +47,30 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samyukthayoga.studio.data.repository.StudioRepository
 import com.samyukthayoga.studio.ui.components.AvatarBadge
+import com.samyukthayoga.studio.ui.components.BookTrialScreenGradient
 import com.samyukthayoga.studio.ui.components.EmptyStateCard
 import com.samyukthayoga.studio.ui.components.KpiCard
 import com.samyukthayoga.studio.ui.components.RevenueBarChart
 import com.samyukthayoga.studio.ui.components.RevenueDonutChart
 import com.samyukthayoga.studio.ui.components.StatusPill
-import com.samyukthayoga.studio.ui.theme.InkMuted
-import com.samyukthayoga.studio.ui.theme.InkPrimary
-import com.samyukthayoga.studio.ui.theme.SagePrimary
-import com.samyukthayoga.studio.ui.theme.SageSoft
-import com.samyukthayoga.studio.ui.theme.StatusActive
-import com.samyukthayoga.studio.ui.theme.StatusActiveBg
+import com.samyukthayoga.studio.ui.components.bookTrialFilterChipBorder
+import com.samyukthayoga.studio.ui.components.bookTrialFilterChipColors
+import com.samyukthayoga.studio.ui.theme.BookTrialBadgeBg
+import com.samyukthayoga.studio.ui.theme.BookTrialBorder
+import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
+import com.samyukthayoga.studio.ui.theme.BookTrialClay
+import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
+import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
+import com.samyukthayoga.studio.ui.theme.BookTrialInk
+import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
+import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
+import com.samyukthayoga.studio.ui.theme.BookTrialOlive
+import com.samyukthayoga.studio.ui.theme.BookTrialOliveSoft
+import com.samyukthayoga.studio.ui.theme.SageDeep
 import com.samyukthayoga.studio.ui.theme.StatusInfo
 import com.samyukthayoga.studio.ui.theme.StatusInfoBg
-import com.samyukthayoga.studio.ui.theme.StatusPurple
-import com.samyukthayoga.studio.ui.theme.StatusPurpleBg
 import com.samyukthayoga.studio.ui.theme.StatusWarning
 import com.samyukthayoga.studio.ui.theme.StatusWarningBg
-import com.samyukthayoga.studio.ui.theme.WarmBorder
-import com.samyukthayoga.studio.ui.theme.WarmSandBg
-import com.samyukthayoga.studio.ui.theme.WarmSurface
 import java.time.LocalDate
 
 @Composable
@@ -80,7 +84,7 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmSandBg)
+            .background(BookTrialScreenGradient)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         item {
@@ -88,12 +92,13 @@ fun DashboardScreen(
                 Text(
                     text = "Studio Dashboard",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = InkPrimary
+                    fontWeight = FontWeight.Bold,
+                    color = BookTrialInk
                 )
                 Text(
                     text = "Welcome back! Studio overview for $todayDisplay.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted
+                    color = BookTrialClayDark
                 )
             }
         }
@@ -108,8 +113,8 @@ fun DashboardScreen(
                         title = "Member Attendance",
                         value = state.todayAttendanceCount.toString(),
                         icon = Icons.Default.HowToReg,
-                        iconTint = StatusInfo,
-                        iconBg = StatusInfoBg,
+                        iconTint = BookTrialClay,
+                        iconBg = BookTrialClaySoft,
                         subtitle = "Live",
                         modifier = Modifier.weight(1f)
                     )
@@ -117,8 +122,8 @@ fun DashboardScreen(
                         title = "Trial Bookings Today",
                         value = state.trialsTodayCount.toString(),
                         icon = Icons.Default.Bolt,
-                        iconTint = StatusActive,
-                        iconBg = StatusActiveBg,
+                        iconTint = SageDeep,
+                        iconBg = BookTrialOliveSoft,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -130,16 +135,16 @@ fun DashboardScreen(
                         title = "Total Leads (Database)",
                         value = state.totalLeadsCount.toString(),
                         icon = Icons.Default.PersonAdd,
-                        iconTint = StatusPurple,
-                        iconBg = StatusPurpleBg,
+                        iconTint = BookTrialClayDark,
+                        iconBg = BookTrialBadgeBg,
                         modifier = Modifier.weight(1f)
                     )
                     KpiCard(
                         title = "Active Members",
                         value = state.activeMembersCount.toString(),
                         icon = Icons.Default.Groups,
-                        iconTint = SagePrimary,
-                        iconBg = SageSoft,
+                        iconTint = BookTrialOlive,
+                        iconBg = BookTrialOliveSoft,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -149,10 +154,10 @@ fun DashboardScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = WarmSurface),
+                colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, WarmBorder, RoundedCornerShape(16.dp))
+                    .border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -163,17 +168,18 @@ fun DashboardScreen(
                         Text(
                             text = "Latest Check-ins",
                             style = MaterialTheme.typography.titleMedium,
-                            color = InkPrimary
+                            fontWeight = FontWeight.SemiBold,
+                            color = BookTrialInk
                         )
-                        StatusPill("Today", SageSoft, SagePrimary)
+                        StatusPill("Today", BookTrialClaySoft, BookTrialClayDark)
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = WarmBorder)
+                    HorizontalDivider(color = BookTrialBorder)
                     if (state.recentLogsToday.isEmpty()) {
                         Text(
                             text = "No activity recorded today.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = InkMuted,
+                            color = BookTrialInkMuted,
                             modifier = Modifier.padding(vertical = 18.dp)
                         )
                     } else {
@@ -187,14 +193,14 @@ fun DashboardScreen(
                                 AvatarBadge(name = log.name, photoUri = log.photoUri, size = 38.dp)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(log.name, style = MaterialTheme.typography.titleSmall, color = InkPrimary)
-                                    Text("Arrived at ${log.time}", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+                                    Text(log.name, style = MaterialTheme.typography.titleSmall, color = BookTrialInk)
+                                    Text("Arrived at ${log.time}", style = MaterialTheme.typography.bodyMedium, color = BookTrialInkSoft)
                                 }
                                 Box(
                                     modifier = Modifier
                                         .size(10.dp)
                                         .clip(CircleShape)
-                                        .background(StatusActive)
+                                        .background(BookTrialOlive)
                                 )
                             }
                         }
@@ -206,10 +212,10 @@ fun DashboardScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = WarmSurface),
+                colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, WarmBorder, RoundedCornerShape(16.dp))
+                    .border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -217,16 +223,16 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Upcoming Trials", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
-                        Icon(Icons.Default.CalendarMonth, contentDescription = "Upcoming Trials", tint = InkMuted)
+                        Text("Upcoming Trials", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = BookTrialInk)
+                        Icon(Icons.Default.CalendarMonth, contentDescription = "Upcoming Trials", tint = BookTrialClay)
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = WarmBorder)
+                    HorizontalDivider(color = BookTrialBorder)
                     if (state.upcomingTrials.isEmpty()) {
                         Text(
                             text = "No trials scheduled soon.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = InkMuted,
+                            color = BookTrialInkMuted,
                             modifier = Modifier.padding(vertical = 18.dp)
                         )
                     } else {
@@ -238,17 +244,17 @@ fun DashboardScreen(
                                     .padding(vertical = 10.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(trial.fullName, style = MaterialTheme.typography.titleSmall, color = InkPrimary)
+                                    Text(trial.fullName, style = MaterialTheme.typography.titleSmall, color = BookTrialInk)
                                     Text(
                                         "${StudioRepository.formatDisplayDate(trial.trialDate)} • ${trial.trialTime.ifBlank { "TBD" }}",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = InkMuted
+                                        color = BookTrialInkSoft
                                     )
                                 }
                                 StatusPill(
                                     text = trial.yogaExperience.split(" ").firstOrNull().orEmpty().ifEmpty { "Trial" },
-                                    containerColor = StatusInfoBg,
-                                    contentColor = StatusInfo
+                                    containerColor = BookTrialClaySoft,
+                                    contentColor = BookTrialClayDark
                                 )
                             }
                         }
@@ -263,8 +269,8 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(top = 6.dp)
             ) {
-                Icon(Icons.Default.AccountBalanceWallet, contentDescription = "Finance & Revenue", tint = SagePrimary)
-                Text("Finance & Revenue", style = MaterialTheme.typography.headlineSmall, color = InkPrimary)
+                Icon(Icons.Default.AccountBalanceWallet, contentDescription = "Finance & Revenue", tint = BookTrialClay)
+                Text("Finance & Revenue", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = BookTrialInk)
             }
         }
 
@@ -275,8 +281,8 @@ fun DashboardScreen(
                         title = "Total Revenue",
                         value = StudioRepository.formatCurrencyShort(state.totalRevenue, state.currencyCode),
                         icon = Icons.Default.CurrencyRupee,
-                        iconTint = StatusActive,
-                        iconBg = StatusActiveBg,
+                        iconTint = SageDeep,
+                        iconBg = BookTrialOliveSoft,
                         subtitle = "Lifetime",
                         modifier = Modifier.weight(1f)
                     )
@@ -284,8 +290,8 @@ fun DashboardScreen(
                         title = "Avg Revenue / Month",
                         value = StudioRepository.formatCurrencyShort(state.avgRevenuePerMonth, state.currencyCode),
                         icon = Icons.Default.TrendingUp,
-                        iconTint = StatusPurple,
-                        iconBg = StatusPurpleBg,
+                        iconTint = BookTrialClay,
+                        iconBg = BookTrialClaySoft,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -313,10 +319,10 @@ fun DashboardScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = WarmSurface),
+                colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, WarmBorder, RoundedCornerShape(16.dp))
+                    .border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -326,10 +332,13 @@ fun DashboardScreen(
                             .horizontalScroll(rememberScrollState())
                     ) {
                         RevenuePeriodTab.entries.forEach { tab ->
+                            val selected = state.selectedRevenueTab == tab
                             FilterChip(
-                                selected = state.selectedRevenueTab == tab,
+                                selected = selected,
                                 onClick = { viewModel.selectTab(tab) },
                                 label = { Text(tab.label) },
+                                colors = bookTrialFilterChipColors(),
+                                border = bookTrialFilterChipBorder(selected),
                                 modifier = Modifier.testTag("revenue_tab_${tab.name.lowercase()}")
                             )
                         }
@@ -341,12 +350,12 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Revenue Overview", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                        Text("Revenue Overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = BookTrialInk)
                         Text(
                             text = StudioRepository.formatCurrencyShort(periodTotal, state.currencyCode),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = SagePrimary
+                            color = BookTrialClayDark
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -366,22 +375,22 @@ fun DashboardScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = WarmSurface),
+                colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, WarmBorder, RoundedCornerShape(16.dp))
+                    .border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.PieChart, contentDescription = null, tint = SagePrimary)
-                        Text("Revenue by Plan", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                        Icon(Icons.Default.PieChart, contentDescription = null, tint = BookTrialClay)
+                        Text("Revenue by Plan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = BookTrialInk)
                     }
                     Spacer(modifier = Modifier.height(14.dp))
                     if (state.pieChartData.isEmpty()) {
-                        Text("No plan revenue data yet.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+                        Text("No plan revenue data yet.", style = MaterialTheme.typography.bodyMedium, color = BookTrialInkMuted)
                     } else {
                         RevenueDonutChart(
                             slices = state.pieChartData,
