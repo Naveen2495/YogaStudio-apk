@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import com.samyukthayoga.studio.R
@@ -37,10 +38,19 @@ internal data class DecodedVoiceAudio(
     val samples: ShortArray
 )
 
+private data class VoiceProfileSpec(
+    val isMale: Boolean,
+    val pitch: Float,
+    val speechRate: Float,
+    val playTone: Boolean,
+    val toneMultiplier: Float,
+    val wavRateMultiplier: Float
+)
+
 /**
- * Real-time Android audio engine for guided pranayama voice cues (bundled studio WAV slices
- * from res/raw/breathing_voice_cues.wav with smooth fade envelopes + TTS/chime fallback)
- * and 12 procedurally synthesized stereo calming ambience soundscapes via AudioTrack.
+ * Real-time Android audio engine for guided pranayama voice cues (TTS male/female voice profiles
+ * with gentle signature tones or pure spoken cues, plus bundled studio WAV slices for Triple/Double
+ * breathing and fallback) and 12 procedurally synthesized stereo calming ambience soundscapes.
  */
 class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
 
@@ -54,7 +64,19 @@ class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = TextToSpeech(appContext, this)
 
     @Volatile
+    private var cachedFemaleVoice: android.speech.tts.Voice? = null
+
+    @Volatile
+    private var cachedMaleVoice: android.speech.tts.Voice? = null
+
+    @Volatile
     private var decodedVoiceAudio: DecodedVoiceAudio? = null
+
+    @Volatile
+    private var decodedPremAudio: DecodedVoiceAudio? = null
+
+    @Volatile
+    private var decodedDoubleAudio: DecodedVoiceAudio? = null
 
     @Volatile
     private var activeVoiceTrack: AudioTrack? = null
@@ -68,13 +90,24 @@ class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
     @Volatile
     private var activeTrackId: String? = null
 
+    @Volatile
+    private var mediaAmbiencePlayer: MediaPlayer? = null
+
+    @Volatile
+    private var mediaVoiceGuidancePlayer: MediaPlayer? = null
+
+    @Volatile
+    private var activeVoiceTrackId: String? = null
+
     private var ambienceJob: Job? = null
     private var chimeJob: Job? = null
     private var voiceSliceJob: Job? = null
 
     init {
         engineScope.launch(Dispatchers.IO) {
-            decodedVoiceAudio = loadBundledVoiceWav()
+            decodedVoiceAudio = loadWavResource(R.raw.breathing_voice_cues)
+            decodedPremAudio = loadWavResource(R.raw.prem_breathing_cues)
+            decodedDoubleAudio = loadWavResource(R.raw.double_breathing_cues)
         }
     }
 
@@ -85,52 +118,250 @@ class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
             if (result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED) {
                 engine.setSpeechRate(0.82f)
                 engine.setPitch(0.94f)
+                resolveGenderVoices(engine)
                 ttsReady = true
             }
         }
     }
 
+    private fun resolveGenderVoices(engine: TextToSpeech) {
+        runCatching {
+            val voices = engine.voices ?: return
+            val englishVoices = voices.filter {
+                it.locale?.language?.equals("en", ignoreCase = true) == true &&
+                    !it.isNetworkConnectionRequired
+            }.ifEmpty {
+                voices.filter { it.locale?.language?.equals("en", ignoreCase = true) == true }
+            }
+
+            cachedFemaleVoice = englishVoices.firstOrNull { v ->
+                val n = v.name.lowercase(Locale.US)
+                n.contains("female") || n.contains("-sfg") || n.contains("-tpf") ||
+                    n.contains("-iob") || n.contains("-iol") || n.endsWith("#female_1") ||
+                    n.contains("en-us-x-sfg") || n.contains("en-us-x-tpf")
+            } ?: englishVoices.firstOrNull()
+
+            cachedMaleVoice = englishVoices.firstOrNull { v ->
+                val n = v.name.lowercase(Locale.US)
+                (n.contains("male") && !n.contains("female")) ||
+                    n.contains("-sfb") || n.contains("-tpd") || n.contains("-iom") ||
+                    n.contains("-iol") || n.endsWith("#male_1") ||
+                    n.contains("en-us-x-iom") || n.contains("en-us-x-tpd")
+            } ?: englishVoices.lastOrNull { it != cachedFemaleVoice } ?: englishVoices.firstOrNull()
+        }
+    }
+
+    private fun configureVoiceForProfile(engine: TextToSpeech, profile: VoiceProfileSpec) {
+        runCatching {
+            val targetVoice = if (profile.isMale) cachedMaleVoice else cachedFemaleVoice
+            if (targetVoice != null) {
+                engine.voice = targetVoice
+            }
+            engine.setPitch(profile.pitch)
+            engine.setSpeechRate(profile.speechRate)
+        }
+    }
+
     fun setVoiceVolume(volume: Float) {
         voiceVolume = volume.coerceIn(0f, 1f)
+        val scaled = (voiceVolume * 0.72f).coerceIn(0f, 1f)
+        runCatching { mediaVoiceGuidancePlayer?.setVolume(scaled, scaled) }
     }
 
     fun setAmbienceVolume(volume: Float) {
         ambienceVolume = volume.coerceIn(0f, 1f)
+        val scaled = (ambienceVolume * 0.72f).coerceIn(0f, 1f)
+        runCatching { mediaAmbiencePlayer?.setVolume(scaled, scaled) }
     }
 
-    fun playPhaseCue(phase: BreathPhase, voiceEnabled: Boolean, volume: Float) {
+    fun playPhaseCue(
+        phase: BreathPhase,
+        voiceEnabled: Boolean,
+        volume: Float,
+        trackId: String = DEFAULT_VOICE_TRACK_ID
+    ) {
         voiceVolume = volume.coerceIn(0f, 1f)
         if (voiceVolume <= 0.01f) return
 
+        val profile = VOICE_PROFILES[trackId] ?: DEFAULT_VOICE_PROFILE
+
         if (!voiceEnabled) {
-            playToneSequence(listOf(phase.chimeFreqHz to 0L), durationMs = 820, peakGain = 0.055f * voiceVolume)
+            playToneSequence(
+                notes = listOf(phase.chimeFreqHz to 0L),
+                durationMs = 780,
+                peakGain = 0.055f * voiceVolume
+            )
+            return
+        }
+
+        if (profile.playTone) {
+            val freq = (phase.chimeFreqHz * profile.toneMultiplier).coerceIn(190f, 720f)
+            playToneSequence(
+                notes = listOf(freq to 0L),
+                durationMs = 760,
+                peakGain = 0.042f * voiceVolume
+            )
+        }
+
+        if (ttsReady) {
+            tts?.let { configureVoiceForProfile(it, profile) }
+            speakText(phase.voiceText, voiceVolume)
             return
         }
 
         val voiceAudio = decodedVoiceAudio
         if (voiceAudio != null) {
-            playBundledVoiceSlice(voiceAudio, phase, voiceVolume)
-            return
-        }
-
-        // Fallback if still decoding or unavailable
-        playToneSequence(listOf(phase.chimeFreqHz to 0L), durationMs = 780, peakGain = 0.035f * voiceVolume)
-        if (ttsReady) {
-            speakText(phase.voiceText, voiceVolume)
+            playBundledVoiceSlice(
+                audio = voiceAudio,
+                phase = phase,
+                volume = voiceVolume,
+                rateMultiplier = profile.wavRateMultiplier
+            )
         }
     }
 
-    fun playCompleteCue(voiceEnabled: Boolean, volume: Float) {
+    fun playVoiceTrackPreview(trackId: String, volume: Float) {
+        voiceVolume = volume.coerceIn(0f, 1f)
+        if (voiceVolume <= 0.01f) return
+        val profile = VOICE_PROFILES[trackId] ?: DEFAULT_VOICE_PROFILE
+
+        if (profile.playTone) {
+            val freq = (BreathPhase.INHALE.chimeFreqHz * profile.toneMultiplier).coerceIn(190f, 720f)
+            playToneSequence(
+                notes = listOf(freq to 0L),
+                durationMs = 720,
+                peakGain = 0.048f * voiceVolume
+            )
+        } else {
+            chimeJob?.cancel()
+        }
+
+        if (ttsReady) {
+            tts?.let { configureVoiceForProfile(it, profile) }
+            speakText("Breathe in", voiceVolume)
+        } else {
+            val voiceAudio = decodedVoiceAudio
+            if (voiceAudio != null) {
+                playBundledVoiceSlice(
+                    audio = voiceAudio,
+                    phase = BreathPhase.INHALE,
+                    volume = voiceVolume,
+                    rateMultiplier = profile.wavRateMultiplier
+                )
+            }
+        }
+    }
+
+    fun playEyeCue(
+        text: String,
+        chimeFreqHz: Float,
+        voiceEnabled: Boolean,
+        volume: Float,
+        trackId: String = DEFAULT_VOICE_TRACK_ID
+    ) {
+        voiceVolume = volume.coerceIn(0f, 1f)
+        if (voiceVolume <= 0.01f) return
+        val profile = VOICE_PROFILES[trackId] ?: DEFAULT_VOICE_PROFILE
+
+        if (!voiceEnabled || profile.playTone) {
+            val freq = (chimeFreqHz * profile.toneMultiplier).coerceIn(190f, 720f)
+            playToneSequence(
+                notes = listOf(freq to 0L),
+                durationMs = 740,
+                peakGain = 0.048f * voiceVolume
+            )
+        }
+        if (voiceEnabled && ttsReady) {
+            tts?.let { configureVoiceForProfile(it, profile) }
+            speakText(text, (voiceVolume * 0.9f).coerceIn(0f, 1f))
+        }
+    }
+
+    fun playPremCue(cueKey: String, volume: Float) {
         voiceVolume = volume.coerceIn(0f, 1f)
         if (voiceVolume <= 0.01f) return
 
-        val peak = 0.075f * voiceVolume
+        val premAudio = decodedPremAudio
+        val window = PREM_SLICES[cueKey]
+        if (premAudio != null && window != null) {
+            playSlicedAudio(
+                audio = premAudio,
+                window = window,
+                volume = voiceVolume,
+                contentType = AudioAttributes.CONTENT_TYPE_MUSIC
+            )
+            return
+        }
+
+        val fallbackFreq = when (cueKey) {
+            "prem_sip_1" -> 396f
+            "prem_sip_2" -> 440f
+            "prem_sip_3" -> 495f
+            else -> 330f
+        }
+        val fallbackDur = if (cueKey == "prem_release") 1400 else 360
         playToneSequence(
-            listOf(396f to 0L, 495f to 240L, 594f to 480L),
-            durationMs = 1200,
-            peakGain = peak
+            listOf(fallbackFreq to 0L),
+            durationMs = fallbackDur,
+            peakGain = 0.055f * voiceVolume
         )
+    }
+
+    fun playTripleCue(cueKey: String, volume: Float) = playPremCue(cueKey, volume)
+
+    fun playDoubleCue(cueKey: String, volume: Float) {
+        voiceVolume = volume.coerceIn(0f, 1f)
+        if (voiceVolume <= 0.01f) return
+
+        val doubleAudio = decodedDoubleAudio
+        val window = DOUBLE_SLICES[cueKey]
+        if (doubleAudio != null && window != null) {
+            playSlicedAudio(
+                audio = doubleAudio,
+                window = window,
+                volume = voiceVolume,
+                contentType = AudioAttributes.CONTENT_TYPE_MUSIC
+            )
+            return
+        }
+
+        val fallbackFreq = when (cueKey) {
+            "double_in" -> 360f
+            "double_topup" -> 440f
+            else -> 280f
+        }
+        val fallbackDur = if (cueKey == "double_sigh") 1800 else 600
+        playToneSequence(
+            listOf(fallbackFreq to 0L),
+            durationMs = fallbackDur,
+            peakGain = 0.055f * voiceVolume
+        )
+    }
+
+    fun playCompleteCue(
+        voiceEnabled: Boolean,
+        volume: Float,
+        trackId: String = DEFAULT_VOICE_TRACK_ID
+    ) {
+        voiceVolume = volume.coerceIn(0f, 1f)
+        if (voiceVolume <= 0.01f) return
+
+        val profile = VOICE_PROFILES[trackId] ?: DEFAULT_VOICE_PROFILE
+        if (!voiceEnabled || profile.playTone) {
+            val peak = 0.075f * voiceVolume
+            val m = profile.toneMultiplier
+            playToneSequence(
+                listOf(
+                    (396f * m).coerceIn(190f, 720f) to 0L,
+                    (495f * m).coerceIn(220f, 820f) to 240L,
+                    (594f * m).coerceIn(260f, 920f) to 480L
+                ),
+                durationMs = 1200,
+                peakGain = peak
+            )
+        }
         if (voiceEnabled && ttsReady) {
+            tts?.let { configureVoiceForProfile(it, profile) }
             speakText("Session complete", (voiceVolume * 0.85f).coerceIn(0f, 1f))
         }
     }
@@ -148,6 +379,21 @@ class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
             stopAmbience()
             return
         }
+
+        val bundledRes = BUNDLED_AMBIENCE_RES[trackId]
+        if (bundledRes != null) {
+            val scaled = (ambienceVolume * 0.72f).coerceIn(0f, 1f)
+            val existing = mediaAmbiencePlayer
+            if (existing != null && activeTrackId == trackId) {
+                runCatching { existing.setVolume(scaled, scaled) }
+                return
+            }
+            stopAmbience()
+            activeTrackId = trackId
+            startBundledAmbiencePlayer(bundledRes, scaled)
+            return
+        }
+
         if (ambienceJob?.isActive == true && activeTrackId == trackId) {
             return
         }
@@ -162,10 +408,60 @@ class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
         activeTrackId = null
         ambienceJob?.cancel()
         ambienceJob = null
+        val player = mediaAmbiencePlayer
+        mediaAmbiencePlayer = null
+        if (player != null) {
+            runCatching {
+                if (player.isPlaying) player.stop()
+                player.release()
+            }
+        }
+    }
+
+    fun syncVoiceGuidance(shouldPlay: Boolean, trackId: String, volume: Float) {
+        voiceVolume = volume.coerceIn(0f, 1f)
+        // Voice guidance uses clear voice cues & gentle cue tones without any looping soundscape.
+        stopVoiceGuidanceTrack()
+    }
+
+    fun stopVoiceGuidanceTrack() {
+        activeVoiceTrackId = null
+        val player = mediaVoiceGuidancePlayer
+        mediaVoiceGuidancePlayer = null
+        if (player != null) {
+            runCatching {
+                if (player.isPlaying) player.stop()
+                player.release()
+            }
+        }
+    }
+
+    private fun startBundledAmbiencePlayer(resId: Int, volume: Float) {
+        val player = runCatching {
+            val afd = appContext.resources.openRawResourceFd(resId) ?: return
+            MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
+                isLooping = true
+                prepare()
+                setVolume(volume, volume)
+                start()
+            }
+        }.getOrNull()
+        if (player != null) {
+            mediaAmbiencePlayer = player
+        }
     }
 
     fun release() {
         stopAmbience()
+        stopVoiceGuidanceTrack()
         stopVoiceCues()
         runCatching {
             tts?.stop()
@@ -190,9 +486,26 @@ class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
     private fun playBundledVoiceSlice(
         audio: DecodedVoiceAudio,
         phase: BreathPhase,
-        volume: Float
+        volume: Float,
+        rateMultiplier: Float = 1.0f
     ) {
         val window = VOICE_SLICES[phase] ?: return
+        playSlicedAudio(
+            audio = audio,
+            window = window,
+            volume = volume,
+            contentType = AudioAttributes.CONTENT_TYPE_SPEECH,
+            rateMultiplier = rateMultiplier
+        )
+    }
+
+    private fun playSlicedAudio(
+        audio: DecodedVoiceAudio,
+        window: VoiceSliceWindow,
+        volume: Float,
+        contentType: Int,
+        rateMultiplier: Float = 1.0f
+    ) {
         val totalFrames = audio.samples.size / audio.channels
         val startFrame = (window.offsetSec * audio.sampleRate).roundToInt().coerceIn(0, (totalFrames - 1).coerceAtLeast(0))
         val requestedFrames = (window.durationSec * audio.sampleRate).roundToInt().coerceAtLeast(1)
@@ -229,18 +542,19 @@ class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
                 AudioFormat.CHANNEL_OUT_STEREO
             }
             val bufferBytes = sliced.size * 2
+            val effectiveRate = (audio.sampleRate * rateMultiplier).roundToInt().coerceIn(8000, 96000)
             val track = runCatching {
                 AudioTrack.Builder()
                     .setAudioAttributes(
                         AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .setContentType(contentType)
                             .build()
                     )
                     .setAudioFormat(
                         AudioFormat.Builder()
                             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(audio.sampleRate)
+                            .setSampleRate(effectiveRate)
                             .setChannelMask(channelMask)
                             .build()
                     )
@@ -250,7 +564,7 @@ class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
             }.getOrNull() ?: return@launch
 
             activeVoiceTrack = track
-            val playDurationMs = ((frameCount.toDouble() / audio.sampleRate) * 1000.0).roundToInt() + 60
+            val playDurationMs = ((frameCount.toDouble() / effectiveRate) * 1000.0).roundToInt() + 60
             runCatching {
                 track.write(sliced, 0, sliced.size)
                 track.play()
@@ -266,9 +580,9 @@ class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
         }
     }
 
-    private fun loadBundledVoiceWav(): DecodedVoiceAudio? {
+    private fun loadWavResource(resId: Int): DecodedVoiceAudio? {
         return runCatching {
-            val bytes = appContext.resources.openRawResource(R.raw.breathing_voice_cues).use { it.readBytes() }
+            val bytes = appContext.resources.openRawResource(resId).use { it.readBytes() }
             parseWavBytes(bytes)
         }.getOrNull()
     }
@@ -568,11 +882,82 @@ class BreathingAudioEngine(context: Context) : TextToSpeech.OnInitListener {
     }
 
     companion object {
+        private const val DEFAULT_VOICE_TRACK_ID = "calm-female-crystal"
+
+        private val DEFAULT_VOICE_PROFILE = VoiceProfileSpec(
+            isMale = false,
+            pitch = 1.06f,
+            speechRate = 0.80f,
+            playTone = true,
+            toneMultiplier = 1.09f,
+            wavRateMultiplier = 1.03f
+        )
+
+        private val VOICE_PROFILES = mapOf(
+            "calm-female-crystal" to VoiceProfileSpec(
+                isMale = false,
+                pitch = 1.06f,
+                speechRate = 0.80f,
+                playTone = true,
+                toneMultiplier = 1.09f,
+                wavRateMultiplier = 1.03f
+            ),
+            "serene-female-bell" to VoiceProfileSpec(
+                isMale = false,
+                pitch = 1.14f,
+                speechRate = 0.78f,
+                playTone = true,
+                toneMultiplier = 1.33f,
+                wavRateMultiplier = 1.08f
+            ),
+            "grounded-male-bowl" to VoiceProfileSpec(
+                isMale = true,
+                pitch = 0.78f,
+                speechRate = 0.76f,
+                playTone = true,
+                toneMultiplier = 0.65f,
+                wavRateMultiplier = 0.88f
+            ),
+            "gentle-male-chime" to VoiceProfileSpec(
+                isMale = true,
+                pitch = 0.86f,
+                speechRate = 0.82f,
+                playTone = true,
+                toneMultiplier = 0.81f,
+                wavRateMultiplier = 0.93f
+            ),
+            "spoken-cues-only" to VoiceProfileSpec(
+                isMale = false,
+                pitch = 0.98f,
+                speechRate = 0.84f,
+                playTone = false,
+                toneMultiplier = 1.0f,
+                wavRateMultiplier = 1.0f
+            )
+        )
+
+        internal val BUNDLED_VOICE_GUIDANCE_RES: Map<String, Int> = emptyMap()
+
+        internal val BUNDLED_AMBIENCE_RES: Map<String, Int> = emptyMap()
+
         private val VOICE_SLICES = mapOf(
             BreathPhase.INHALE to VoiceSliceWindow(offsetSec = 0.0, durationSec = 0.8),
             BreathPhase.HOLD_IN to VoiceSliceWindow(offsetSec = 1.44, durationSec = 0.98),
             BreathPhase.EXHALE to VoiceSliceWindow(offsetSec = 2.5, durationSec = 1.1),
             BreathPhase.HOLD_OUT to VoiceSliceWindow(offsetSec = 3.96, durationSec = 1.0)
+        )
+
+        private val PREM_SLICES = mapOf(
+            "prem_sip_1" to VoiceSliceWindow(offsetSec = 0.00, durationSec = 0.85),
+            "prem_sip_2" to VoiceSliceWindow(offsetSec = 1.00, durationSec = 0.85),
+            "prem_sip_3" to VoiceSliceWindow(offsetSec = 2.00, durationSec = 0.85),
+            "prem_release" to VoiceSliceWindow(offsetSec = 3.05, durationSec = 5.85)
+        )
+
+        private val DOUBLE_SLICES = mapOf(
+            "double_in" to VoiceSliceWindow(offsetSec = 0.00, durationSec = 3.00),
+            "double_topup" to VoiceSliceWindow(offsetSec = 3.00, durationSec = 1.25),
+            "double_sigh" to VoiceSliceWindow(offsetSec = 4.25, durationSec = 5.25)
         )
 
         internal fun parseWavBytes(bytes: ByteArray): DecodedVoiceAudio? {

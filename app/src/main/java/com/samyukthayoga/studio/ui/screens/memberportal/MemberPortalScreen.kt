@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -120,19 +121,21 @@ fun MemberPortalScreen(
             .background(BookTrialScreenGradient)
     ) {
         val isTabletOrDesktop = maxWidth >= 680.dp
+        val listState = rememberLazyListState()
 
         LazyColumn(
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(18.dp),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             if (!state.errorMessage.isNullOrBlank()) {
-                item {
+                item(key = "portal_error", contentType = "error_notice") {
                     PortalErrorNotice(message = state.errorMessage.orEmpty())
                 }
             }
 
-            item {
+            item(key = "portal_hero", contentType = "hero_profile") {
                 PortalHeroProfileCard(
                     member = member,
                     statusLabel = state.membershipStatusLabel,
@@ -142,7 +145,7 @@ fun MemberPortalScreen(
                 )
             }
 
-            item {
+            item(key = "portal_summary", contentType = "summary_strip") {
                 PortalQuickSummaryStrip(
                     totalClasses = state.totalClasses,
                     currentStreak = state.currentStreak,
@@ -150,11 +153,11 @@ fun MemberPortalScreen(
                 )
             }
 
-            item {
+            item(key = "portal_breathing_entry", contentType = "breathing_entry") {
                 PortalBreathingEntryCard(onOpenBreathing = onOpenBreathing)
             }
 
-            item {
+            item(key = "portal_calendar", contentType = "calendar_streak") {
                 PortalCalendarStreakCard(
                     attendedDatesSet = state.attendedDatesSet,
                     currentStreak = state.currentStreak,
@@ -163,7 +166,7 @@ fun MemberPortalScreen(
             }
 
             if (isTabletOrDesktop) {
-                item {
+                item(key = "portal_trends_wide", contentType = "trends_wide") {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.Top,
@@ -182,26 +185,26 @@ fun MemberPortalScreen(
                     }
                 }
             } else {
-                item {
+                item(key = "portal_trends", contentType = "attendance_trends") {
                     PortalAttendanceTrendsCard(
                         selectedPeriod = state.selectedPeriod,
                         periodStats = state.periodStats,
                         onSelectPeriod = viewModel::selectPeriod
                     )
                 }
-                item {
+                item(key = "portal_intensity", contentType = "intensity_arc") {
                     PortalIntensityArcCard(metrics = state.intensityMetrics)
                 }
             }
 
-            item {
+            item(key = "portal_milestones", contentType = "milestones") {
                 MilestoneTrackerSection(
                     progress = state.milestoneProgress,
                     journeyNodes = state.milestoneJourney
                 )
             }
 
-            item {
+            item(key = "portal_bottom_spacer", contentType = "spacer") {
                 Spacer(modifier = Modifier.height(12.dp))
             }
         }

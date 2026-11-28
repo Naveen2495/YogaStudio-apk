@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,22 +52,30 @@ fun WeeklyBreathingAnalyticsCard(
     weeklyHistory: List<DailyBreathingStat>,
     modifier: Modifier = Modifier
 ) {
-    val totalMinutes = weeklyHistory.sumOf { it.minutes }
-    val activeDays = weeklyHistory.count { it.minutes > 0 }
-    val avgMinutes = if (weeklyHistory.isNotEmpty()) {
-        (totalMinutes.toFloat() / weeklyHistory.size).roundToInt()
-    } else {
-        0
+    val totalMinutes = remember(weeklyHistory) { weeklyHistory.sumOf { it.minutes } }
+    val activeDays = remember(weeklyHistory) { weeklyHistory.count { it.minutes > 0 } }
+    val avgMinutes = remember(weeklyHistory, totalMinutes) {
+        if (weeklyHistory.isNotEmpty()) {
+            (totalMinutes.toFloat() / weeklyHistory.size).roundToInt()
+        } else {
+            0
+        }
     }
     val dailyGoalMinutes = 10 // Target daily minutes
+    val cardShape = remember { RoundedCornerShape(24.dp) }
+    val rowShape = remember { RoundedCornerShape(14.dp) }
+    val pillShape = remember { RoundedCornerShape(999.dp) }
+    val barBrush = remember {
+        Brush.horizontalGradient(colors = listOf(BookTrialClay, BookTrialOlive))
+    }
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = cardShape,
         color = BookTrialCardSurface,
         shadowElevation = 4.dp,
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, BookTrialBorder, RoundedCornerShape(24.dp))
+            .border(1.dp, BookTrialBorder, cardShape)
             .testTag("weekly_breathing_analytics_card")
     ) {
         Column(
@@ -136,9 +145,9 @@ fun WeeklyBreathingAnalyticsCard(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(rowShape)
                             .background(BookTrialSurfaceHover)
-                            .border(1.dp, BookTrialBorder.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                            .border(1.dp, BookTrialBorder.copy(alpha = 0.6f), rowShape)
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
                         Box(
@@ -182,20 +191,16 @@ fun WeeklyBreathingAnalyticsCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)
-                                    .clip(RoundedCornerShape(999.dp))
+                                    .clip(pillShape)
                                     .background(BookTrialBorder.copy(alpha = 0.4f))
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(progress)
                                         .height(6.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                colors = listOf(BookTrialClay, BookTrialOlive)
-                                            )
-                                        )
-                                );
+                                        .clip(pillShape)
+                                        .background(barBrush)
+                                )
                             }
                         }
                     }

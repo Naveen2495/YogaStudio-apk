@@ -18,20 +18,24 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import com.samyukthayoga.studio.ui.theme.OutfitFontFamily
+import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
 private const val VB_W = 560f
-private const val VB_H = 366f
+private const val VB_H = 500f
 
 private const val LEFT_LUNG_SVG =
     "M 266 204 C 265 177, 234 171, 207 183 C 172 201, 140 257, 136 326 C 133 362, 147 380, 176 382 C 213 384, 246 378, 263 372 C 271 368, 271 348, 267 312 C 264 277, 268 237, 266 204 Z"
@@ -49,6 +53,58 @@ private val BRONCHI_PATHS_SVG = listOf(
     "M 330 226 Q 328 250 336 272"
 )
 
+private class VisualizerDrawCache {
+    var lastW = -1f
+    var lastH = -1f
+    var lastPastStart = Color.Unspecified
+    var lastPastMid = Color.Unspecified
+    var lastPastEnd = Color.Unspecified
+
+    var topDash: PathEffect? = null
+    var channelDash: PathEffect? = null
+    var pastBrush: Brush? = null
+    var futureStroke: Stroke? = null
+    var pastGlowStroke: Stroke? = null
+    var pastMainStroke: Stroke? = null
+    var orbRingStroke: Stroke? = null
+
+    fun ensureFor(
+        width: Float,
+        height: Float,
+        sx: Float,
+        sy: Float,
+        waveLeft: Float,
+        cx: Float,
+        pastStart: Color,
+        pastMid: Color,
+        pastEnd: Color
+    ) {
+        val sizeChanged = width != lastW || height != lastH
+        if (sizeChanged) {
+            lastW = width
+            lastH = height
+            topDash = PathEffect.dashPathEffect(floatArrayOf(3f * sx, 6f * sx))
+            channelDash = PathEffect.dashPathEffect(floatArrayOf(2f * sy, 4f * sy))
+            futureStroke = Stroke(width = 2.0f * sx, cap = StrokeCap.Round)
+            pastGlowStroke = Stroke(width = 8f * sx, cap = StrokeCap.Round)
+            pastMainStroke = Stroke(width = 3.5f * sx, cap = StrokeCap.Round)
+            orbRingStroke = Stroke(width = 1.3f * sx)
+        }
+        if (sizeChanged || pastStart != lastPastStart || pastMid != lastPastMid || pastEnd != lastPastEnd) {
+            lastPastStart = pastStart
+            lastPastMid = pastMid
+            lastPastEnd = pastEnd
+            pastBrush = Brush.horizontalGradient(
+                0.0f to pastStart.copy(alpha = 0.25f),
+                0.45f to pastMid.copy(alpha = 0.78f),
+                1.0f to pastEnd,
+                startX = waveLeft * sx,
+                endX = cx * sx
+            )
+        }
+    }
+}
+
 @Composable
 fun BreathingVisualizerCanvas(
     exercise: BreathingExerciseSpec,
@@ -56,9 +112,26 @@ fun BreathingVisualizerCanvas(
     snapshot: BreathSnapshot,
     isRunning: Boolean,
     hideProgress: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    theme: BreathingThemeTokens = exercise.theme,
+    elapsedMsProvider: (() -> Long)? = null
 ) {
     val textMeasurer = rememberTextMeasurer()
+    val textLayoutCache = remember(textMeasurer) { HashMap<String, TextLayoutResult>() }
+    val pastLabelStyle = remember {
+        TextStyle(
+            fontFamily = OutfitFontFamily,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+    val futureLabelStyle = remember {
+        TextStyle(
+            fontFamily = OutfitFontFamily,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
 
     val leftLungPath = remember { PathParser().parsePathString(LEFT_LUNG_SVG).toPath() }
     val rightLungPath = remember { PathParser().parsePathString(RIGHT_LUNG_SVG).toPath() }
@@ -72,128 +145,332 @@ fun BreathingVisualizerCanvas(
             addPath(rightLungPath)
         }
     }
+    val lungPathsList = remember(tracheaPath, leftLungPath, rightLungPath) {
+        listOf(tracheaPath, leftLungPath, rightLungPath)
+    }
+
+    val pastPath = remember { Path() }
+    val futurePath = remember { Path() }
+    val drawCache = remember { VisualizerDrawCache() }
+
+    val bronchiStroke = remember {
+        Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    }
+    val glowStroke = remember {
+        Stroke(width = 5.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    }
+    val outlineStroke = remember {
+        Stroke(width = 2.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    }
+    val trachealRingsY = remember { floatArrayOf(132f, 140f, 148f, 156f, 164f, 172f) }
+    val doubleLabels = remember { listOf(1.50 to "in", 3.60 to "top up") }
+    val sipOffsets = remember { doubleArrayOf(0.68, 1.68, 2.75) }
+
+    val tracheaBrush = remember(theme.wavePastEnd, theme.lungMid) {
+        Brush.verticalGradient(
+            colors = listOf(
+                theme.wavePastEnd.copy(alpha = 0.9f),
+                theme.lungMid.copy(alpha = 0.25f)
+            ),
+            startY = 124f,
+            endY = 213f
+        )
+    }
 
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(VB_W / VB_H)
+            .graphicsLayer {}
     ) {
         val sx = size.width / VB_W
         val sy = size.height / VB_H
-        val theme = exercise.theme
-        val elapsedSec = cardState.elapsedMs / 1000.0
+        val currentElapsedMs = if (isRunning && elapsedMsProvider != null) {
+            elapsedMsProvider()
+        } else {
+            cardState.elapsedMs
+        }
+        val elapsedSec = currentElapsedMs / 1000.0
 
         val windowSec = max(12.0, min(24.0, snapshot.cycleSec * 1.18))
         val halfWin = windowSec / 2.0
-        val samples = 72
-        val waveBot = 142f
-        val waveAmp = 116f
+        val samples = if (exercise.isStaircaseSips || exercise.isDoubleBreath) 108 else 72
+        val waveLeft = 32f
+        val waveRight = 528f
         val cx = 280f
+        val halfSpan = cx - waveLeft
+        val waveTop = 32f
+        val waveBot = 142f
+        val waveAmp = waveBot - waveTop
+        val lungTopY = 188f
 
-        // 1. Translucent wave band + baseline hairlines
+        drawCache.ensureFor(
+            width = size.width,
+            height = size.height,
+            sx = sx,
+            sy = sy,
+            waveLeft = waveLeft,
+            cx = cx,
+            pastStart = theme.wavePastStart,
+            pastMid = theme.wavePastMid,
+            pastEnd = theme.wavePastEnd
+        )
+
+        fun measureCached(text: String, isPast: Boolean): TextLayoutResult {
+            val cacheKey = if (isPast) "p:$text" else "f:$text"
+            return textLayoutCache.getOrPut(cacheKey) {
+                textMeasurer.measure(
+                    text = text,
+                    style = if (isPast) pastLabelStyle else futureLabelStyle
+                )
+            }
+        }
+
+        // 1. Translucent wave band + baseline hairlines with clean padding & margin
         drawRoundRect(
             color = theme.waveBandFill,
-            topLeft = Offset(4f * sx, 8f * sy),
-            size = Size(552f * sx, 146f * sy),
-            cornerRadius = CornerRadius(14f * sx, 14f * sy)
+            topLeft = Offset(16f * sx, 12f * sy),
+            size = Size(528f * sx, 148f * sy),
+            cornerRadius = CornerRadius(16f * sx, 16f * sy)
         )
         drawLine(
             color = Color.White.copy(alpha = 0.06f),
-            start = Offset(20f * sx, 26f * sy),
-            end = Offset(540f * sx, 26f * sy),
+            start = Offset(waveLeft * sx, waveTop * sy),
+            end = Offset(waveRight * sx, waveTop * sy),
             strokeWidth = 1.2f * sy,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * sx, 6f * sx))
+            pathEffect = drawCache.topDash
         )
         drawLine(
             color = Color.White.copy(alpha = 0.08f),
-            start = Offset(20f * sx, 142f * sy),
-            end = Offset(540f * sx, 142f * sy),
+            start = Offset(waveLeft * sx, waveBot * sy),
+            end = Offset(waveRight * sx, waveBot * sy),
             strokeWidth = 1.2f * sy
         )
 
-        // 2. Past & Future Wave Paths
-        val pastPath = Path()
-        val futurePath = Path()
+        // 2. Past & Future Wave Paths (reusing pre-allocated Paths)
+        pastPath.reset()
+        futurePath.reset()
         for (i in 0..samples) {
             val r = i.toFloat() / samples
-            val xP = (r * cx) * sx
+            val xP = (waveLeft + r * halfSpan) * sx
             val tP = elapsedSec - halfWin + r * halfWin
-            val yP = (waveBot - BreathMath.getWaveLevelAtTime(tP, cardState.cadence) * waveAmp) * sy
+            val yP = (waveBot - BreathMath.getWaveLevelAtTime(tP, cardState.cadence, isStaircaseSips = exercise.isStaircaseSips, isDoubleBreath = exercise.isDoubleBreath) * waveAmp) * sy
             if (i == 0) pastPath.moveTo(xP, yP) else pastPath.lineTo(xP, yP)
 
-            val xF = (cx + r * cx) * sx
+            val xF = (cx + r * halfSpan) * sx
             val tF = elapsedSec + r * halfWin
-            val yF = (waveBot - BreathMath.getWaveLevelAtTime(tF, cardState.cadence) * waveAmp) * sy
+            val yF = (waveBot - BreathMath.getWaveLevelAtTime(tF, cardState.cadence, isStaircaseSips = exercise.isStaircaseSips, isDoubleBreath = exercise.isDoubleBreath) * waveAmp) * sy
             if (i == 0) futurePath.moveTo(xF, yF) else futurePath.lineTo(xF, yF)
         }
 
         drawPath(
             path = futurePath,
             color = theme.waveFutureStroke,
-            style = Stroke(width = 2.0f * sx, cap = StrokeCap.Round)
+            style = drawCache.futureStroke!!
         )
 
-        val pastBrush = Brush.horizontalGradient(
-            0.0f to theme.wavePastStart.copy(alpha = 0.25f),
-            0.45f to theme.wavePastMid.copy(alpha = 0.78f),
-            1.0f to theme.wavePastEnd,
-            startX = 0f,
-            endX = cx * sx
-        )
+        val pastBrush = drawCache.pastBrush!!
         drawPath(
             path = pastPath,
             brush = pastBrush,
             alpha = 0.28f,
-            style = Stroke(width = 8f * sx, cap = StrokeCap.Round)
+            style = drawCache.pastGlowStroke!!
         )
         drawPath(
             path = pastPath,
             brush = pastBrush,
-            style = Stroke(width = 3.5f * sx, cap = StrokeCap.Round)
+            style = drawCache.pastMainStroke!!
         )
 
         // 3. Wave Phase Crest/Trough Labels (hidden in Focus Mode)
         if (!hideProgress) {
             val startC = floor((elapsedSec - halfWin) / snapshot.cycleSec).toInt() - 1
             val endC = ceil((elapsedSec + halfWin) / snapshot.cycleSec).toInt() + 1
-            for (c in startC..endC) {
-                var cur = 0.0
-                for (item in snapshot.phases) {
-                    val dur = item.durationSec.toDouble()
-                    val tMid = c * snapshot.cycleSec + cur + dur * 0.5
-                    val xMidVb = cx + ((tMid - elapsedSec) / halfWin).toFloat() * cx
-                    if (xMidVb in 24f..536f) {
-                        val yWaveVb = waveBot - BreathMath.getWaveLevelAtTime(tMid, cardState.cadence) * waveAmp
-                        val yLabelVb = if (item.phase == BreathPhase.HOLD_IN) yWaveVb + 19f else yWaveVb - 14f
-                        val edgeFade = min(1f, min(xMidVb - 18f, 542f - xMidVb) / 42f)
-                        val isPast = tMid <= elapsedSec
-                        val opacity = max(0.18f, edgeFade * if (isPast) 0.94f else 0.64f)
-                        val labelColor = (if (isPast) theme.wavePastEnd else theme.mutedText).copy(alpha = opacity)
-                        val text = "${item.phase.waveTag} ${item.durationSec}"
-                        val measured = textMeasurer.measure(
-                            text = text,
-                            style = TextStyle(
-                                fontFamily = OutfitFontFamily,
-                                fontSize = 11.5.sp,
-                                fontWeight = if (isPast) FontWeight.SemiBold else FontWeight.Medium
+            if (exercise.isDoubleBreath) {
+                val slideAngleDeg = (atan2(
+                    (waveAmp * sy).toDouble(),
+                    ((5.3 / halfWin) * halfSpan * sx).toDouble()
+                ) * (180.0 / PI)).toFloat()
+
+                for (c in startC..endC) {
+                    val cycleStart = c * 9.5
+                    for (idx in doubleLabels.indices) {
+                        val (offset, text) = doubleLabels[idx]
+                        val tMid = cycleStart + offset
+                        val xMidVb = cx + ((tMid - elapsedSec) / halfWin).toFloat() * halfSpan
+                        if (xMidVb in 40f..520f) {
+                            val yWaveVb = waveBot - BreathMath.getWaveLevelAtTime(
+                                tMid,
+                                cardState.cadence,
+                                isDoubleBreath = true
+                            ) * waveAmp
+                            val yLabelVb = yWaveVb - 13f
+                            val edgeFade = min(1f, min(xMidVb - 32f, 528f - xMidVb) / 42f)
+                            val isPast = tMid <= elapsedSec
+                            val opacity = max(0.22f, edgeFade * if (isPast) 0.96f else 0.70f)
+                            val labelColor = (if (isPast) theme.wavePastEnd else theme.mutedText).copy(alpha = opacity)
+                            val measured = measureCached(text, isPast)
+                            val topLeft = Offset(
+                                x = xMidVb * sx - measured.size.width / 2f,
+                                y = yLabelVb * sy - measured.size.height / 2f
                             )
-                        )
-                        val topLeft = Offset(
-                            x = xMidVb * sx - measured.size.width / 2f,
-                            y = yLabelVb * sy - measured.size.height / 2f
-                        )
-                        drawText(
-                            textLayoutResult = measured,
-                            color = theme.strokeBg.copy(alpha = 0.85f),
-                            topLeft = topLeft + Offset(1f, 1f)
-                        )
-                        drawText(
-                            textLayoutResult = measured,
-                            color = labelColor,
-                            topLeft = topLeft
-                        )
+                            drawText(
+                                textLayoutResult = measured,
+                                color = theme.strokeBg.copy(alpha = 0.85f),
+                                topLeft = Offset(topLeft.x + 1f, topLeft.y + 1f)
+                            )
+                            drawText(
+                                textLayoutResult = measured,
+                                color = labelColor,
+                                topLeft = topLeft
+                            )
+                        }
                     }
-                    cur += dur
+
+                    val tSigh = cycleStart + 6.85
+                    val xSighVb = cx + ((tSigh - elapsedSec) / halfWin).toFloat() * halfSpan
+                    if (xSighVb in 44f..516f) {
+                        val yWaveVb = waveBot - BreathMath.getWaveLevelAtTime(
+                            tSigh,
+                            cardState.cadence,
+                            isDoubleBreath = true
+                        ) * waveAmp
+                        val yLabelVb = yWaveVb - 13f
+                        val edgeFade = min(1f, min(xSighVb - 32f, 528f - xSighVb) / 42f)
+                        val isPast = tSigh <= elapsedSec
+                        val opacity = max(0.22f, edgeFade * if (isPast) 0.96f else 0.70f)
+                        val labelColor = (if (isPast) theme.wavePastEnd else theme.mutedText).copy(alpha = opacity)
+                        val measured = measureCached("sigh out", isPast)
+                        val pivot = Offset(xSighVb * sx, yLabelVb * sy)
+                        val topLeft = Offset(
+                            x = pivot.x - measured.size.width / 2f,
+                            y = pivot.y - measured.size.height / 2f
+                        )
+                        withTransform({
+                            rotate(degrees = slideAngleDeg, pivot = pivot)
+                        }) {
+                            drawText(
+                                textLayoutResult = measured,
+                                color = theme.strokeBg.copy(alpha = 0.85f),
+                                topLeft = Offset(topLeft.x + 1f, topLeft.y + 1f)
+                            )
+                            drawText(
+                                textLayoutResult = measured,
+                                color = labelColor,
+                                topLeft = topLeft
+                            )
+                        }
+                    }
+                }
+            } else if (exercise.isStaircaseSips) {
+                val slideAngleDeg = (atan2(
+                    (waveAmp * sy).toDouble(),
+                    ((5.85 / halfWin) * halfSpan * sx).toDouble()
+                ) * (180.0 / PI)).toFloat()
+
+                for (c in startC..endC) {
+                    val cycleStart = c * 9.0
+                    for (idx in sipOffsets.indices) {
+                        val offset = sipOffsets[idx]
+                        val tMid = cycleStart + offset
+                        val xMidVb = cx + ((tMid - elapsedSec) / halfWin).toFloat() * halfSpan
+                        if (xMidVb in 40f..520f) {
+                            val yWaveVb = waveBot - BreathMath.getWaveLevelAtTime(
+                                tMid,
+                                cardState.cadence,
+                                isStaircaseSips = true
+                            ) * waveAmp
+                            val yLabelVb = if (idx == 2) max(21f, yWaveVb - 11f) else yWaveVb - 13f
+                            val edgeFade = min(1f, min(xMidVb - 32f, 528f - xMidVb) / 42f)
+                            val isPast = tMid <= elapsedSec
+                            val opacity = max(0.22f, edgeFade * if (isPast) 0.96f else 0.70f)
+                            val labelColor = (if (isPast) theme.wavePastEnd else theme.mutedText).copy(alpha = opacity)
+                            val measured = measureCached("sip", isPast)
+                            val topLeft = Offset(
+                                x = xMidVb * sx - measured.size.width / 2f,
+                                y = yLabelVb * sy - measured.size.height / 2f
+                            )
+                            drawText(
+                                textLayoutResult = measured,
+                                color = theme.strokeBg.copy(alpha = 0.85f),
+                                topLeft = Offset(topLeft.x + 1f, topLeft.y + 1f)
+                            )
+                            drawText(
+                                textLayoutResult = measured,
+                                color = labelColor,
+                                topLeft = topLeft
+                            )
+                        }
+                    }
+
+                    val tSlide = cycleStart + 5.95
+                    val xSlideVb = cx + ((tSlide - elapsedSec) / halfWin).toFloat() * halfSpan
+                    if (xSlideVb in 44f..516f) {
+                        val yWaveVb = waveBot - BreathMath.getWaveLevelAtTime(
+                            tSlide,
+                            cardState.cadence,
+                            isStaircaseSips = true
+                        ) * waveAmp
+                        val yLabelVb = yWaveVb - 13f
+                        val edgeFade = min(1f, min(xSlideVb - 32f, 528f - xSlideVb) / 42f)
+                        val isPast = tSlide <= elapsedSec
+                        val opacity = max(0.22f, edgeFade * if (isPast) 0.96f else 0.70f)
+                        val labelColor = (if (isPast) theme.wavePastEnd else theme.mutedText).copy(alpha = opacity)
+                        val measured = measureCached("slide out", isPast)
+                        val pivot = Offset(xSlideVb * sx, yLabelVb * sy)
+                        val topLeft = Offset(
+                            x = pivot.x - measured.size.width / 2f,
+                            y = pivot.y - measured.size.height / 2f
+                        )
+                        withTransform({
+                            rotate(degrees = slideAngleDeg, pivot = pivot)
+                        }) {
+                            drawText(
+                                textLayoutResult = measured,
+                                color = theme.strokeBg.copy(alpha = 0.85f),
+                                topLeft = Offset(topLeft.x + 1f, topLeft.y + 1f)
+                            )
+                            drawText(
+                                textLayoutResult = measured,
+                                color = labelColor,
+                                topLeft = topLeft
+                            )
+                        }
+                    }
+                }
+            } else {
+                for (c in startC..endC) {
+                    var cur = 0.0
+                    for (item in snapshot.phases) {
+                        val dur = item.durationSec.toDouble()
+                        val tMid = c * snapshot.cycleSec + cur + dur * 0.5
+                        val xMidVb = cx + ((tMid - elapsedSec) / halfWin).toFloat() * halfSpan
+                        if (xMidVb in 40f..520f) {
+                            val yWaveVb = waveBot - BreathMath.getWaveLevelAtTime(tMid, cardState.cadence) * waveAmp
+                            val yLabelVb = if (item.phase == BreathPhase.HOLD_IN) yWaveVb + 19f else yWaveVb - 14f
+                            val edgeFade = min(1f, min(xMidVb - 32f, 528f - xMidVb) / 42f)
+                            val isPast = tMid <= elapsedSec
+                            val opacity = max(0.18f, edgeFade * if (isPast) 0.94f else 0.64f)
+                            val labelColor = (if (isPast) theme.wavePastEnd else theme.mutedText).copy(alpha = opacity)
+                            val text = "${item.phase.waveTag} ${item.durationSec}"
+                            val measured = measureCached(text, isPast)
+                            val topLeft = Offset(
+                                x = xMidVb * sx - measured.size.width / 2f,
+                                y = yLabelVb * sy - measured.size.height / 2f
+                            )
+                            drawText(
+                                textLayoutResult = measured,
+                                color = theme.strokeBg.copy(alpha = 0.85f),
+                                topLeft = Offset(topLeft.x + 1f, topLeft.y + 1f)
+                            )
+                            drawText(
+                                textLayoutResult = measured,
+                                color = labelColor,
+                                topLeft = topLeft
+                            )
+                        }
+                        cur += dur
+                    }
                 }
             }
         }
@@ -202,7 +479,12 @@ fun BreathingVisualizerCanvas(
         val levelNow = if (cardState.isCompleted) {
             0.14f
         } else {
-            BreathMath.getWaveLevelAtTime(elapsedSec, cardState.cadence)
+            BreathMath.getWaveLevelAtTime(
+                elapsedSec,
+                cardState.cadence,
+                isStaircaseSips = exercise.isStaircaseSips,
+                isDoubleBreath = exercise.isDoubleBreath
+            )
         }
         val orbYVb = waveBot - levelNow * waveAmp
         val orbCenter = Offset(cx * sx, orbYVb * sy)
@@ -210,9 +492,9 @@ fun BreathingVisualizerCanvas(
         drawLine(
             color = theme.wavePastEnd.copy(alpha = 0.28f),
             start = Offset(cx * sx, (orbYVb + 7f) * sy),
-            end = Offset(cx * sx, 164f * sy),
+            end = Offset(cx * sx, lungTopY * sy),
             strokeWidth = 1.5f * sx,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f * sy, 4f * sy))
+            pathEffect = drawCache.channelDash
         )
         drawCircle(
             brush = Brush.radialGradient(
@@ -239,15 +521,15 @@ fun BreathingVisualizerCanvas(
             color = theme.wavePastEnd,
             radius = 4.8f * sx,
             center = orbCenter,
-            style = Stroke(width = 1.3f * sx)
+            style = drawCache.orbRingStroke!!
         )
 
-        // 5. Anatomical Lungs & Trachea
-        // Transform matches SVG: translate(280 164) scale(0.72) translate(-280 -124)
+        // 5. Anatomical Lungs & Trachea (enlarged with generous margins)
+        // Transform: translate(280 lungTopY) scale(1.12) translate(-280 -124)
         withTransform({
             scale(sx, sy, pivot = Offset.Zero)
-            translate(280f, 164f)
-            scale(0.72f, 0.72f, pivot = Offset.Zero)
+            translate(280f, lungTopY)
+            scale(1.12f, 1.12f, pivot = Offset.Zero)
             translate(-280f, -124f)
         }) {
             val tracheaOpacity = if (isRunning && !cardState.isCompleted) {
@@ -262,14 +544,7 @@ fun BreathingVisualizerCanvas(
 
             drawPath(
                 path = tracheaPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        theme.wavePastEnd.copy(alpha = 0.9f),
-                        theme.lungMid.copy(alpha = 0.25f)
-                    ),
-                    startY = 124f,
-                    endY = 213f
-                ),
+                brush = tracheaBrush,
                 alpha = tracheaOpacity
             )
 
@@ -309,20 +584,17 @@ fun BreathingVisualizerCanvas(
             }
 
             // Inner bronchial tree branches
-            bronchiPaths.forEach { bPath ->
+            for (i in bronchiPaths.indices) {
                 drawPath(
-                    path = bPath,
+                    path = bronchiPaths[i],
                     color = Color.White.copy(alpha = 0.52f),
-                    style = Stroke(
-                        width = 1.8f,
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round
-                    )
+                    style = bronchiStroke
                 )
             }
 
             // Tracheal cartilage rings
-            listOf(132f, 140f, 148f, 156f, 164f, 172f).forEach { ry ->
+            for (i in trachealRingsY.indices) {
+                val ry = trachealRingsY[i]
                 drawLine(
                     color = Color.White.copy(alpha = 0.68f),
                     start = Offset(272f, ry),
@@ -333,10 +605,10 @@ fun BreathingVisualizerCanvas(
             }
 
             // Outer soft glow & crisp anatomical outline
-            val glowStroke = Stroke(width = 5.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val outlineStroke = Stroke(width = 2.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            listOf(tracheaPath, leftLungPath, rightLungPath).forEach { p ->
-                drawPath(path = p, color = theme.lungOutline.copy(alpha = 0.22f), style = glowStroke)
+            val glowColor = theme.lungOutline.copy(alpha = 0.22f)
+            for (i in lungPathsList.indices) {
+                val p = lungPathsList[i]
+                drawPath(path = p, color = glowColor, style = glowStroke)
                 drawPath(path = p, color = theme.lungOutline, style = outlineStroke)
             }
         }

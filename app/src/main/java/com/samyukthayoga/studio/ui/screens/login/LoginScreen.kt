@@ -6,31 +6,31 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -49,15 +49,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.samyukthayoga.studio.R
 import com.samyukthayoga.studio.data.auth.AuthSessionManager
-import com.samyukthayoga.studio.data.model.UserRole
 import com.samyukthayoga.studio.ui.components.BookTrialScreenGradient
 import com.samyukthayoga.studio.ui.components.StudioLogoImage
 import com.samyukthayoga.studio.ui.components.bookTrialOutlinedFieldColors
@@ -69,16 +67,13 @@ import com.samyukthayoga.studio.ui.theme.BookTrialCream
 import com.samyukthayoga.studio.ui.theme.BookTrialError
 import com.samyukthayoga.studio.ui.theme.BookTrialInk
 import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
-import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
 import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
 import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
     firestore: FirebaseFirestore? = null,
-    onSignInAttempt: () -> Unit = {},
-    onSignInCancelledOrFailed: () -> Unit = {},
-    onLoginSuccess: (UserRole) -> Unit
+    onLoginSuccess: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val resolvedDb = remember(firestore, context) {
@@ -87,70 +82,41 @@ fun LoginScreen(
         )
     }
 
-    var identifier by remember { mutableStateOf("") }
-    var secretOrMobile by remember { mutableStateOf("") }
-    var secretVisible by remember { mutableStateOf(false) }
+    var fullName by remember { mutableStateOf("") }
+    var mobileNumber by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    val isStaffLogin = AuthSessionManager.isStaffIdentifier(identifier)
-
     fun submitLogin() {
         if (isLoading) return
-        val firstField = identifier.trim()
-        val secondField = secretOrMobile
-        if (firstField.isEmpty() || secondField.trim().isEmpty()) {
-            errorMsg = if (isStaffLogin) {
-                "Please enter both your staff username and password."
-            } else {
-                "Please enter your full name and mobile number."
-            }
+        val cleanName = fullName.trim()
+        val cleanMobile = mobileNumber.trim()
+        if (cleanName.isEmpty() || cleanMobile.isEmpty()) {
+            errorMsg = "Please enter your registered full name and mobile number."
             return
         }
 
         isLoading = true
         errorMsg = null
-        onSignInAttempt()
 
         scope.launch {
-            if (isStaffLogin) {
-                val result = AuthSessionManager.signInWithVerifiedCredentials(
-                    context = context,
-                    rawUsernameOrEmail = firstField,
-                    rawPassword = secondField,
-                    db = resolvedDb
-                )
-                result.fold(
-                    onSuccess = { session ->
-                        isLoading = false
-                        onLoginSuccess(session.role)
-                    },
-                    onFailure = { error ->
-                        isLoading = false
-                        onSignInCancelledOrFailed()
-                        errorMsg = error.message ?: "Verification failed. Please check your credentials."
-                    }
-                )
-            } else {
-                val result = AuthSessionManager.signInMemberWithNameAndMobile(
-                    context = context,
-                    db = resolvedDb,
-                    rawName = firstField,
-                    rawMobile = secondField
-                )
-                result.fold(
-                    onSuccess = {
-                        isLoading = false
-                        onLoginSuccess(UserRole.MEMBER)
-                    },
-                    onFailure = { error ->
-                        isLoading = false
-                        onSignInCancelledOrFailed()
-                        errorMsg = error.message ?: "Unable to verify member name and mobile number."
-                    }
-                )
-            }
+            val result = AuthSessionManager.signInMemberWithNameAndMobile(
+                context = context,
+                db = resolvedDb,
+                rawName = cleanName,
+                rawMobile = cleanMobile
+            )
+            result.fold(
+                onSuccess = {
+                    isLoading = false
+                    onLoginSuccess()
+                },
+                onFailure = { error ->
+                    isLoading = false
+                    errorMsg = error.message ?: "Unable to verify member name and mobile number."
+                }
+            )
         }
     }
 
@@ -165,6 +131,8 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(BookTrialScreenGradient)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .imePadding()
                 .padding(24.dp)
         ) {
             Card(
@@ -194,95 +162,82 @@ fun LoginScreen(
                         StudioLogoImage(logoUri = "", size = 48.dp)
                     }
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
-                            text = "Samyuktha Yoga Academy",
+                            text = "Samyuktha Yoga",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = BookTrialInk
                         )
                         Text(
-                            text = "Studio Management & Member Portal",
+                            text = "Member Sanctuary Portal",
                             style = MaterialTheme.typography.bodySmall,
-                            color = BookTrialClayDark
+                            color = BookTrialClayDark,
+                            fontWeight = FontWeight.Medium
                         )
                     }
 
-                    // Username / Email or Member Name Field
                     OutlinedTextField(
-                        value = identifier,
+                        value = fullName,
                         onValueChange = {
-                            identifier = it
+                            fullName = it
                             errorMsg = null
                         },
                         enabled = !isLoading,
-                        label = { Text("Username, Email or Member Name *") },
+                        label = { Text("Full Name *") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         colors = fieldColors,
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = if (isStaffLogin) KeyboardType.Text else KeyboardType.Text,
+                            capitalization = KeyboardCapitalization.Words,
+                            keyboardType = KeyboardType.Text,
                             imeAction = ImeAction.Next
                         ),
-                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = BookTrialClay) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = null,
+                                tint = BookTrialClay
+                            )
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("login_username_input")
+                            .testTag("login_name_input")
                     )
 
-                    // Password or Mobile Number Field
-                    val showPlainText = secretVisible || (!isStaffLogin && identifier.isNotBlank())
                     OutlinedTextField(
-                        value = secretOrMobile,
+                        value = mobileNumber,
                         onValueChange = {
-                            secretOrMobile = it
+                            mobileNumber = it
                             errorMsg = null
                         },
                         enabled = !isLoading,
-                        label = {
-                            Text(
-                                when {
-                                    isStaffLogin -> "Password *"
-                                    identifier.isNotBlank() -> "Mobile Number *"
-                                    else -> "Password or Mobile Number *"
-                                }
-                            )
-                        },
+                        label = { Text("Registered Mobile Number *") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         colors = fieldColors,
-                        visualTransformation = if (showPlainText) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = when {
-                                isStaffLogin -> KeyboardType.Password
-                                identifier.isNotBlank() -> KeyboardType.Phone
-                                else -> KeyboardType.Text
-                            },
+                            keyboardType = KeyboardType.Phone,
                             imeAction = ImeAction.Done
                         ),
                         keyboardActions = KeyboardActions(onDone = { submitLogin() }),
                         leadingIcon = {
                             Icon(
-                                imageVector = if (!isStaffLogin && identifier.isNotBlank()) Icons.Default.Phone else Icons.Default.Lock,
+                                imageVector = Icons.Default.Phone,
                                 contentDescription = null,
                                 tint = BookTrialClay
                             )
                         },
-                        trailingIcon = {
-                            if (isStaffLogin || identifier.isBlank()) {
-                                val icon = if (secretVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility
-                                IconButton(onClick = { secretVisible = !secretVisible }) {
-                                    Icon(icon, contentDescription = "Toggle password visibility", tint = BookTrialInkSoft)
-                                }
-                            }
-                        },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("login_password_input")
+                            .testTag("login_mobile_input")
                     )
 
                     Text(
-                        text = "Members: Name & Mobile Number • Staff: Email & Password",
+                        text = "Sign in with the full name and mobile number registered at the studio.",
                         style = MaterialTheme.typography.labelSmall,
                         color = BookTrialInkMuted,
                         textAlign = TextAlign.Center,
@@ -302,7 +257,6 @@ fun LoginScreen(
                         )
                     }
 
-                    // Login Button
                     Button(
                         onClick = { submitLogin() },
                         enabled = !isLoading,
@@ -330,7 +284,7 @@ fun LoginScreen(
                             )
                         } else {
                             Text(
-                                text = "Login to Workspace",
+                                text = "Enter Sanctuary",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )

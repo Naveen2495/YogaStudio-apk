@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -96,8 +97,13 @@ fun BreathingStudioScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val activeElapsedMsState = viewModel.activeElapsedMs.collectAsStateWithLifecycle()
+    val activeElapsedProvider: () -> Long = remember(activeElapsedMsState) {
+        { activeElapsedMsState.value }
+    }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val listState = rememberLazyListState()
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -113,6 +119,14 @@ fun BreathingStudioScreen(
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             viewModel.togglePlay(exId)
+        }
+    }
+    val onCallStudio: () -> Unit = remember(context) {
+        {
+            runCatching {
+                val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+918892213318"))
+                context.startActivity(dialIntent)
+            }
         }
     }
 
@@ -138,6 +152,7 @@ fun BreathingStudioScreen(
         val isWideAudioBar = maxWidth >= 780.dp
 
         LazyColumn(
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(20.dp),
             contentPadding = PaddingValues(bottom = 28.dp),
             modifier = Modifier
@@ -145,23 +160,20 @@ fun BreathingStudioScreen(
                 .testTag("breathing_studio_list")
         ) {
             // Hero Header + Audio Controls Bar
-            item {
+            item(key = "hero_section", contentType = "hero_section") {
                 BreathingHeroSection(
                     focusMode = state.focusMode,
                     voiceEnabled = state.voiceEnabled,
                     voiceVolume = state.voiceVolume,
+                    voiceTrackId = state.voiceTrackId,
                     ambienceEnabled = state.ambienceEnabled,
                     ambienceVolume = state.ambienceVolume,
                     ambienceTrackId = state.ambienceTrackId,
                     isWideAudioBar = isWideAudioBar,
-                    onCallStudio = {
-                        runCatching {
-                            val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+918892213318"))
-                            context.startActivity(dialIntent)
-                        }
-                    },
+                    onCallStudio = onCallStudio,
                     onToggleVoice = viewModel::toggleVoice,
                     onVoiceVolumeChange = viewModel::setVoiceVolume,
+                    onSelectVoiceTrack = viewModel::selectVoiceTrack,
                     onToggleAmbience = viewModel::toggleAmbience,
                     onAmbienceVolumeChange = viewModel::setAmbienceVolume,
                     onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
@@ -169,53 +181,130 @@ fun BreathingStudioScreen(
                 )
             }
 
-            // 4 Color-Themed Breathing Cards Grid
+            // Combined Guided Preset Card (01-03) + Custom Breathing Card
+            val selectedPresetExercise = BreathingCatalog.PRESET_EXERCISES.firstOrNull {
+                it.id == state.selectedPresetId
+            } ?: BreathingCatalog.PRESET_EXERCISES.first()
+            val displayedExercises = listOf(selectedPresetExercise, BreathingCatalog.CUSTOM_EXERCISE)
+
             if (isWideGrid) {
-                val rows = BreathingCatalog.EXERCISES.chunked(2)
-                rows.forEach { pair ->
-                    item(key = "row_${pair.first().id}") {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(18.dp),
-                            verticalAlignment = Alignment.Top,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                        ) {
-                            pair.forEach { ex ->
-                                val cardState = state.cards[ex.id] ?: return@forEach
-                                Box(modifier = Modifier.weight(1f)) {
-                                    BreathingGridCardSlot(
-                                        exercise = ex,
-                                        cardState = cardState,
-                                        state = state,
-                                        viewModel = viewModel,
-                                        onPlayToggle = { startOrToggleBreathing(ex.id) }
-                                    )
-                                }
+                item(key = "breathing_cards_row", contentType = "cards_row") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        displayedExercises.forEach { ex ->
+                            val cardState = state.cards[ex.id] ?: return@forEach
+                            val onPlay = remember(startOrToggleBreathing, ex.id) { { startOrToggleBreathing(ex.id) } }
+                            Box(modifier = Modifier.weight(1f)) {
+                                BreathingGridCardSlot(
+                                    exercise = ex,
+                                    cardState = cardState,
+                                    state = state,
+                                    viewModel = viewModel,
+                                    onPlayToggle = onPlay,
+                                    elapsedMsProvider = activeElapsedProvider,
+                                    presetOptions = if (!ex.isCustom) BreathingCatalog.PRESET_EXERCISES else emptyList(),
+                                    onSelectPreset = if (!ex.isCustom) viewModel::selectPresetExercise else null
+                                )
                             }
                         }
                     }
                 }
             } else {
-                BreathingCatalog.EXERCISES.forEach { ex ->
-                    item(key = "card_${ex.id}") {
+                displayedExercises.forEach { ex ->
+                    item(
+                        key = if (ex.isCustom) "card_custom" else "card_guided_preset",
+                        contentType = if (ex.isCustom) "card_custom" else "card_guided_preset"
+                    ) {
                         val cardState = state.cards[ex.id] ?: return@item
+                        val onPlay = remember(startOrToggleBreathing, ex.id) { { startOrToggleBreathing(ex.id) } }
                         Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                             BreathingGridCardSlot(
                                 exercise = ex,
                                 cardState = cardState,
                                 state = state,
                                 viewModel = viewModel,
-                                onPlayToggle = { startOrToggleBreathing(ex.id) }
+                                onPlayToggle = onPlay,
+                                elapsedMsProvider = activeElapsedProvider,
+                                presetOptions = if (!ex.isCustom) BreathingCatalog.PRESET_EXERCISES else emptyList(),
+                                onSelectPreset = if (!ex.isCustom) viewModel::selectPresetExercise else null
                             )
                         }
                     }
                 }
             }
 
+            // Combo Breathing Card
+            item(key = "card_combo_breathing", contentType = "combo_card") {
+                val comboCardState = state.cards["combo-breathing"]
+                    ?: CardSessionState(minutes = state.totalComboMinutes, cadence = BreathingCatalog.COMBO_EXERCISE.defaultCadence)
+                if (state.fullscreenId == "combo-breathing") {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = BookTrialCardSurface.copy(alpha = 0.65f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, BookTrialBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(180.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "Combo Breathing is playing in fullscreen mode",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = BookTrialInkSoft
+                            )
+                        }
+                    }
+                } else {
+                    val onPlayCombo = remember(startOrToggleBreathing) { { startOrToggleBreathing("combo-breathing") } }
+                    val onResetCombo = remember(viewModel) { { viewModel.resetCard("combo-breathing") } }
+                    val onFullscreenCombo = remember(viewModel) { { viewModel.toggleFullscreen("combo-breathing") } }
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        ComboBreathingCard(
+                            comboSteps = state.comboSteps,
+                            cardState = comboCardState,
+                            isRunning = state.activeRunningId == "combo-breathing",
+                            isFullscreen = false,
+                            focusMode = state.focusMode,
+                            voiceEnabled = state.voiceEnabled,
+                            voiceVolume = state.voiceVolume,
+                            voiceTrackId = state.voiceTrackId,
+                            ambienceEnabled = state.ambienceEnabled,
+                            ambienceVolume = state.ambienceVolume,
+                            ambienceTrackId = state.ambienceTrackId,
+                            onPlayToggle = onPlayCombo,
+                            onReset = onResetCombo,
+                            onAddStep = viewModel::addComboStep,
+                            onRemoveStep = viewModel::removeComboStep,
+                            onUpdateStepMinutes = viewModel::updateComboStepMinutes,
+                            onUpdateStepExercise = viewModel::updateComboStepExercise,
+                            onMoveStep = viewModel::moveComboStep,
+                            onSkipStep = viewModel::skipToNextComboStep,
+                            onToggleFullscreen = onFullscreenCombo,
+                            onToggleFocus = viewModel::toggleFocusMode,
+                            onToggleVoice = viewModel::toggleVoice,
+                            onVoiceVolumeChange = viewModel::setVoiceVolume,
+                            onSelectVoiceTrack = viewModel::selectVoiceTrack,
+                            onToggleAmbience = viewModel::toggleAmbience,
+                            onAmbienceVolumeChange = viewModel::setAmbienceVolume,
+                            onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
+                            customCadence = state.cards[BreathingCatalog.CUSTOM_EXERCISE.id]?.cadence
+                                ?: BreathingCatalog.CUSTOM_EXERCISE.defaultCadence,
+                            elapsedMsProvider = activeElapsedProvider,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+
             // Weekly Practice Analytics Bar Chart (hidden in Focus Mode)
             if (!state.focusMode) {
-                item(key = "weekly_analytics") {
+                item(key = "weekly_analytics", contentType = "weekly_analytics") {
                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                         WeeklyBreathingAnalyticsCard(weeklyHistory = state.weeklyHistory)
                     }
@@ -240,45 +329,102 @@ fun BreathingStudioScreen(
             BackHandler {
                 viewModel.toggleFullscreen(null)
             }
-            val theme = fsExercise.theme
-            Box(
-                contentAlignment = Alignment.TopCenter,
+            val targetTheme = if (fsExercise.id == "combo-breathing") {
+                BreathMath.resolveComboState(state.comboSteps, fsCardState.elapsedMs).activeExercise.theme
+            } else {
+                fsExercise.theme
+            }
+            val theme = rememberAnimatedBreathingTheme(targetTheme)
+            val fsBackgroundBrush = remember(theme.surfaceTop, theme.surfaceMid, theme.surfaceBottom) {
+                Brush.verticalGradient(
+                    colors = listOf(theme.surfaceTop, theme.surfaceMid, theme.surfaceBottom)
+                )
+            }
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(theme.surfaceTop, theme.surfaceMid, theme.surfaceBottom)
-                        )
-                    )
+                    .background(fsBackgroundBrush)
                     .safeDrawingPadding()
-                    .verticalScroll(rememberScrollState())
             ) {
-                BreathingExerciseCard(
-                    exercise = fsExercise,
-                    cardState = fsCardState,
-                    isRunning = state.activeRunningId == fsExercise.id,
-                    isFullscreen = true,
-                    focusMode = state.focusMode,
-                    voiceEnabled = state.voiceEnabled,
-                    voiceVolume = state.voiceVolume,
-                    ambienceEnabled = state.ambienceEnabled,
-                    ambienceVolume = state.ambienceVolume,
-                    ambienceTrackId = state.ambienceTrackId,
-                    onPlayToggle = { startOrToggleBreathing(fsExercise.id) },
-                    onReset = { viewModel.resetCard(fsExercise.id) },
-                    onSetMinutes = { mins -> viewModel.setCardMinutes(fsExercise.id, mins) },
-                    onUpdateCustomCadence = { field, secs ->
-                        viewModel.updateCustomCadence(fsExercise.id, field, secs)
-                    },
-                    onToggleFullscreen = { viewModel.toggleFullscreen(null) },
-                    onToggleFocus = viewModel::toggleFocusMode,
-                    onToggleVoice = viewModel::toggleVoice,
-                    onVoiceVolumeChange = viewModel::setVoiceVolume,
-                    onToggleAmbience = viewModel::toggleAmbience,
-                    onAmbienceVolumeChange = viewModel::setAmbienceVolume,
-                    onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                val viewportHeight = maxHeight
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    if (fsExercise.id == "combo-breathing") {
+                        ComboBreathingCard(
+                            comboSteps = state.comboSteps,
+                            cardState = fsCardState,
+                            isRunning = state.activeRunningId == fsExercise.id,
+                            isFullscreen = true,
+                            focusMode = state.focusMode,
+                            voiceEnabled = state.voiceEnabled,
+                            voiceVolume = state.voiceVolume,
+                            voiceTrackId = state.voiceTrackId,
+                            ambienceEnabled = state.ambienceEnabled,
+                            ambienceVolume = state.ambienceVolume,
+                            ambienceTrackId = state.ambienceTrackId,
+                            onPlayToggle = { startOrToggleBreathing(fsExercise.id) },
+                            onReset = { viewModel.resetCard(fsExercise.id) },
+                            onAddStep = viewModel::addComboStep,
+                            onRemoveStep = viewModel::removeComboStep,
+                            onUpdateStepMinutes = viewModel::updateComboStepMinutes,
+                            onUpdateStepExercise = viewModel::updateComboStepExercise,
+                            onMoveStep = viewModel::moveComboStep,
+                            onSkipStep = viewModel::skipToNextComboStep,
+                            onToggleFullscreen = { viewModel.toggleFullscreen(null) },
+                            onToggleFocus = viewModel::toggleFocusMode,
+                            onToggleVoice = viewModel::toggleVoice,
+                            onVoiceVolumeChange = viewModel::setVoiceVolume,
+                            onSelectVoiceTrack = viewModel::selectVoiceTrack,
+                            onToggleAmbience = viewModel::toggleAmbience,
+                            onAmbienceVolumeChange = viewModel::setAmbienceVolume,
+                            onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
+                            customCadence = state.cards[BreathingCatalog.CUSTOM_EXERCISE.id]?.cadence
+                                ?: BreathingCatalog.CUSTOM_EXERCISE.defaultCadence,
+                            elapsedMsProvider = activeElapsedProvider,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = viewportHeight)
+                        )
+                    } else {
+                        BreathingExerciseCard(
+                            exercise = fsExercise,
+                            cardState = fsCardState,
+                            isRunning = state.activeRunningId == fsExercise.id,
+                            isFullscreen = true,
+                            focusMode = state.focusMode,
+                            voiceEnabled = state.voiceEnabled,
+                            voiceVolume = state.voiceVolume,
+                            voiceTrackId = state.voiceTrackId,
+                            ambienceEnabled = state.ambienceEnabled,
+                            ambienceVolume = state.ambienceVolume,
+                            ambienceTrackId = state.ambienceTrackId,
+                            onPlayToggle = { startOrToggleBreathing(fsExercise.id) },
+                            onReset = { viewModel.resetCard(fsExercise.id) },
+                            onSetMinutes = { mins -> viewModel.setCardMinutes(fsExercise.id, mins) },
+                            onUpdateCustomCadence = { field, secs ->
+                                viewModel.updateCustomCadence(fsExercise.id, field, secs)
+                            },
+                            onToggleFullscreen = { viewModel.toggleFullscreen(null) },
+                            onToggleFocus = viewModel::toggleFocusMode,
+                            onToggleVoice = viewModel::toggleVoice,
+                            onVoiceVolumeChange = viewModel::setVoiceVolume,
+                            onSelectVoiceTrack = viewModel::selectVoiceTrack,
+                            onToggleAmbience = viewModel::toggleAmbience,
+                            onAmbienceVolumeChange = viewModel::setAmbienceVolume,
+                            onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
+                            presetOptions = if (!fsExercise.isCustom) BreathingCatalog.PRESET_EXERCISES else emptyList(),
+                            onSelectPreset = if (!fsExercise.isCustom) viewModel::selectPresetExercise else null,
+                            elapsedMsProvider = activeElapsedProvider,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = viewportHeight)
+                        )
+                    }
+                }
             }
         }
     }
@@ -290,7 +436,10 @@ private fun BreathingGridCardSlot(
     cardState: CardSessionState,
     state: BreathingStudioUiState,
     viewModel: BreathingViewModel,
-    onPlayToggle: () -> Unit
+    onPlayToggle: () -> Unit,
+    elapsedMsProvider: () -> Long,
+    presetOptions: List<BreathingExerciseSpec> = emptyList(),
+    onSelectPreset: ((String) -> Unit)? = null
 ) {
     if (state.fullscreenId == exercise.id) {
         Surface(
@@ -311,6 +460,16 @@ private fun BreathingGridCardSlot(
             }
         }
     } else {
+        val onReset = remember(viewModel, exercise.id) { { viewModel.resetCard(exercise.id) } }
+        val onSetMinutes: (Int) -> Unit = remember(viewModel, exercise.id) {
+            { mins -> viewModel.setCardMinutes(exercise.id, mins) }
+        }
+        val onUpdateCustomCadence: (CadenceField, Int) -> Unit = remember(viewModel, exercise.id) {
+            { field, secs -> viewModel.updateCustomCadence(exercise.id, field, secs) }
+        }
+        val onToggleFullscreen = remember(viewModel, exercise.id) {
+            { viewModel.toggleFullscreen(exercise.id) }
+        }
         BreathingExerciseCard(
             exercise = exercise,
             cardState = cardState,
@@ -319,22 +478,25 @@ private fun BreathingGridCardSlot(
             focusMode = state.focusMode,
             voiceEnabled = state.voiceEnabled,
             voiceVolume = state.voiceVolume,
+            voiceTrackId = state.voiceTrackId,
             ambienceEnabled = state.ambienceEnabled,
             ambienceVolume = state.ambienceVolume,
             ambienceTrackId = state.ambienceTrackId,
             onPlayToggle = onPlayToggle,
-            onReset = { viewModel.resetCard(exercise.id) },
-            onSetMinutes = { mins -> viewModel.setCardMinutes(exercise.id, mins) },
-            onUpdateCustomCadence = { field, secs ->
-                viewModel.updateCustomCadence(exercise.id, field, secs)
-            },
-            onToggleFullscreen = { viewModel.toggleFullscreen(exercise.id) },
+            onReset = onReset,
+            onSetMinutes = onSetMinutes,
+            onUpdateCustomCadence = onUpdateCustomCadence,
+            onToggleFullscreen = onToggleFullscreen,
             onToggleFocus = viewModel::toggleFocusMode,
             onToggleVoice = viewModel::toggleVoice,
             onVoiceVolumeChange = viewModel::setVoiceVolume,
+            onSelectVoiceTrack = viewModel::selectVoiceTrack,
             onToggleAmbience = viewModel::toggleAmbience,
             onAmbienceVolumeChange = viewModel::setAmbienceVolume,
             onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
+            presetOptions = presetOptions,
+            onSelectPreset = onSelectPreset,
+            elapsedMsProvider = elapsedMsProvider,
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -345,6 +507,7 @@ private fun BreathingHeroSection(
     focusMode: Boolean,
     voiceEnabled: Boolean,
     voiceVolume: Float,
+    voiceTrackId: String,
     ambienceEnabled: Boolean,
     ambienceVolume: Float,
     ambienceTrackId: String,
@@ -352,19 +515,54 @@ private fun BreathingHeroSection(
     onCallStudio: () -> Unit,
     onToggleVoice: () -> Unit,
     onVoiceVolumeChange: (Float) -> Unit,
+    onSelectVoiceTrack: (String) -> Unit,
     onToggleAmbience: () -> Unit,
     onAmbienceVolumeChange: (Float) -> Unit,
     onSelectAmbienceTrack: (String) -> Unit,
     onToggleFocus: () -> Unit
 ) {
+    val heroBackgroundBrush = remember {
+        Brush.linearGradient(
+            colors = listOf(BookTrialHeroGlow, BookTrialCream, BookTrialCreamDeep)
+        )
+    }
+    val chooseExerciseText = remember {
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = BookTrialInk)) {
+                append("Choose Your Breathing Exercise: ")
+            }
+            append("Discover different breathing techniques to suit your mood and wellness goals.")
+        }
+    }
+    val ambienceText = remember {
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = BookTrialInk)) {
+                append("Soothing Background Ambience: ")
+            }
+            append("Pair your practice with calming ambient music and relaxing sounds.")
+        }
+    }
+    val focusModeText = remember {
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = BookTrialInk)) {
+                append("Focus Mode: ")
+            }
+            append("Minimize distractions and stay present with your breathing.")
+        }
+    }
+    val fullscreenModeText = remember {
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = BookTrialInk)) {
+                append("Full-Screen Mode: ")
+            }
+            append("Enjoy an immersive, distraction-free breathing experience.")
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(BookTrialHeroGlow, BookTrialCream, BookTrialCreamDeep)
-                )
-            )
+            .background(heroBackgroundBrush)
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -421,12 +619,7 @@ private fun BreathingHeroSection(
             }
 
             Text(
-                text = buildAnnotatedString {
-                    append("Breathe with rhythm and ")
-                    withStyle(SpanStyle(color = BookTrialClay)) {
-                        append("calm your mind")
-                    }
-                },
+                text = "Breathe with Rhythm and Calm Your Mind",
                 fontFamily = CormorantGaramondFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 32.sp,
@@ -436,11 +629,48 @@ private fun BreathingHeroSection(
             )
 
             AnimatedVisibility(visible = !focusMode) {
-                Text(
-                    text = "Choose from four color-themed breathwork cards, customize your session timer, and pair soothing voice guidance with 12 calming ambience soundscapes.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = BookTrialInkSoft
-                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Find your inner peace, one breath at a time. Explore a variety of guided breathing exercises designed to reduce stress, improve focus, and bring balance to your mind and body.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BookTrialInkSoft,
+                        lineHeight = 21.sp
+                    )
+                    Text(
+                        text = chooseExerciseText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BookTrialInkSoft,
+                        lineHeight = 21.sp
+                    )
+                    Text(
+                        text = ambienceText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BookTrialInkSoft,
+                        lineHeight = 21.sp
+                    )
+                    Text(
+                        text = focusModeText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BookTrialInkSoft,
+                        lineHeight = 21.sp
+                    )
+                    Text(
+                        text = fullscreenModeText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BookTrialInkSoft,
+                        lineHeight = 21.sp
+                    )
+                    Text(
+                        text = "Take a deep breath, slow down, and reconnect with yourself. Your moment of calm starts here.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = BookTrialClayDark,
+                        lineHeight = 21.sp
+                    )
+                }
             }
 
             // Audio Controls Bar
@@ -453,60 +683,106 @@ private fun BreathingHeroSection(
                     .border(1.dp, BookTrialBorder, RoundedCornerShape(20.dp))
                     .testTag("breathing_audio_controls_card")
             ) {
-                if (isWideAudioBar) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(14.dp)
+                ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(14.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 2.dp)
                     ) {
-                        VoiceAudioTile(
-                            voiceEnabled = voiceEnabled,
-                            voiceVolume = voiceVolume,
-                            onToggleVoice = onToggleVoice,
-                            onVoiceVolumeChange = onVoiceVolumeChange,
-                            modifier = Modifier.weight(1f)
+                        Text(
+                            text = "AUDIO & FOCUS CONTROLS",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp,
+                            color = BookTrialClayDark
                         )
-                        AmbienceAudioTile(
-                            ambienceEnabled = ambienceEnabled,
-                            ambienceVolume = ambienceVolume,
-                            onToggleAmbience = onToggleAmbience,
-                            onAmbienceVolumeChange = onAmbienceVolumeChange,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TrackAndFocusTile(
-                            ambienceTrackId = ambienceTrackId,
-                            focusMode = focusMode,
-                            onSelectAmbienceTrack = onSelectAmbienceTrack,
-                            onToggleFocus = onToggleFocus,
-                            modifier = Modifier.weight(1.1f)
-                        )
+                        Surface(
+                            onClick = onToggleFocus,
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (focusMode) BookTrialClay else BookTrialCardSurface,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (focusMode) BookTrialClay else BookTrialBorder
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .testTag("btn_focus_toggle")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (focusMode) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                    contentDescription = "Toggle focus mode",
+                                    tint = if (focusMode) Color.White else BookTrialInk,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = if (focusMode) "Focus Mode: ON" else "Focus Mode: OFF",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (focusMode) Color.White else BookTrialInk
+                                )
+                            }
+                        }
                     }
-                } else {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(14.dp)
-                    ) {
-                        VoiceAudioTile(
-                            voiceEnabled = voiceEnabled,
-                            voiceVolume = voiceVolume,
-                            onToggleVoice = onToggleVoice,
-                            onVoiceVolumeChange = onVoiceVolumeChange,
+
+                    if (isWideAudioBar) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top,
                             modifier = Modifier.fillMaxWidth()
-                        )
-                        AmbienceAudioTile(
-                            ambienceEnabled = ambienceEnabled,
-                            ambienceVolume = ambienceVolume,
-                            onToggleAmbience = onToggleAmbience,
-                            onAmbienceVolumeChange = onAmbienceVolumeChange,
+                        ) {
+                            VoiceAudioTile(
+                                voiceEnabled = voiceEnabled,
+                                voiceVolume = voiceVolume,
+                                voiceTrackId = voiceTrackId,
+                                onToggleVoice = onToggleVoice,
+                                onVoiceVolumeChange = onVoiceVolumeChange,
+                                onSelectVoiceTrack = onSelectVoiceTrack,
+                                modifier = Modifier.weight(1f)
+                            )
+                            AmbienceAudioTile(
+                                ambienceEnabled = ambienceEnabled,
+                                ambienceVolume = ambienceVolume,
+                                ambienceTrackId = ambienceTrackId,
+                                onToggleAmbience = onToggleAmbience,
+                                onAmbienceVolumeChange = onAmbienceVolumeChange,
+                                onSelectAmbienceTrack = onSelectAmbienceTrack,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    } else {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth()
-                        )
-                        TrackAndFocusTile(
-                            ambienceTrackId = ambienceTrackId,
-                            focusMode = focusMode,
-                            onSelectAmbienceTrack = onSelectAmbienceTrack,
-                            onToggleFocus = onToggleFocus,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        ) {
+                            VoiceAudioTile(
+                                voiceEnabled = voiceEnabled,
+                                voiceVolume = voiceVolume,
+                                voiceTrackId = voiceTrackId,
+                                onToggleVoice = onToggleVoice,
+                                onVoiceVolumeChange = onVoiceVolumeChange,
+                                onSelectVoiceTrack = onSelectVoiceTrack,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            AmbienceAudioTile(
+                                ambienceEnabled = ambienceEnabled,
+                                ambienceVolume = ambienceVolume,
+                                ambienceTrackId = ambienceTrackId,
+                                onToggleAmbience = onToggleAmbience,
+                                onAmbienceVolumeChange = onAmbienceVolumeChange,
+                                onSelectAmbienceTrack = onSelectAmbienceTrack,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
             }
@@ -519,68 +795,151 @@ private fun BreathingHeroSection(
 private fun VoiceAudioTile(
     voiceEnabled: Boolean,
     voiceVolume: Float,
+    voiceTrackId: String,
     onToggleVoice: () -> Unit,
     onVoiceVolumeChange: (Float) -> Unit,
+    onSelectVoiceTrack: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    var menuExpanded by remember { mutableStateOf(false) }
+    val selectedTrack = BreathingCatalog.VOICE_GUIDANCE_TRACKS.firstOrNull { it.id == voiceTrackId }
+        ?: BreathingCatalog.VOICE_GUIDANCE_TRACKS.first()
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(BookTrialSurfaceHover)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        Surface(
-            onClick = onToggleVoice,
-            shape = RoundedCornerShape(999.dp),
-            color = if (voiceEnabled) BookTrialClay else BookTrialCardSurface,
-            border = if (voiceEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, BookTrialBorder),
-            modifier = Modifier
-                .heightIn(min = 40.dp)
-                .testTag("btn_voice_toggle")
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            Surface(
+                onClick = onToggleVoice,
+                shape = RoundedCornerShape(999.dp),
+                color = if (voiceEnabled) BookTrialClay else BookTrialCardSurface,
+                border = if (voiceEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, BookTrialBorder),
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .testTag("btn_voice_toggle")
             ) {
-                Icon(
-                    imageVector = if (voiceEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                    contentDescription = if (voiceEnabled) "Voice On" else "Voice Off",
-                    tint = if (voiceEnabled) Color.White else BookTrialInkSoft,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = if (voiceEnabled) "Voice On" else "Voice Off",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (voiceEnabled) Color.White else BookTrialInkSoft,
-                    maxLines = 1
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (voiceEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                        contentDescription = if (voiceEnabled) "Voice On" else "Voice Off",
+                        tint = if (voiceEnabled) Color.White else BookTrialInkSoft,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (voiceEnabled) "Voice On" else "Voice Off",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (voiceEnabled) Color.White else BookTrialInkSoft,
+                        maxLines = 1
+                    )
+                }
             }
+
+            Slider(
+                value = voiceVolume,
+                onValueChange = onVoiceVolumeChange,
+                colors = SliderDefaults.colors(
+                    thumbColor = BookTrialClay,
+                    activeTrackColor = BookTrialClay,
+                    inactiveTrackColor = BookTrialBorder
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(28.dp)
+                    .testTag("range_voice_vol")
+            )
+
+            Text(
+                text = "${(voiceVolume * 100).roundToInt()}%",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = BookTrialInk
+            )
         }
 
-        Slider(
-            value = voiceVolume,
-            onValueChange = onVoiceVolumeChange,
-            colors = SliderDefaults.colors(
-                thumbColor = BookTrialClay,
-                activeTrackColor = BookTrialClay,
-                inactiveTrackColor = BookTrialBorder
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .height(28.dp)
-                .testTag("range_voice_vol")
-        )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 42.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(BookTrialCardSurface)
+                    .border(1.dp, BookTrialBorder, RoundedCornerShape(10.dp))
+                    .clickable { menuExpanded = true }
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .testTag("select_voice_guidance_track")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = "Voice:",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = BookTrialClayDark
+                    )
+                    Text(
+                        text = selectedTrack.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BookTrialInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = "Pick voice guidance sound",
+                    tint = BookTrialInkSoft,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
 
-        Text(
-            text = "${(voiceVolume * 100).roundToInt()}%",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = BookTrialInk
-        )
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false }
+            ) {
+                BreathingCatalog.VOICE_GUIDANCE_TRACKS.forEachIndexed { idx, track ->
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(
+                                    text = "${idx + 1}. ${track.name}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (track.id == voiceTrackId) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (track.id == voiceTrackId) BookTrialClayDark else BookTrialInk
+                                )
+                                Text(
+                                    text = track.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = BookTrialInkSoft
+                                )
+                            }
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onSelectVoiceTrack(track.id)
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -588,77 +947,10 @@ private fun VoiceAudioTile(
 private fun AmbienceAudioTile(
     ambienceEnabled: Boolean,
     ambienceVolume: Float,
+    ambienceTrackId: String,
     onToggleAmbience: () -> Unit,
     onAmbienceVolumeChange: (Float) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(BookTrialSurfaceHover)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-    ) {
-        Surface(
-            onClick = onToggleAmbience,
-            shape = RoundedCornerShape(999.dp),
-            color = if (ambienceEnabled) BookTrialInk else BookTrialCardSurface,
-            border = if (ambienceEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, BookTrialBorder),
-            modifier = Modifier
-                .heightIn(min = 40.dp)
-                .testTag("btn_ambience_toggle")
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.MusicNote,
-                    contentDescription = if (ambienceEnabled) "Ambience On" else "Ambience Off",
-                    tint = if (ambienceEnabled) BookTrialCardSurface else BookTrialInkSoft,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = if (ambienceEnabled) "Ambience On" else "Ambience Off",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (ambienceEnabled) BookTrialCardSurface else BookTrialInkSoft,
-                    maxLines = 1
-                )
-            }
-        }
-
-        Slider(
-            value = ambienceVolume,
-            onValueChange = onAmbienceVolumeChange,
-            colors = SliderDefaults.colors(
-                thumbColor = BookTrialInk,
-                activeTrackColor = BookTrialInk,
-                inactiveTrackColor = BookTrialBorder
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .height(28.dp)
-                .testTag("range_ambience_vol")
-        )
-
-        Text(
-            text = "${(ambienceVolume * 100).roundToInt()}%",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = BookTrialInk
-        )
-    }
-}
-
-@Composable
-private fun TrackAndFocusTile(
-    ambienceTrackId: String,
-    focusMode: Boolean,
     onSelectAmbienceTrack: (String) -> Unit,
-    onToggleFocus: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -666,15 +958,71 @@ private fun TrackAndFocusTile(
         .coerceAtLeast(0)
     val selectedTrack = BreathingCatalog.AMBIENCE_TRACKS[selectedIdx]
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(BookTrialSurfaceHover)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        Box(modifier = Modifier.weight(1f)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Surface(
+                onClick = onToggleAmbience,
+                shape = RoundedCornerShape(999.dp),
+                color = if (ambienceEnabled) BookTrialInk else BookTrialCardSurface,
+                border = if (ambienceEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, BookTrialBorder),
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .testTag("btn_ambience_toggle")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = if (ambienceEnabled) "Ambience On" else "Ambience Off",
+                        tint = if (ambienceEnabled) BookTrialCardSurface else BookTrialInkSoft,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (ambienceEnabled) "Ambience On" else "Ambience Off",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (ambienceEnabled) BookTrialCardSurface else BookTrialInkSoft,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Slider(
+                value = ambienceVolume,
+                onValueChange = onAmbienceVolumeChange,
+                colors = SliderDefaults.colors(
+                    thumbColor = BookTrialInk,
+                    activeTrackColor = BookTrialInk,
+                    inactiveTrackColor = BookTrialBorder
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(28.dp)
+                    .testTag("range_ambience_vol")
+            )
+
+            Text(
+                text = "${(ambienceVolume * 100).roundToInt()}%",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = BookTrialInk
+            )
+        }
+
+        Box(modifier = Modifier.fillMaxWidth()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -688,18 +1036,29 @@ private fun TrackAndFocusTile(
                     .padding(horizontal = 10.dp, vertical = 8.dp)
                     .testTag("select_ambience_track")
             ) {
-                Text(
-                    text = "${selectedIdx + 1}. ${selectedTrack.name}",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = BookTrialInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.weight(1f)
-                )
+                ) {
+                    Text(
+                        text = "Ambience:",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = BookTrialClayDark
+                    )
+                    Text(
+                        text = "${selectedIdx + 1}. ${selectedTrack.name}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BookTrialInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Icon(
                     imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = "Select calming ambience track",
+                    contentDescription = "Pick calming ambience sound",
                     tint = BookTrialInkSoft,
                     modifier = Modifier.size(18.dp)
                 )
@@ -732,39 +1091,6 @@ private fun TrackAndFocusTile(
                         }
                     )
                 }
-            }
-        }
-
-        Surface(
-            onClick = onToggleFocus,
-            shape = RoundedCornerShape(10.dp),
-            color = if (focusMode) BookTrialInkSoft else BookTrialCardSurface,
-            border = androidx.compose.foundation.BorderStroke(
-                width = 1.dp,
-                color = if (focusMode) BookTrialInkSoft else BookTrialBorder
-            ),
-            modifier = Modifier
-                .heightIn(min = 42.dp)
-                .testTag("btn_focus_toggle")
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-            ) {
-                Icon(
-                    imageVector = if (focusMode) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                    contentDescription = "Toggle focus mode",
-                    tint = if (focusMode) BookTrialCardSurface else BookTrialInk,
-                    modifier = Modifier.size(15.dp)
-                )
-                Text(
-                    text = if (focusMode) "Focus: On" else "Focus: Off",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (focusMode) BookTrialCardSurface else BookTrialInk,
-                    maxLines = 1
-                )
             }
         }
     }

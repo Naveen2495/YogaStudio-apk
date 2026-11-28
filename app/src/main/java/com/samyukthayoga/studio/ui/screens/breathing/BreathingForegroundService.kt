@@ -177,10 +177,10 @@ class BreathingForegroundService : Service() {
         const val EXTRA_EXERCISE_NAME = "extra_exercise_name"
         const val EXTRA_STATUS_TEXT = "extra_status_text"
         const val EXTRA_IS_PAUSED = "extra_is_paused"
-        const val ACTION_START_OR_UPDATE = "com.samyukthayoga.studio.ACTION_START_OR_UPDATE_BREATHING"
-        const val ACTION_PAUSE = "com.samyukthayoga.studio.ACTION_PAUSE_BREATHING"
-        const val ACTION_RESUME = "com.samyukthayoga.studio.ACTION_RESUME_BREATHING"
-        const val ACTION_STOP = "com.samyukthayoga.studio.ACTION_STOP_BREATHING"
+        const val ACTION_START_OR_UPDATE = "com.samyukthayoga.member.ACTION_START_OR_UPDATE_BREATHING"
+        const val ACTION_PAUSE = "com.samyukthayoga.member.ACTION_PAUSE_BREATHING"
+        const val ACTION_RESUME = "com.samyukthayoga.member.ACTION_RESUME_BREATHING"
+        const val ACTION_STOP = "com.samyukthayoga.member.ACTION_STOP_BREATHING"
 
         private const val REQ_OPEN_APP = 100
         private const val REQ_TOGGLE_PAUSE = 101

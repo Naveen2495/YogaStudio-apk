@@ -13,7 +13,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.samyukthayoga.studio"
+        applicationId = "com.samyukthayoga.member"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -102,11 +102,12 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.coil.compose)
-    implementation(libs.zxing.core)
+    // Unused in standalone Member app
+    // implementation(libs.zxing.core)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
-    implementation(libs.firebase.auth)
+    // implementation(libs.firebase.auth)
     // implementation(libs.androidx.credentials)
     // implementation(libs.androidx.credentials.play.services)
     // implementation(libs.googleid)

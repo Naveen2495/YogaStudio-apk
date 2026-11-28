@@ -20,6 +20,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.max
 
 /**
@@ -42,12 +43,22 @@ class BreathingSessionManager private constructor(
     )
     val uiState: StateFlow<BreathingStudioUiState> = _uiState.asStateFlow()
 
+    private val _activeElapsedMs = MutableStateFlow(0L)
+    val activeElapsedMs: StateFlow<Long> = _activeElapsedMs.asStateFlow()
+
+    @Volatile
+    private var currentLiveElapsedMs: Long = 0L
+    private var lastUiUpdatedRemainingSec: Long = -1L
+    private var lastUiUpdatedPhaseSec: Int = -1
+    private var lastUiUpdatedComboStepIdx: Int = -1
+
     private var tickerJob: Job? = null
     private var pausedSessionExerciseId: String? = null
     private var pausedByTransientFocus = false
     private var isDucked = false
     private var lastNotifiedRemainingSec: Long = -1L
     private var lastNotifiedPhase: BreathPhase? = null
+    private var lastNotifiedCueKey: String? = null
     private var lastNotifiedPaused: Boolean? = null
 
     private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
@@ -96,6 +107,33 @@ class BreathingSessionManager private constructor(
         .setOnAudioFocusChangeListener(audioFocusListener)
         .build()
 
+    fun selectPresetExercise(presetId: String) {
+        val isValidPreset = BreathingCatalog.PRESET_EXERCISES.any { it.id == presetId }
+        if (!isValidPreset) return
+
+        val current = _uiState.value
+        if (current.selectedPresetId == presetId) return
+
+        val customId = BreathingCatalog.CUSTOM_EXERCISE.id
+        val comboId = BreathingCatalog.COMBO_EXERCISE.id
+        val runningPreset = current.activeRunningId != null &&
+            current.activeRunningId != customId &&
+            current.activeRunningId != comboId
+        if (runningPreset) {
+            pauseRunning(keepForegroundNotification = false)
+        }
+
+        _uiState.update { state ->
+            val updateFullscreen = state.fullscreenId != null &&
+                state.fullscreenId != customId &&
+                state.fullscreenId != comboId
+            state.copy(
+                selectedPresetId = presetId,
+                fullscreenId = if (updateFullscreen) presetId else state.fullscreenId
+            )
+        }
+    }
+
     fun togglePlay(exId: String) {
         val current = _uiState.value
         if (current.activeRunningId == exId) {
@@ -123,10 +161,17 @@ class BreathingSessionManager private constructor(
         tickerJob = null
         pausedByTransientFocus = false
         pausedSessionExerciseId = null
+        currentLiveElapsedMs = 0L
+        _activeElapsedMs.value = 0L
+        lastUiUpdatedRemainingSec = -1L
+        lastUiUpdatedPhaseSec = -1
+        lastUiUpdatedComboStepIdx = -1
         audioEngine.stopVoiceCues()
+        audioEngine.stopVoiceGuidanceTrack()
         abandonAudioFocus()
-        _uiState.update { it.copy(activeRunningId = null, ambiencePreviewing = false) }
+        _uiState.update { it.copy(activeRunningId = null, ambiencePreviewing = false, voicePreviewing = false) }
         syncAmbience()
+        syncVoiceGuidance()
         resetNotificationCache()
         BreathingForegroundService.stopService(appContext)
     }
@@ -140,7 +185,7 @@ class BreathingSessionManager private constructor(
         }
 
         val resetCard = if (card.isCompleted) {
-            card.copy(elapsedMs = 0L, isCompleted = false, lastPhase = null)
+            card.copy(elapsedMs = 0L, isCompleted = false, lastPhase = null, lastCueKey = null)
         } else {
             card
         }
@@ -150,27 +195,71 @@ class BreathingSessionManager private constructor(
         pausedByTransientFocus = false
         pausedSessionExerciseId = exId
 
-        val initialSnapshot = BreathMath.computeSnapshot(resetCard)
-        val updatedCard = if (resetCard.elapsedMs == 0L) {
-            audioEngine.playPhaseCue(
-                phase = initialSnapshot.phase,
-                voiceEnabled = current.voiceEnabled,
-                volume = effectiveVoiceVolume(current.voiceVolume)
+        val isCombo = exId == "combo-breathing"
+        val comboRuntime = if (isCombo) BreathMath.resolveComboState(current.comboSteps, resetCard.elapsedMs) else null
+        val activeExId = comboRuntime?.activeExercise?.id ?: exId
+        val staircase = isStaircaseSips(activeExId)
+        val isDouble = isDoubleBreath(activeExId)
+
+        val snapCard = if (comboRuntime != null) {
+            val activeCadence = if (comboRuntime.activeExercise.isCustom) {
+                current.cards[BreathingCatalog.CUSTOM_EXERCISE.id]?.cadence ?: comboRuntime.activeExercise.defaultCadence
+            } else {
+                comboRuntime.activeExercise.defaultCadence
+            }
+            CardSessionState(
+                minutes = comboRuntime.activeStep.minutes,
+                cadence = activeCadence,
+                elapsedMs = comboRuntime.stepElapsedMs
             )
-            resetCard.copy(lastPhase = initialSnapshot.phase)
         } else {
             resetCard
         }
+        val initialSnapshot = BreathMath.computeSnapshot(
+            cardState = snapCard,
+            isStaircaseSips = staircase,
+            isDoubleBreath = isDouble
+        )
+        val updatedCard = if (resetCard.elapsedMs == 0L) {
+            if (isDouble) {
+                audioEngine.playDoubleCue(
+                    cueKey = initialSnapshot.cueKey,
+                    volume = effectiveVoiceVolume(current.voiceVolume)
+                )
+            } else if (staircase) {
+                audioEngine.playTripleCue(
+                    cueKey = initialSnapshot.cueKey,
+                    volume = effectiveVoiceVolume(current.voiceVolume)
+                )
+            } else {
+                audioEngine.playPhaseCue(
+                    phase = initialSnapshot.phase,
+                    voiceEnabled = current.voiceEnabled,
+                    volume = effectiveVoiceVolume(current.voiceVolume)
+                )
+            }
+            resetCard.copy(lastPhase = initialSnapshot.phase, lastCueKey = initialSnapshot.cueKey)
+        } else {
+            resetCard
+        }
+
+        currentLiveElapsedMs = updatedCard.elapsedMs
+        _activeElapsedMs.value = currentLiveElapsedMs
+        lastUiUpdatedRemainingSec = -1L
+        lastUiUpdatedPhaseSec = -1
+        lastUiUpdatedComboStepIdx = comboRuntime?.activeStepIndex ?: -1
 
         _uiState.update { state ->
             state.copy(
                 activeRunningId = exId,
                 ambiencePreviewing = false,
+                voicePreviewing = false,
                 cards = state.cards.toMutableMap().apply { put(exId, updatedCard) }
             )
         }
 
         syncAmbience()
+        syncVoiceGuidance()
         updateForegroundNotification(exId, updatedCard, isPaused = false, force = true)
         startTicker()
     }
@@ -183,7 +272,13 @@ class BreathingSessionManager private constructor(
         if (wasRunning) {
             tickerJob?.cancel()
             tickerJob = null
+            currentLiveElapsedMs = 0L
+            _activeElapsedMs.value = 0L
+            lastUiUpdatedRemainingSec = -1L
+            lastUiUpdatedPhaseSec = -1
+            lastUiUpdatedComboStepIdx = -1
             audioEngine.stopVoiceCues()
+            audioEngine.stopVoiceGuidanceTrack()
             abandonAudioFocus()
         }
         if (wasRunning || wasPausedNotificationTarget) {
@@ -199,12 +294,15 @@ class BreathingSessionManager private constructor(
                 cards = state.cards.toMutableMap().apply {
                     put(
                         exId,
-                        card.copy(elapsedMs = 0L, isCompleted = false, lastPhase = null)
+                        card.copy(elapsedMs = 0L, isCompleted = false, lastPhase = null, lastCueKey = null)
                     )
                 }
             )
         }
-        if (wasRunning) syncAmbience()
+        if (wasRunning) {
+            syncAmbience()
+            syncVoiceGuidance()
+        }
     }
 
     fun setCardMinutes(exId: String, minutes: Int) {
@@ -216,7 +314,13 @@ class BreathingSessionManager private constructor(
         if (wasRunning) {
             tickerJob?.cancel()
             tickerJob = null
+            currentLiveElapsedMs = 0L
+            _activeElapsedMs.value = 0L
+            lastUiUpdatedRemainingSec = -1L
+            lastUiUpdatedPhaseSec = -1
+            lastUiUpdatedComboStepIdx = -1
             audioEngine.stopVoiceCues()
+            audioEngine.stopVoiceGuidanceTrack()
             abandonAudioFocus()
         }
         if (wasRunning || wasPausedNotificationTarget) {
@@ -236,13 +340,17 @@ class BreathingSessionManager private constructor(
                             minutes = clamped,
                             elapsedMs = 0L,
                             isCompleted = false,
-                            lastPhase = null
+                            lastPhase = null,
+                            lastCueKey = null
                         )
                     )
                 }
             )
         }
-        if (wasRunning) syncAmbience()
+        if (wasRunning) {
+            syncAmbience()
+            syncVoiceGuidance()
+        }
     }
 
     fun updateCustomCadence(exId: String, field: CadenceField, seconds: Int) {
@@ -253,7 +361,13 @@ class BreathingSessionManager private constructor(
         if (wasRunning) {
             tickerJob?.cancel()
             tickerJob = null
+            currentLiveElapsedMs = 0L
+            _activeElapsedMs.value = 0L
+            lastUiUpdatedRemainingSec = -1L
+            lastUiUpdatedPhaseSec = -1
+            lastUiUpdatedComboStepIdx = -1
             audioEngine.stopVoiceCues()
+            audioEngine.stopVoiceGuidanceTrack()
             abandonAudioFocus()
         }
         if (wasRunning || wasPausedNotificationTarget) {
@@ -273,13 +387,17 @@ class BreathingSessionManager private constructor(
                             cadence = card.cadence.updated(field, seconds),
                             elapsedMs = 0L,
                             isCompleted = false,
-                            lastPhase = null
+                            lastPhase = null,
+                            lastCueKey = null
                         )
                     )
                 }
             )
         }
-        if (wasRunning) syncAmbience()
+        if (wasRunning) {
+            syncAmbience()
+            syncVoiceGuidance()
+        }
     }
 
     fun toggleFullscreen(exId: String?) {
@@ -295,15 +413,35 @@ class BreathingSessionManager private constructor(
     fun toggleVoice() {
         _uiState.update { state ->
             val next = !state.voiceEnabled
-            if (!next) audioEngine.stopVoiceCues()
-            state.copy(voiceEnabled = next)
+            if (!next) {
+                audioEngine.stopVoiceCues()
+                audioEngine.stopVoiceGuidanceTrack()
+            }
+            state.copy(
+                voiceEnabled = next,
+                voicePreviewing = if (!next) false else state.voicePreviewing
+            )
         }
+        syncVoiceGuidance()
     }
 
     fun setVoiceVolume(volume: Float) {
         val clamped = volume.coerceIn(0f, 1f)
         audioEngine.setVoiceVolume(effectiveVoiceVolume(clamped))
         _uiState.update { it.copy(voiceVolume = clamped) }
+        syncVoiceGuidance()
+    }
+
+    fun selectVoiceTrack(trackId: String) {
+        requestAudioFocusIfNeeded()
+        _uiState.update {
+            it.copy(
+                voiceTrackId = trackId,
+                voiceEnabled = true,
+                voicePreviewing = true
+            )
+        }
+        syncVoiceGuidance()
     }
 
     fun toggleAmbience() {
@@ -337,24 +475,52 @@ class BreathingSessionManager private constructor(
     }
 
     /**
-     * Stops ambience preview when leaving the screen or going to background if no
+     * Stops sound previews when leaving the screen or going to background if no
      * breathing exercise session is currently active. Active sessions persist in background.
      */
     fun pauseAmbiencePreviewOnly() {
-        if (_uiState.value.activeRunningId == null && _uiState.value.ambiencePreviewing) {
-            _uiState.update { it.copy(ambiencePreviewing = false) }
-            syncAmbience()
-            abandonAudioFocus()
+        if (_uiState.value.activeRunningId == null) {
+            var changed = false
+            if (_uiState.value.ambiencePreviewing) {
+                _uiState.update { it.copy(ambiencePreviewing = false) }
+                syncAmbience()
+                changed = true
+            }
+            if (_uiState.value.voicePreviewing) {
+                _uiState.update { it.copy(voicePreviewing = false) }
+                syncVoiceGuidance()
+                changed = true
+            }
+            if (changed) {
+                abandonAudioFocus()
+            }
         }
     }
 
     private fun pauseRunning(keepForegroundNotification: Boolean) {
         val runningId = _uiState.value.activeRunningId
+        val flushedElapsedMs = currentLiveElapsedMs
         tickerJob?.cancel()
         tickerJob = null
         audioEngine.stopVoiceCues()
-        _uiState.update { it.copy(activeRunningId = null) }
+        audioEngine.stopVoiceGuidanceTrack()
+        _uiState.update { state ->
+            val updatedCards = if (runningId != null) {
+                val existing = state.cards[runningId]
+                if (existing != null) {
+                    state.cards.toMutableMap().apply {
+                        put(runningId, existing.copy(elapsedMs = max(existing.elapsedMs, flushedElapsedMs)))
+                    }
+                } else {
+                    state.cards
+                }
+            } else {
+                state.cards
+            }
+            state.copy(activeRunningId = null, cards = updatedCards)
+        }
         syncAmbience()
+        syncVoiceGuidance()
 
         if (keepForegroundNotification && runningId != null) {
             pausedSessionExerciseId = runningId
@@ -383,27 +549,36 @@ class BreathingSessionManager private constructor(
                 val state = _uiState.value
                 val runningId = state.activeRunningId ?: break
                 val card = state.cards[runningId] ?: break
-                val totalMs = card.minutes * 60_000L
-                val nextElapsedMs = card.elapsedMs + delta
+                val isCombo = runningId == "combo-breathing"
+                val totalMs = if (isCombo) state.totalComboMinutes * 60_000L else card.minutes * 60_000L
+                val nextElapsedMs = currentLiveElapsedMs + delta
+                currentLiveElapsedMs = nextElapsedMs
+                _activeElapsedMs.value = nextElapsedMs
 
                 if (nextElapsedMs >= totalMs) {
+                    currentLiveElapsedMs = totalMs
+                    _activeElapsedMs.value = totalMs
                     val completedCard = card.copy(
                         elapsedMs = totalMs,
                         isCompleted = true,
-                        lastPhase = null
+                        lastPhase = null,
+                        lastCueKey = null
                     )
-                    val updatedHistory = recordCompletedMinutes(state.weeklyHistory, card.minutes)
+                    val completedMinutes = if (isCombo) state.totalComboMinutes else card.minutes
+                    val updatedHistory = recordCompletedMinutes(state.weeklyHistory, completedMinutes)
                     pausedSessionExerciseId = null
                     pausedByTransientFocus = false
                     _uiState.update { s ->
                         s.copy(
                             activeRunningId = null,
                             ambiencePreviewing = false,
+                            voicePreviewing = false,
                             cards = s.cards.toMutableMap().apply { put(runningId, completedCard) },
                             weeklyHistory = updatedHistory
                         )
                     }
                     syncAmbience()
+                    syncVoiceGuidance()
                     resetNotificationCache()
                     BreathingForegroundService.stopService(appContext)
                     audioEngine.playCompleteCue(
@@ -413,29 +588,86 @@ class BreathingSessionManager private constructor(
                     abandonAudioFocus()
                     break
                 } else {
-                    val progressedCard = card.copy(elapsedMs = nextElapsedMs)
-                    val snap = BreathMath.computeSnapshot(progressedCard)
-                    val phaseChanged = card.lastPhase != snap.phase
-                    val finalCard = if (phaseChanged) {
-                        audioEngine.playPhaseCue(
-                            snap.phase,
-                            state.voiceEnabled,
-                            effectiveVoiceVolume(state.voiceVolume)
-                        )
-                        progressedCard.copy(lastPhase = snap.phase)
+                    val comboRuntime = if (isCombo) BreathMath.resolveComboState(state.comboSteps, nextElapsedMs) else null
+                    val activeEx = comboRuntime?.activeExercise
+                        ?: BreathingCatalog.EXERCISES.firstOrNull { it.id == runningId }
+                        ?: BreathingCatalog.EXERCISES.first()
+                    val activeCadence = if (activeEx.isCustom) {
+                        if (isCombo) {
+                            state.cards[BreathingCatalog.CUSTOM_EXERCISE.id]?.cadence ?: activeEx.defaultCadence
+                        } else {
+                            card.cadence
+                        }
                     } else {
-                        progressedCard
+                        activeEx.defaultCadence
                     }
-                    _uiState.update { s ->
-                        if (s.activeRunningId != runningId) s
-                        else s.copy(cards = s.cards.toMutableMap().apply { put(runningId, finalCard) })
+                    val stepCard = if (comboRuntime != null) {
+                        CardSessionState(
+                            minutes = comboRuntime.activeStep.minutes,
+                            cadence = activeCadence,
+                            elapsedMs = comboRuntime.stepElapsedMs
+                        )
+                    } else {
+                        card.copy(elapsedMs = nextElapsedMs)
                     }
-                    updateForegroundNotification(
-                        exId = runningId,
-                        card = finalCard,
-                        isPaused = false,
-                        force = phaseChanged
+
+                    val staircase = activeEx.isStaircaseSips
+                    val isDouble = activeEx.isDoubleBreath
+                    val snap = BreathMath.computeSnapshot(
+                        cardState = stepCard,
+                        isStaircaseSips = staircase,
+                        isDoubleBreath = isDouble
                     )
+                    val cueChanged = card.lastCueKey != snap.cueKey || card.lastPhase != snap.phase
+                    if (cueChanged) {
+                        if (isDouble) {
+                            audioEngine.playDoubleCue(
+                                cueKey = snap.cueKey,
+                                volume = effectiveVoiceVolume(state.voiceVolume)
+                            )
+                        } else if (staircase) {
+                            audioEngine.playTripleCue(
+                                cueKey = snap.cueKey,
+                                volume = effectiveVoiceVolume(state.voiceVolume)
+                            )
+                        } else {
+                            audioEngine.playPhaseCue(
+                                phase = snap.phase,
+                                voiceEnabled = state.voiceEnabled,
+                                volume = effectiveVoiceVolume(state.voiceVolume)
+                            )
+                        }
+                    }
+
+                    val nextDisplaySec = max(0L, ((totalMs - nextElapsedMs) + 999L) / 1000L)
+                    val phaseDisplaySec = max(1, ceil(snap.phaseRemainingSec.toDouble()).toInt())
+                    val activeComboIdx = comboRuntime?.activeStepIndex ?: -1
+                    val shouldEmitUiState = cueChanged ||
+                        lastUiUpdatedRemainingSec != nextDisplaySec ||
+                        lastUiUpdatedPhaseSec != phaseDisplaySec ||
+                        lastUiUpdatedComboStepIdx != activeComboIdx
+
+                    if (shouldEmitUiState) {
+                        lastUiUpdatedRemainingSec = nextDisplaySec
+                        lastUiUpdatedPhaseSec = phaseDisplaySec
+                        lastUiUpdatedComboStepIdx = activeComboIdx
+
+                        val progressedCard = card.copy(
+                            elapsedMs = nextElapsedMs,
+                            lastPhase = snap.phase,
+                            lastCueKey = snap.cueKey
+                        )
+                        _uiState.update { s ->
+                            if (s.activeRunningId != runningId) s
+                            else s.copy(cards = s.cards.toMutableMap().apply { put(runningId, progressedCard) })
+                        }
+                        updateForegroundNotification(
+                            exId = runningId,
+                            card = progressedCard,
+                            isPaused = false,
+                            force = cueChanged
+                        )
+                    }
                 }
             }
         }
@@ -447,27 +679,64 @@ class BreathingSessionManager private constructor(
         isPaused: Boolean,
         force: Boolean
     ) {
-        val totalMs = card.minutes * 60_000L
+        val state = _uiState.value
+        val isCombo = exId == "combo-breathing"
+        val totalMs = if (isCombo) state.totalComboMinutes * 60_000L else card.minutes * 60_000L
         val remainingSec = max(0L, ((totalMs - card.elapsedMs) + 999L) / 1000L)
-        val snap = BreathMath.computeSnapshot(card)
+        val comboRuntime = if (isCombo) BreathMath.resolveComboState(state.comboSteps, card.elapsedMs) else null
+        val activeEx = comboRuntime?.activeExercise
+            ?: BreathingCatalog.EXERCISES.firstOrNull { it.id == exId }
+            ?: BreathingCatalog.EXERCISES.first()
+        val stepCard = if (comboRuntime != null) {
+            val activeCadence = if (activeEx.isCustom) {
+                state.cards[BreathingCatalog.CUSTOM_EXERCISE.id]?.cadence ?: activeEx.defaultCadence
+            } else {
+                activeEx.defaultCadence
+            }
+            CardSessionState(
+                minutes = comboRuntime.activeStep.minutes,
+                cadence = activeCadence,
+                elapsedMs = comboRuntime.stepElapsedMs
+            )
+        } else {
+            card
+        }
+        val staircase = activeEx.isStaircaseSips
+        val isDouble = activeEx.isDoubleBreath
+        val snap = BreathMath.computeSnapshot(stepCard, isStaircaseSips = staircase, isDoubleBreath = isDouble)
 
         val shouldUpdate = force ||
             lastNotifiedPaused != isPaused ||
             lastNotifiedPhase != snap.phase ||
+            lastNotifiedCueKey != snap.cueKey ||
             lastNotifiedRemainingSec != remainingSec
 
         if (!shouldUpdate) return
 
         lastNotifiedPaused = isPaused
         lastNotifiedPhase = snap.phase
+        lastNotifiedCueKey = snap.cueKey
         lastNotifiedRemainingSec = remainingSec
 
-        val exerciseName = BreathingCatalog.EXERCISES.firstOrNull { it.id == exId }?.name ?: "Breathing Session"
+        val exerciseName = if (isCombo && comboRuntime != null) {
+            "Combo (${comboRuntime.activeStepIndex + 1}/${state.comboSteps.size}): ${comboRuntime.activeExercise.name}"
+        } else {
+            activeEx.name
+        }
         val remainingClock = BreathMath.formatClock(remainingSec.toFloat())
+        val phaseLabel = when {
+            isDouble -> when (snap.cueKey) {
+                "double_in" -> "Breathe In"
+                "double_topup" -> "Top Up"
+                else -> "Sigh Out"
+            }
+            staircase -> snap.sipStep?.let { "Sip $it/3" } ?: "Release"
+            else -> snap.phase.label
+        }
         val statusText = if (isPaused) {
             "Paused • $remainingClock left"
         } else {
-            "${snap.phase.label} • $remainingClock left"
+            "$phaseLabel • $remainingClock left"
         }
 
         BreathingForegroundService.startOrUpdate(
@@ -481,7 +750,143 @@ class BreathingSessionManager private constructor(
     private fun resetNotificationCache() {
         lastNotifiedRemainingSec = -1L
         lastNotifiedPhase = null
+        lastNotifiedCueKey = null
         lastNotifiedPaused = null
+    }
+
+    private fun isStaircaseSips(exId: String): Boolean {
+        return BreathingCatalog.EXERCISES.firstOrNull { it.id == exId }?.isStaircaseSips == true
+    }
+
+    private fun isDoubleBreath(exId: String): Boolean {
+        return BreathingCatalog.EXERCISES.firstOrNull { it.id == exId }?.isDoubleBreath == true
+    }
+
+    private fun updateComboStepsState(transform: (List<ComboBreathingStep>) -> List<ComboBreathingStep>) {
+        _uiState.update { state ->
+            val newSteps = transform(state.comboSteps)
+            if (newSteps == state.comboSteps) return@update state
+            val isComboRunning = state.activeRunningId == "combo-breathing"
+            val updatedCards = state.cards.toMutableMap().apply {
+                val comboCard = get("combo-breathing")
+                if (comboCard != null) {
+                    val newMinutes = newSteps.sumOf { it.minutes }
+                    put(
+                        "combo-breathing",
+                        if (!isComboRunning && comboCard.isCompleted) {
+                            comboCard.copy(
+                                minutes = newMinutes,
+                                elapsedMs = 0L,
+                                isCompleted = false,
+                                lastPhase = null,
+                                lastCueKey = null
+                            )
+                        } else {
+                            comboCard.copy(minutes = newMinutes)
+                        }
+                    )
+                }
+            }
+            state.copy(comboSteps = newSteps, cards = updatedCards)
+        }
+    }
+
+    fun addComboStep(exerciseId: String, minutes: Int = 2) {
+        val clampedMins = minutes.coerceIn(1, 30)
+        updateComboStepsState { steps ->
+            steps + ComboBreathingStep(exerciseId = exerciseId, minutes = clampedMins)
+        }
+    }
+
+    fun removeComboStep(stepId: String) {
+        updateComboStepsState { steps ->
+            if (steps.size <= 1) steps else steps.filterNot { it.stepId == stepId }
+        }
+    }
+
+    fun updateComboStepMinutes(stepId: String, minutes: Int) {
+        val clampedMins = minutes.coerceIn(1, 30)
+        updateComboStepsState { steps ->
+            steps.map { if (it.stepId == stepId) it.copy(minutes = clampedMins) else it }
+        }
+    }
+
+    fun updateComboStepExercise(stepId: String, newExerciseId: String) {
+        updateComboStepsState { steps ->
+            steps.map { if (it.stepId == stepId) it.copy(exerciseId = newExerciseId) else it }
+        }
+    }
+
+    fun moveComboStep(fromIndex: Int, toIndex: Int) {
+        updateComboStepsState { steps ->
+            if (fromIndex !in steps.indices || toIndex !in steps.indices) steps
+            else {
+                val mutable = steps.toMutableList()
+                val item = mutable.removeAt(fromIndex)
+                mutable.add(toIndex, item)
+                mutable
+            }
+        }
+    }
+
+    fun skipToNextComboStep() {
+        val state = _uiState.value
+        val comboCard = state.cards["combo-breathing"] ?: return
+        val comboRuntime = BreathMath.resolveComboState(state.comboSteps, comboCard.elapsedMs)
+        if (comboRuntime.activeStepIndex < state.comboSteps.size - 1) {
+            val targetElapsedMs = state.comboSteps
+                .take(comboRuntime.activeStepIndex + 1)
+                .sumOf { it.minutes * 60_000L }
+            val nextStepEx = BreathingCatalog.EXERCISES.firstOrNull {
+                it.id == state.comboSteps[comboRuntime.activeStepIndex + 1].exerciseId
+            } ?: BreathingCatalog.EXERCISES.first()
+            val isDouble = nextStepEx.isDoubleBreath
+            val isStaircase = nextStepEx.isStaircaseSips
+            val nextCadence = if (nextStepEx.isCustom) {
+                state.cards[BreathingCatalog.CUSTOM_EXERCISE.id]?.cadence ?: nextStepEx.defaultCadence
+            } else {
+                nextStepEx.defaultCadence
+            }
+            val nextSnap = BreathMath.computeSnapshot(
+                CardSessionState(
+                    minutes = state.comboSteps[comboRuntime.activeStepIndex + 1].minutes,
+                    cadence = nextCadence,
+                    elapsedMs = 0L
+                ),
+                isStaircaseSips = isStaircase,
+                isDoubleBreath = isDouble
+            )
+            if (state.activeRunningId == "combo-breathing") {
+                if (isDouble) {
+                    audioEngine.playDoubleCue(nextSnap.cueKey, effectiveVoiceVolume(state.voiceVolume))
+                } else if (isStaircase) {
+                    audioEngine.playTripleCue(nextSnap.cueKey, effectiveVoiceVolume(state.voiceVolume))
+                } else {
+                    audioEngine.playPhaseCue(nextSnap.phase, state.voiceEnabled, effectiveVoiceVolume(state.voiceVolume))
+                }
+            }
+            val updatedCard = comboCard.copy(
+                elapsedMs = targetElapsedMs,
+                lastPhase = nextSnap.phase,
+                lastCueKey = nextSnap.cueKey
+            )
+            if (state.activeRunningId == "combo-breathing") {
+                currentLiveElapsedMs = targetElapsedMs
+                _activeElapsedMs.value = targetElapsedMs
+                lastUiUpdatedRemainingSec = -1L
+                lastUiUpdatedPhaseSec = -1
+                lastUiUpdatedComboStepIdx = comboRuntime.activeStepIndex + 1
+            }
+            _uiState.update { s ->
+                s.copy(cards = s.cards.toMutableMap().apply { put("combo-breathing", updatedCard) })
+            }
+            updateForegroundNotification(
+                exId = "combo-breathing",
+                card = updatedCard,
+                isPaused = state.activeRunningId != "combo-breathing",
+                force = true
+            )
+        }
     }
 
     private fun syncAmbience() {
@@ -491,6 +896,16 @@ class BreathingSessionManager private constructor(
             shouldPlay = shouldPlay,
             trackId = s.ambienceTrackId,
             volume = effectiveAmbienceVolume(s.ambienceVolume)
+        )
+    }
+
+    private fun syncVoiceGuidance() {
+        val s = _uiState.value
+        val shouldPlay = s.voiceEnabled && (s.activeRunningId != null || s.voicePreviewing)
+        audioEngine.syncVoiceGuidance(
+            shouldPlay = shouldPlay,
+            trackId = s.voiceTrackId,
+            volume = effectiveVoiceVolume(s.voiceVolume)
         )
     }
 
@@ -531,16 +946,10 @@ class BreathingSessionManager private constructor(
             val date = today.minusDays(daysAgo.toLong())
             val key = date.toString()
             val label = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US)
-            val fallbackSeed = when {
-                daysAgo == 0 -> 0
-                daysAgo % 3 == 0 -> 15
-                daysAgo % 2 == 0 -> 10
-                else -> 5
-            }
             val mins = if (savedMap != null && savedMap.has(key)) {
-                savedMap.optInt(key, fallbackSeed).coerceAtLeast(0)
+                savedMap.optInt(key, 0).coerceAtLeast(0)
             } else {
-                fallbackSeed
+                0
             }
             DailyBreathingStat(dateKey = key, dayLabel = label, minutes = mins)
         }
@@ -561,8 +970,8 @@ class BreathingSessionManager private constructor(
     }
 
     companion object {
-        private const val PREFS_NAME = "samyuktha_breathing_history_v2"
-        private const val KEY_HISTORY_JSON = "weekly_minutes_map"
+        private const val PREFS_NAME = "samyuktha_breathing_history_real_v1"
+        private const val KEY_HISTORY_JSON = "weekly_real_minutes_map"
 
         @Volatile
         private var instance: BreathingSessionManager? = null

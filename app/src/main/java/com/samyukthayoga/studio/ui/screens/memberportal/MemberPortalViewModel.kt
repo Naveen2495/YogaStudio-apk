@@ -3,8 +3,6 @@ package com.samyukthayoga.studio.ui.screens.memberportal
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import com.samyukthayoga.studio.data.firebase.unwrapFirestoreException
 import com.samyukthayoga.studio.data.model.AttendanceEntity
 import com.samyukthayoga.studio.data.model.MemberEntity
@@ -77,22 +75,10 @@ class MemberPortalViewModel(
         selectedPeriod,
         targetMemberId
     ) { members, attendance, period, preferredMemberId ->
-        val signedInEmail = runCatching {
-            com.samyukthayoga.studio.data.auth.AuthSessionManager.currentStaffUser()?.email.orEmpty()
-        }
-            .getOrDefault("")
-            .trim()
-            .lowercase(Locale.ROOT)
-        val emailLocalNormalized = signedInEmail.substringBefore("@").replace(Regex("[._+-]"), " ").trim()
-        val matchedMember = preferredMemberId?.takeIf { it.isNotBlank() }?.let { id ->
-            members.firstOrNull { it.id == id }
-        } ?: members.firstOrNull { m ->
-            val memberNameNorm = m.name.trim().lowercase(Locale.ROOT)
-            emailLocalNormalized.isNotBlank() && (
-                memberNameNorm == emailLocalNormalized ||
-                    memberNameNorm.replace(" ", "") == emailLocalNormalized.replace(" ", "")
-                )
-        } ?: members.firstOrNull()
+        val cleanMemberId = preferredMemberId?.takeIf { it.isNotBlank() }
+            ?: return@combine MemberPortalUiState(isLoading = true, selectedPeriod = period)
+
+        val matchedMember = members.firstOrNull { it.id == cleanMemberId }
             ?: return@combine MemberPortalUiState(isLoading = false, selectedPeriod = period)
 
         val memberLogs = attendance
