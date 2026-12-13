@@ -1,5 +1,8 @@
 package com.samyukthayoga.studio.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,7 +19,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Air
-import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -38,7 +44,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -52,6 +60,11 @@ import com.samyukthayoga.studio.ui.screens.breathing.BreathingStudioScreen
 import com.samyukthayoga.studio.ui.screens.breathing.BreathingViewModel
 import com.samyukthayoga.studio.ui.screens.memberportal.MemberPortalScreen
 import com.samyukthayoga.studio.ui.screens.memberportal.MemberPortalViewModel
+import com.samyukthayoga.studio.ui.screens.mindfulness.MindfulnessScreen
+import com.samyukthayoga.studio.ui.screens.mindfulness.MindfulnessViewModel
+import com.samyukthayoga.studio.ui.screens.progress.ProgressScreen
+import com.samyukthayoga.studio.ui.screens.studymaterials.StudyMaterialsScreen
+import com.samyukthayoga.studio.ui.screens.studymaterials.StudyMaterialsViewModel
 import com.samyukthayoga.studio.ui.theme.BookTrialBorder
 import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
 import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
@@ -61,7 +74,7 @@ import com.samyukthayoga.studio.ui.theme.BookTrialError
 import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
 import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
 
-private data class NavDestinationItem(
+private data class ClientNavDestination(
     val route: AppRoute,
     val label: String,
     val icon: ImageVector,
@@ -72,25 +85,24 @@ private data class NavDestinationItem(
 fun StudioAppShell(
     repository: StudioRepository,
     currentUserId: String,
-    verifiedMemberId: String,
+    verifiedMemberId: String? = null,
     onLogout: () -> Unit = {}
 ) {
     val studioId = StudioRepository.DEFAULT_STUDIO_ID
     val vmKey = remember(currentUserId, studioId) { "${currentUserId}_$studioId" }
     val factory = remember(repository, studioId) { StudioViewModelFactory(repository, studioId) }
-
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val memberDestinations = remember {
+    val clientDestinations = remember {
         listOf(
-            NavDestinationItem(AppRoute.MemberPortal, "Sanctuary", Icons.Default.Spa, "nav_member_portal"),
-            NavDestinationItem(AppRoute.BreathingStudio, "Breathing", Icons.Default.Air, "nav_breathing_studio")
+            ClientNavDestination(AppRoute.MemberPortal, "Profile", Icons.Default.Person, "nav_member_portal"),
+            ClientNavDestination(AppRoute.BreathingStudio, "Breathing", Icons.Default.Air, "nav_breathing_studio"),
+            ClientNavDestination(AppRoute.Mindfulness, "Mindfulness", Icons.Default.SelfImprovement, "nav_mindfulness_studio"),
+            ClientNavDestination(AppRoute.StudyMaterials, "Study", Icons.Default.MenuBook, "nav_study_materials"),
+            ClientNavDestination(AppRoute.Progress, "Progress", Icons.Default.EmojiEvents, "nav_progress_studio")
         )
     }
-
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentDest = backStackEntry?.destination
 
     BoxWithConstraints(
         modifier = Modifier
@@ -99,43 +111,16 @@ fun StudioAppShell(
     ) {
         val useRail = maxWidth >= 600.dp
 
-        val navBarColors = NavigationBarItemDefaults.colors(
-            selectedIconColor = BookTrialClayDark,
-            selectedTextColor = BookTrialClayDark,
-            indicatorColor = BookTrialClaySoft,
-            unselectedIconColor = BookTrialInkSoft,
-            unselectedTextColor = BookTrialInkMuted
-        )
-        val railColors = NavigationRailItemDefaults.colors(
-            selectedIconColor = BookTrialClayDark,
-            selectedTextColor = BookTrialClayDark,
-            indicatorColor = BookTrialClaySoft,
-            unselectedIconColor = BookTrialInkSoft,
-            unselectedTextColor = BookTrialInkMuted
-        )
-
         Scaffold(
             containerColor = BookTrialCream,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (!useRail) {
-                    Column {
-                        HorizontalDivider(color = BookTrialBorder)
-                        NavigationBar(containerColor = BookTrialCardSurface) {
-                            memberDestinations.forEach { item ->
-                                val selected = currentDest?.hasRoute(item.route::class) == true
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { navigateTopLevel(navController, item.route) },
-                                    icon = { Icon(item.icon, contentDescription = item.label) },
-                                    label = { Text(item.label) },
-                                    colors = navBarColors,
-                                    modifier = Modifier.testTag(item.testTag)
-                                )
-                            }
-                        }
-                    }
+                    StudioBottomNavBar(
+                        navController = navController,
+                        destinations = clientDestinations
+                    )
                 }
             }
         ) { innerPadding ->
@@ -145,39 +130,11 @@ fun StudioAppShell(
                     .padding(innerPadding)
             ) {
                 if (useRail) {
-                    NavigationRail(
-                        containerColor = BookTrialCardSurface,
-                        modifier = Modifier.fillMaxHeight()
-                    ) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        memberDestinations.forEach { item ->
-                            val selected = currentDest?.hasRoute(item.route::class) == true
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { navigateTopLevel(navController, item.route) },
-                                icon = { Icon(item.icon, contentDescription = item.label) },
-                                label = { Text(item.label) },
-                                colors = railColors,
-                                modifier = Modifier.testTag(item.testTag)
-                            )
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
-                        NavigationRailItem(
-                            selected = false,
-                            onClick = onLogout,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                                    contentDescription = "Log out",
-                                    tint = BookTrialError
-                                )
-                            },
-                            label = { Text("Logout", color = BookTrialError) },
-                            colors = railColors,
-                            modifier = Modifier.testTag("rail_logout_button")
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
+                    StudioSideNavRail(
+                        navController = navController,
+                        destinations = clientDestinations,
+                        onLogout = onLogout
+                    )
                 }
 
                 Box(
@@ -189,10 +146,11 @@ fun StudioAppShell(
                             .fillMaxSize()
                             .widthIn(max = 960.dp)
                     ) {
-                        MemberNavHost(
+                        ClientNavHost(
                             vmKey = vmKey,
                             navController = navController,
                             verifiedMemberId = verifiedMemberId,
+                            repository = repository,
                             factory = factory,
                             snackbarHostState = snackbarHostState,
                             onLogout = onLogout
@@ -201,6 +159,111 @@ fun StudioAppShell(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StudioBottomNavBar(
+    navController: NavHostController,
+    destinations: List<ClientNavDestination>
+) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDest = backStackEntry?.destination
+    val navBarColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = BookTrialClayDark,
+        selectedTextColor = BookTrialClayDark,
+        indicatorColor = BookTrialClaySoft,
+        unselectedIconColor = BookTrialInkSoft,
+        unselectedTextColor = BookTrialInkMuted
+    )
+
+    Column {
+        HorizontalDivider(color = BookTrialBorder)
+        NavigationBar(containerColor = BookTrialCardSurface) {
+            destinations.forEach { item ->
+                val selected = currentDest?.hasRoute(item.route::class) == true
+                val onClick = remember(navController, item.route) {
+                    { navigateTopLevel(navController, item.route) }
+                }
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = onClick,
+                    icon = { Icon(item.icon, contentDescription = item.label) },
+                    label = {
+                        Text(
+                            text = item.label,
+                            maxLines = 1,
+                            softWrap = false,
+                            fontSize = 11.sp,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    colors = navBarColors,
+                    modifier = Modifier.testTag(item.testTag)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioSideNavRail(
+    navController: NavHostController,
+    destinations: List<ClientNavDestination>,
+    onLogout: () -> Unit
+) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDest = backStackEntry?.destination
+    val railColors = NavigationRailItemDefaults.colors(
+        selectedIconColor = BookTrialClayDark,
+        selectedTextColor = BookTrialClayDark,
+        indicatorColor = BookTrialClaySoft,
+        unselectedIconColor = BookTrialInkSoft,
+        unselectedTextColor = BookTrialInkMuted
+    )
+
+    NavigationRail(
+        containerColor = BookTrialCardSurface,
+        modifier = Modifier.fillMaxHeight()
+    ) {
+        Spacer(modifier = Modifier.height(8.dp))
+        destinations.forEach { item ->
+            val selected = currentDest?.hasRoute(item.route::class) == true
+            val onClick = remember(navController, item.route) {
+                { navigateTopLevel(navController, item.route) }
+            }
+            NavigationRailItem(
+                selected = selected,
+                onClick = onClick,
+                icon = { Icon(item.icon, contentDescription = item.label) },
+                label = {
+                    Text(
+                        text = item.label,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                colors = railColors,
+                modifier = Modifier.testTag(item.testTag)
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        NavigationRailItem(
+            selected = false,
+            onClick = onLogout,
+            icon = {
+                Icon(
+                    Icons.AutoMirrored.Filled.ExitToApp,
+                    contentDescription = "Log out",
+                    tint = BookTrialError
+                )
+            },
+            label = { Text("Logout", color = BookTrialError) },
+            colors = railColors,
+            modifier = Modifier.testTag("rail_logout_button")
+        )
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }
 
@@ -215,27 +278,33 @@ private fun navigateTopLevel(navController: NavHostController, route: AppRoute) 
 }
 
 @Composable
-private fun MemberNavHost(
+private fun ClientNavHost(
     vmKey: String,
     navController: NavHostController,
-    verifiedMemberId: String,
+    verifiedMemberId: String?,
+    repository: StudioRepository,
     factory: StudioViewModelFactory,
     snackbarHostState: SnackbarHostState,
     onLogout: () -> Unit
 ) {
+    val sharedPortalVm: MemberPortalViewModel = viewModel(key = vmKey, factory = factory)
+    LaunchedEffect(verifiedMemberId) {
+        sharedPortalVm.setTargetMemberId(verifiedMemberId)
+    }
+
     NavHost(
         navController = navController,
-        startDestination = AppRoute.MemberPortal
+        startDestination = AppRoute.MemberPortal,
+        enterTransition = { fadeIn(animationSpec = tween(150)) },
+        exitTransition = { fadeOut(animationSpec = tween(120)) },
+        popEnterTransition = { fadeIn(animationSpec = tween(150)) },
+        popExitTransition = { fadeOut(animationSpec = tween(120)) }
     ) {
         composable<AppRoute.MemberPortal> {
-            val vm: MemberPortalViewModel = viewModel(key = vmKey, factory = factory)
-            LaunchedEffect(verifiedMemberId) {
-                vm.setTargetMemberId(verifiedMemberId)
-            }
             MemberPortalScreen(
-                viewModel = vm,
+                viewModel = sharedPortalVm,
                 snackbarHostState = snackbarHostState,
-                onOpenBreathing = { navigateTopLevel(navController, AppRoute.BreathingStudio) },
+                onOpenRewards = { navigateTopLevel(navController, AppRoute.Progress) },
                 onLogout = onLogout
             )
         }
@@ -244,6 +313,32 @@ private fun MemberNavHost(
             val breathingFactory = remember(context) { BreathingViewModel.Factory(context) }
             val vm: BreathingViewModel = viewModel(key = "${vmKey}_breathing", factory = breathingFactory)
             BreathingStudioScreen(viewModel = vm)
+        }
+        composable<AppRoute.Mindfulness> {
+            val mindfulnessFactory = remember(repository) {
+                MindfulnessViewModel.Factory(repository)
+            }
+            val vm: MindfulnessViewModel = viewModel(key = "${vmKey}_mindfulness", factory = mindfulnessFactory)
+            MindfulnessScreen(
+                viewModel = vm,
+                snackbarHostState = snackbarHostState
+            )
+        }
+        composable<AppRoute.StudyMaterials> {
+            val studyFactory = remember(repository) {
+                StudyMaterialsViewModel.Factory(repository)
+            }
+            val vm: StudyMaterialsViewModel = viewModel(key = "${vmKey}_study", factory = studyFactory)
+            StudyMaterialsScreen(
+                viewModel = vm,
+                snackbarHostState = snackbarHostState
+            )
+        }
+        composable<AppRoute.Progress> {
+            ProgressScreen(
+                viewModel = sharedPortalVm,
+                snackbarHostState = snackbarHostState
+            )
         }
     }
 }

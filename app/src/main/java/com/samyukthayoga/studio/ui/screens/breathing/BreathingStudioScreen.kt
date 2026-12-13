@@ -9,7 +9,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,8 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -53,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,14 +59,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -89,7 +85,19 @@ import com.samyukthayoga.studio.ui.theme.BookTrialInk
 import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
 import com.samyukthayoga.studio.ui.theme.BookTrialSurfaceHover
 import com.samyukthayoga.studio.ui.theme.CormorantGaramondFontFamily
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt
+
+private val BreathingScreenCardShape = RoundedCornerShape(24.dp)
+private val BreathingHeroBarShape = RoundedCornerShape(20.dp)
+private val BreathingHeroTileShape = RoundedCornerShape(14.dp)
+private val BreathingHeroDropdownShape = RoundedCornerShape(10.dp)
+private val BreathingHeroPillShape = RoundedCornerShape(999.dp)
+private val BreathingBorder1dp = androidx.compose.foundation.BorderStroke(1.dp, BookTrialBorder)
+private val BreathingPlaceholderCardColor = BookTrialCardSurface.copy(alpha = 0.65f)
+private val BreathingHeroBgBrush = Brush.linearGradient(
+    colors = listOf(BookTrialHeroGlow, BookTrialCream, BookTrialCreamDeep)
+)
 
 @Composable
 fun BreathingStudioScreen(
@@ -97,13 +105,26 @@ fun BreathingStudioScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val activeElapsedMsState = viewModel.activeElapsedMs.collectAsStateWithLifecycle()
-    val activeElapsedProvider: () -> Long = remember(activeElapsedMsState) {
-        { activeElapsedMsState.value }
+    val liveElapsedProvider: () -> Long = remember(viewModel) {
+        { viewModel.liveElapsedMs() }
     }
+    val onToggleVoice = remember(viewModel) { viewModel::toggleVoice }
+    val onVoiceVolumeChange: (Float) -> Unit = remember(viewModel) { viewModel::setVoiceVolume }
+    val onSelectVoiceTrack: (String) -> Unit = remember(viewModel) { viewModel::selectVoiceTrack }
+    val onToggleAmbience = remember(viewModel) { viewModel::toggleAmbience }
+    val onAmbienceVolumeChange: (Float) -> Unit = remember(viewModel) { viewModel::setAmbienceVolume }
+    val onSelectAmbienceTrack: (String) -> Unit = remember(viewModel) { viewModel::selectAmbienceTrack }
+    val onToggleFocus = remember(viewModel) { viewModel::toggleFocusMode }
+    val onSelectPreset: (String) -> Unit = remember(viewModel) { viewModel::selectPresetExercise }
+    val onAddComboStep: (String, Int) -> Unit = remember(viewModel) { viewModel::addComboStep }
+    val onRemoveComboStep: (String) -> Unit = remember(viewModel) { viewModel::removeComboStep }
+    val onUpdateComboStepMinutes: (String, Int) -> Unit = remember(viewModel) { viewModel::updateComboStepMinutes }
+    val onUpdateComboStepExercise: (String, String) -> Unit = remember(viewModel) { viewModel::updateComboStepExercise }
+    val onMoveComboStep: (Int, Int) -> Unit = remember(viewModel) { viewModel::moveComboStep }
+    val onSkipComboStep = remember(viewModel) { viewModel::skipToNextComboStep }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val listState = rememberLazyListState()
+    val scrollState = rememberScrollState()
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -150,88 +171,172 @@ fun BreathingStudioScreen(
     ) {
         val isWideGrid = maxWidth >= 840.dp
         val isWideAudioBar = maxWidth >= 780.dp
+        val selectedPresetExercise = remember(state.selectedPresetId) {
+            BreathingCatalog.PRESET_EXERCISES.firstOrNull {
+                it.id == state.selectedPresetId
+            } ?: BreathingCatalog.PRESET_EXERCISES.first()
+        }
+        val displayedExercises = remember(selectedPresetExercise) {
+            listOf(
+                selectedPresetExercise,
+                BreathingCatalog.TRIPLE_EXERCISE,
+                BreathingCatalog.DOUBLE_EXERCISE,
+                BreathingCatalog.CUSTOM_EXERCISE
+            )
+        }
+        val rows = remember(displayedExercises) { displayedExercises.chunked(2) }
 
-        LazyColumn(
-            state = listState,
+        Column(
             verticalArrangement = Arrangement.spacedBy(20.dp),
-            contentPadding = PaddingValues(bottom = 28.dp),
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(bottom = 28.dp)
                 .testTag("breathing_studio_list")
         ) {
             // Hero Header + Audio Controls Bar
-            item(key = "hero_section", contentType = "hero_section") {
-                BreathingHeroSection(
-                    focusMode = state.focusMode,
-                    voiceEnabled = state.voiceEnabled,
-                    voiceVolume = state.voiceVolume,
-                    voiceTrackId = state.voiceTrackId,
-                    ambienceEnabled = state.ambienceEnabled,
-                    ambienceVolume = state.ambienceVolume,
-                    ambienceTrackId = state.ambienceTrackId,
-                    isWideAudioBar = isWideAudioBar,
-                    onCallStudio = onCallStudio,
-                    onToggleVoice = viewModel::toggleVoice,
-                    onVoiceVolumeChange = viewModel::setVoiceVolume,
-                    onSelectVoiceTrack = viewModel::selectVoiceTrack,
-                    onToggleAmbience = viewModel::toggleAmbience,
-                    onAmbienceVolumeChange = viewModel::setAmbienceVolume,
-                    onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
-                    onToggleFocus = viewModel::toggleFocusMode
-                )
-            }
+            BreathingHeroSection(
+                focusMode = state.focusMode,
+                voiceEnabled = state.voiceEnabled,
+                voiceVolume = state.voiceVolume,
+                voiceTrackId = state.voiceTrackId,
+                ambienceEnabled = state.ambienceEnabled,
+                ambienceVolume = state.ambienceVolume,
+                ambienceTrackId = state.ambienceTrackId,
+                isWideAudioBar = isWideAudioBar,
+                onCallStudio = onCallStudio,
+                onToggleVoice = onToggleVoice,
+                onVoiceVolumeChange = onVoiceVolumeChange,
+                onSelectVoiceTrack = onSelectVoiceTrack,
+                onToggleAmbience = onToggleAmbience,
+                onAmbienceVolumeChange = onAmbienceVolumeChange,
+                onSelectAmbienceTrack = onSelectAmbienceTrack,
+                onToggleFocus = onToggleFocus
+            )
 
-            // Combined Guided Preset Card (01-03) + Custom Breathing Card
-            val selectedPresetExercise = BreathingCatalog.PRESET_EXERCISES.firstOrNull {
-                it.id == state.selectedPresetId
-            } ?: BreathingCatalog.PRESET_EXERCISES.first()
-            val displayedExercises = listOf(selectedPresetExercise, BreathingCatalog.CUSTOM_EXERCISE)
-
+            // Separate Cards: 01 Guided Presets, 02 Triple Breathing, 03 Double Breathing, 04 Custom Breathing
             if (isWideGrid) {
-                item(key = "breathing_cards_row", contentType = "cards_row") {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        displayedExercises.forEach { ex ->
-                            val cardState = state.cards[ex.id] ?: return@forEach
-                            val onPlay = remember(startOrToggleBreathing, ex.id) { { startOrToggleBreathing(ex.id) } }
-                            Box(modifier = Modifier.weight(1f)) {
-                                BreathingGridCardSlot(
-                                    exercise = ex,
-                                    cardState = cardState,
-                                    state = state,
-                                    viewModel = viewModel,
-                                    onPlayToggle = onPlay,
-                                    elapsedMsProvider = activeElapsedProvider,
-                                    presetOptions = if (!ex.isCustom) BreathingCatalog.PRESET_EXERCISES else emptyList(),
-                                    onSelectPreset = if (!ex.isCustom) viewModel::selectPresetExercise else null
-                                )
+                rows.forEachIndexed { rowIdx, rowExercises ->
+                    key("breathing_cards_row_$rowIdx") {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            rowExercises.forEach { ex ->
+                                val isPresetCard = !ex.isCustom && !ex.isCombo && ex.patternType == BreathPatternType.STANDARD
+                                val cardState = state.cards[ex.id] ?: return@forEach
+                                val onPlay = remember(startOrToggleBreathing, ex.id) { { startOrToggleBreathing(ex.id) } }
+                                val onReset = remember(viewModel, ex.id) { { viewModel.resetCard(ex.id) } }
+                                val onSetMinutes: (Int) -> Unit = remember(viewModel, ex.id) {
+                                    { mins -> viewModel.setCardMinutes(ex.id, mins) }
+                                }
+                                val onUpdateCustomCadence: (CadenceField, Int) -> Unit = remember(viewModel, ex.id) {
+                                    { field, secs -> viewModel.updateCustomCadence(ex.id, field, secs) }
+                                }
+                                val onUpdateProgressiveLoad: (ProgressiveLoadConfig) -> Unit = remember(viewModel, ex.id) {
+                                    { prog -> viewModel.updateProgressiveLoad(ex.id, prog) }
+                                }
+                                val onToggleFullscreen = remember(viewModel, ex.id) {
+                                    { viewModel.toggleFullscreen(ex.id) }
+                                }
+                                val isRunning = state.activeRunningId == ex.id
+                                Box(modifier = Modifier.weight(1f)) {
+                                    BreathingGridCardSlot(
+                                        exercise = ex,
+                                        cardState = cardState,
+                                        isRunning = isRunning,
+                                        isFullscreen = state.fullscreenId == ex.id,
+                                        focusMode = state.focusMode,
+                                        voiceEnabled = state.voiceEnabled,
+                                        voiceVolume = state.voiceVolume,
+                                        voiceTrackId = state.voiceTrackId,
+                                        ambienceEnabled = state.ambienceEnabled,
+                                        ambienceVolume = state.ambienceVolume,
+                                        ambienceTrackId = state.ambienceTrackId,
+                                        onPlayToggle = onPlay,
+                                        onReset = onReset,
+                                        onSetMinutes = onSetMinutes,
+                                        onUpdateCustomCadence = onUpdateCustomCadence,
+                                        onUpdateProgressiveLoad = onUpdateProgressiveLoad,
+                                        onToggleFullscreen = onToggleFullscreen,
+                                        onToggleFocus = onToggleFocus,
+                                        onToggleVoice = onToggleVoice,
+                                        onVoiceVolumeChange = onVoiceVolumeChange,
+                                        onSelectVoiceTrack = onSelectVoiceTrack,
+                                        onToggleAmbience = onToggleAmbience,
+                                        onAmbienceVolumeChange = onAmbienceVolumeChange,
+                                        onSelectAmbienceTrack = onSelectAmbienceTrack,
+                                        elapsedMsProvider = liveElapsedProvider,
+                                        activeElapsedFlow = if (isRunning) viewModel.activeDisplayElapsedMs else null,
+                                        presetOptions = if (isPresetCard) BreathingCatalog.PRESET_EXERCISES else emptyList(),
+                                        onSelectPreset = if (isPresetCard) onSelectPreset else null
+                                    )
+                                }
+                            }
+                            if (rowExercises.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
                 }
             } else {
                 displayedExercises.forEach { ex ->
-                    item(
-                        key = if (ex.isCustom) "card_custom" else "card_guided_preset",
-                        contentType = if (ex.isCustom) "card_custom" else "card_guided_preset"
-                    ) {
-                        val cardState = state.cards[ex.id] ?: return@item
+                    val cardState = state.cards[ex.id] ?: return@forEach
+                    val isPresetCard = !ex.isCustom && !ex.isCombo && ex.patternType == BreathPatternType.STANDARD
+                    val itemKey = if (isPresetCard) "card_guided_preset" else "card_${ex.id}"
+                    key(itemKey) {
                         val onPlay = remember(startOrToggleBreathing, ex.id) { { startOrToggleBreathing(ex.id) } }
-                        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        val onReset = remember(viewModel, ex.id) { { viewModel.resetCard(ex.id) } }
+                        val onSetMinutes: (Int) -> Unit = remember(viewModel, ex.id) {
+                            { mins -> viewModel.setCardMinutes(ex.id, mins) }
+                        }
+                        val onUpdateCustomCadence: (CadenceField, Int) -> Unit = remember(viewModel, ex.id) {
+                            { field, secs -> viewModel.updateCustomCadence(ex.id, field, secs) }
+                        }
+                        val onUpdateProgressiveLoad: (ProgressiveLoadConfig) -> Unit = remember(viewModel, ex.id) {
+                            { prog -> viewModel.updateProgressiveLoad(ex.id, prog) }
+                        }
+                        val onToggleFullscreen = remember(viewModel, ex.id) {
+                            { viewModel.toggleFullscreen(ex.id) }
+                        }
+                        val isRunning = state.activeRunningId == ex.id
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .graphicsLayer {}
+                        ) {
                             BreathingGridCardSlot(
                                 exercise = ex,
                                 cardState = cardState,
-                                state = state,
-                                viewModel = viewModel,
+                                isRunning = isRunning,
+                                isFullscreen = state.fullscreenId == ex.id,
+                                focusMode = state.focusMode,
+                                voiceEnabled = state.voiceEnabled,
+                                voiceVolume = state.voiceVolume,
+                                voiceTrackId = state.voiceTrackId,
+                                ambienceEnabled = state.ambienceEnabled,
+                                ambienceVolume = state.ambienceVolume,
+                                ambienceTrackId = state.ambienceTrackId,
                                 onPlayToggle = onPlay,
-                                elapsedMsProvider = activeElapsedProvider,
-                                presetOptions = if (!ex.isCustom) BreathingCatalog.PRESET_EXERCISES else emptyList(),
-                                onSelectPreset = if (!ex.isCustom) viewModel::selectPresetExercise else null
+                                onReset = onReset,
+                                onSetMinutes = onSetMinutes,
+                                onUpdateCustomCadence = onUpdateCustomCadence,
+                                onUpdateProgressiveLoad = onUpdateProgressiveLoad,
+                                onToggleFullscreen = onToggleFullscreen,
+                                onToggleFocus = onToggleFocus,
+                                onToggleVoice = onToggleVoice,
+                                onVoiceVolumeChange = onVoiceVolumeChange,
+                                onSelectVoiceTrack = onSelectVoiceTrack,
+                                onToggleAmbience = onToggleAmbience,
+                                onAmbienceVolumeChange = onAmbienceVolumeChange,
+                                onSelectAmbienceTrack = onSelectAmbienceTrack,
+                                elapsedMsProvider = liveElapsedProvider,
+                                activeElapsedFlow = if (isRunning) viewModel.activeDisplayElapsedMs else null,
+                                presetOptions = if (isPresetCard) BreathingCatalog.PRESET_EXERCISES else emptyList(),
+                                onSelectPreset = if (isPresetCard) onSelectPreset else null
                             )
                         }
                     }
@@ -239,14 +344,15 @@ fun BreathingStudioScreen(
             }
 
             // Combo Breathing Card
-            item(key = "card_combo_breathing", contentType = "combo_card") {
+            key("card_combo_breathing") {
                 val comboCardState = state.cards["combo-breathing"]
                     ?: CardSessionState(minutes = state.totalComboMinutes, cadence = BreathingCatalog.COMBO_EXERCISE.defaultCadence)
+                val isComboRunning = state.activeRunningId == "combo-breathing"
                 if (state.fullscreenId == "combo-breathing") {
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = BookTrialCardSurface.copy(alpha = 0.65f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, BookTrialBorder),
+                        shape = BreathingScreenCardShape,
+                        color = BreathingPlaceholderCardColor,
+                        border = BreathingBorder1dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
@@ -264,11 +370,15 @@ fun BreathingStudioScreen(
                     val onPlayCombo = remember(startOrToggleBreathing) { { startOrToggleBreathing("combo-breathing") } }
                     val onResetCombo = remember(viewModel) { { viewModel.resetCard("combo-breathing") } }
                     val onFullscreenCombo = remember(viewModel) { { viewModel.toggleFullscreen("combo-breathing") } }
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .graphicsLayer {}
+                    ) {
                         ComboBreathingCard(
                             comboSteps = state.comboSteps,
                             cardState = comboCardState,
-                            isRunning = state.activeRunningId == "combo-breathing",
+                            isRunning = isComboRunning,
                             isFullscreen = false,
                             focusMode = state.focusMode,
                             voiceEnabled = state.voiceEnabled,
@@ -279,35 +389,53 @@ fun BreathingStudioScreen(
                             ambienceTrackId = state.ambienceTrackId,
                             onPlayToggle = onPlayCombo,
                             onReset = onResetCombo,
-                            onAddStep = viewModel::addComboStep,
-                            onRemoveStep = viewModel::removeComboStep,
-                            onUpdateStepMinutes = viewModel::updateComboStepMinutes,
-                            onUpdateStepExercise = viewModel::updateComboStepExercise,
-                            onMoveStep = viewModel::moveComboStep,
-                            onSkipStep = viewModel::skipToNextComboStep,
+                            onAddStep = onAddComboStep,
+                            onRemoveStep = onRemoveComboStep,
+                            onUpdateStepMinutes = onUpdateComboStepMinutes,
+                            onUpdateStepExercise = onUpdateComboStepExercise,
+                            onMoveStep = onMoveComboStep,
+                            onSkipStep = onSkipComboStep,
                             onToggleFullscreen = onFullscreenCombo,
-                            onToggleFocus = viewModel::toggleFocusMode,
-                            onToggleVoice = viewModel::toggleVoice,
-                            onVoiceVolumeChange = viewModel::setVoiceVolume,
-                            onSelectVoiceTrack = viewModel::selectVoiceTrack,
-                            onToggleAmbience = viewModel::toggleAmbience,
-                            onAmbienceVolumeChange = viewModel::setAmbienceVolume,
-                            onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
+                            onToggleFocus = onToggleFocus,
+                            onToggleVoice = onToggleVoice,
+                            onVoiceVolumeChange = onVoiceVolumeChange,
+                            onSelectVoiceTrack = onSelectVoiceTrack,
+                            onToggleAmbience = onToggleAmbience,
+                            onAmbienceVolumeChange = onAmbienceVolumeChange,
+                            onSelectAmbienceTrack = onSelectAmbienceTrack,
                             customCadence = state.cards[BreathingCatalog.CUSTOM_EXERCISE.id]?.cadence
                                 ?: BreathingCatalog.CUSTOM_EXERCISE.defaultCadence,
-                            elapsedMsProvider = activeElapsedProvider,
+                            customProgressive = state.cards[BreathingCatalog.CUSTOM_EXERCISE.id]?.progressive
+                                ?: ProgressiveLoadConfig(),
+                            elapsedMsProvider = liveElapsedProvider,
+                            activeElapsedFlow = if (isComboRunning) viewModel.activeDisplayElapsedMs else null,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
 
-            // Weekly Practice Analytics Bar Chart (hidden in Focus Mode)
+            // Practice Calendar Streak + Weekly Practice Analytics (hidden in Focus Mode)
             if (!state.focusMode) {
-                item(key = "weekly_analytics", contentType = "weekly_analytics") {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        WeeklyBreathingAnalyticsCard(weeklyHistory = state.weeklyHistory)
-                    }
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .graphicsLayer {}
+                ) {
+                    BreathingPracticeCalendarCard(
+                        practiceHistoryMap = state.practiceHistoryMap,
+                        totalCompletedSessions = state.totalCompletedSessions,
+                        totalCompletedMinutes = state.totalCompletedMinutes,
+                        currentStreak = state.currentPracticeStreak,
+                        longestStreak = state.longestPracticeStreak
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .graphicsLayer {}
+                ) {
+                    WeeklyBreathingAnalyticsCard(weeklyHistory = state.weeklyHistory)
                 }
             }
         }
@@ -329,12 +457,14 @@ fun BreathingStudioScreen(
             BackHandler {
                 viewModel.toggleFullscreen(null)
             }
-            val targetTheme = if (fsExercise.id == "combo-breathing") {
+            val isFsRunning = state.activeRunningId == fsExercise.id
+            val isComboFs = fsExercise.id == "combo-breathing"
+            val targetTheme = if (isComboFs) {
                 BreathMath.resolveComboState(state.comboSteps, fsCardState.elapsedMs).activeExercise.theme
             } else {
                 fsExercise.theme
             }
-            val theme = rememberAnimatedBreathingTheme(targetTheme)
+            val theme = if (isComboFs) rememberAnimatedBreathingTheme(targetTheme) else targetTheme
             val fsBackgroundBrush = remember(theme.surfaceTop, theme.surfaceMid, theme.surfaceBottom) {
                 Brush.verticalGradient(
                     colors = listOf(theme.surfaceTop, theme.surfaceMid, theme.surfaceBottom)
@@ -347,17 +477,18 @@ fun BreathingStudioScreen(
                     .safeDrawingPadding()
             ) {
                 val viewportHeight = maxHeight
+                val scrollState = rememberScrollState()
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .then(if (state.focusMode) Modifier else Modifier.verticalScroll(scrollState))
                 ) {
-                    if (fsExercise.id == "combo-breathing") {
+                    if (isComboFs) {
                         ComboBreathingCard(
                             comboSteps = state.comboSteps,
                             cardState = fsCardState,
-                            isRunning = state.activeRunningId == fsExercise.id,
+                            isRunning = isFsRunning,
                             isFullscreen = true,
                             focusMode = state.focusMode,
                             voiceEnabled = state.voiceEnabled,
@@ -368,32 +499,36 @@ fun BreathingStudioScreen(
                             ambienceTrackId = state.ambienceTrackId,
                             onPlayToggle = { startOrToggleBreathing(fsExercise.id) },
                             onReset = { viewModel.resetCard(fsExercise.id) },
-                            onAddStep = viewModel::addComboStep,
-                            onRemoveStep = viewModel::removeComboStep,
-                            onUpdateStepMinutes = viewModel::updateComboStepMinutes,
-                            onUpdateStepExercise = viewModel::updateComboStepExercise,
-                            onMoveStep = viewModel::moveComboStep,
-                            onSkipStep = viewModel::skipToNextComboStep,
+                            onAddStep = onAddComboStep,
+                            onRemoveStep = onRemoveComboStep,
+                            onUpdateStepMinutes = onUpdateComboStepMinutes,
+                            onUpdateStepExercise = onUpdateComboStepExercise,
+                            onMoveStep = onMoveComboStep,
+                            onSkipStep = onSkipComboStep,
                             onToggleFullscreen = { viewModel.toggleFullscreen(null) },
-                            onToggleFocus = viewModel::toggleFocusMode,
-                            onToggleVoice = viewModel::toggleVoice,
-                            onVoiceVolumeChange = viewModel::setVoiceVolume,
-                            onSelectVoiceTrack = viewModel::selectVoiceTrack,
-                            onToggleAmbience = viewModel::toggleAmbience,
-                            onAmbienceVolumeChange = viewModel::setAmbienceVolume,
-                            onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
+                            onToggleFocus = onToggleFocus,
+                            onToggleVoice = onToggleVoice,
+                            onVoiceVolumeChange = onVoiceVolumeChange,
+                            onSelectVoiceTrack = onSelectVoiceTrack,
+                            onToggleAmbience = onToggleAmbience,
+                            onAmbienceVolumeChange = onAmbienceVolumeChange,
+                            onSelectAmbienceTrack = onSelectAmbienceTrack,
                             customCadence = state.cards[BreathingCatalog.CUSTOM_EXERCISE.id]?.cadence
                                 ?: BreathingCatalog.CUSTOM_EXERCISE.defaultCadence,
-                            elapsedMsProvider = activeElapsedProvider,
+                            customProgressive = state.cards[BreathingCatalog.CUSTOM_EXERCISE.id]?.progressive
+                                ?: ProgressiveLoadConfig(),
+                            elapsedMsProvider = liveElapsedProvider,
+                            activeElapsedFlow = if (isFsRunning) viewModel.activeDisplayElapsedMs else null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = viewportHeight)
                         )
                     } else {
+                        val isFsPreset = BreathingCatalog.PRESET_EXERCISES.any { it.id == fsExercise.id }
                         BreathingExerciseCard(
                             exercise = fsExercise,
                             cardState = fsCardState,
-                            isRunning = state.activeRunningId == fsExercise.id,
+                            isRunning = isFsRunning,
                             isFullscreen = true,
                             focusMode = state.focusMode,
                             voiceEnabled = state.voiceEnabled,
@@ -408,17 +543,21 @@ fun BreathingStudioScreen(
                             onUpdateCustomCadence = { field, secs ->
                                 viewModel.updateCustomCadence(fsExercise.id, field, secs)
                             },
+                            onUpdateProgressiveLoad = { prog ->
+                                viewModel.updateProgressiveLoad(fsExercise.id, prog)
+                            },
                             onToggleFullscreen = { viewModel.toggleFullscreen(null) },
-                            onToggleFocus = viewModel::toggleFocusMode,
-                            onToggleVoice = viewModel::toggleVoice,
-                            onVoiceVolumeChange = viewModel::setVoiceVolume,
-                            onSelectVoiceTrack = viewModel::selectVoiceTrack,
-                            onToggleAmbience = viewModel::toggleAmbience,
-                            onAmbienceVolumeChange = viewModel::setAmbienceVolume,
-                            onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
-                            presetOptions = if (!fsExercise.isCustom) BreathingCatalog.PRESET_EXERCISES else emptyList(),
-                            onSelectPreset = if (!fsExercise.isCustom) viewModel::selectPresetExercise else null,
-                            elapsedMsProvider = activeElapsedProvider,
+                            onToggleFocus = onToggleFocus,
+                            onToggleVoice = onToggleVoice,
+                            onVoiceVolumeChange = onVoiceVolumeChange,
+                            onSelectVoiceTrack = onSelectVoiceTrack,
+                            onToggleAmbience = onToggleAmbience,
+                            onAmbienceVolumeChange = onAmbienceVolumeChange,
+                            onSelectAmbienceTrack = onSelectAmbienceTrack,
+                            presetOptions = if (isFsPreset) BreathingCatalog.PRESET_EXERCISES else emptyList(),
+                            onSelectPreset = if (isFsPreset) onSelectPreset else null,
+                            elapsedMsProvider = liveElapsedProvider,
+                            activeElapsedFlow = if (isFsRunning) viewModel.activeDisplayElapsedMs else null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = viewportHeight)
@@ -434,21 +573,41 @@ fun BreathingStudioScreen(
 private fun BreathingGridCardSlot(
     exercise: BreathingExerciseSpec,
     cardState: CardSessionState,
-    state: BreathingStudioUiState,
-    viewModel: BreathingViewModel,
+    isRunning: Boolean,
+    isFullscreen: Boolean,
+    focusMode: Boolean,
+    voiceEnabled: Boolean,
+    voiceVolume: Float,
+    voiceTrackId: String,
+    ambienceEnabled: Boolean,
+    ambienceVolume: Float,
+    ambienceTrackId: String,
     onPlayToggle: () -> Unit,
+    onReset: () -> Unit,
+    onSetMinutes: (Int) -> Unit,
+    onUpdateCustomCadence: (CadenceField, Int) -> Unit,
+    onUpdateProgressiveLoad: (ProgressiveLoadConfig) -> Unit,
+    onToggleFullscreen: () -> Unit,
+    onToggleFocus: () -> Unit,
+    onToggleVoice: () -> Unit,
+    onVoiceVolumeChange: (Float) -> Unit,
+    onSelectVoiceTrack: (String) -> Unit,
+    onToggleAmbience: () -> Unit,
+    onAmbienceVolumeChange: (Float) -> Unit,
+    onSelectAmbienceTrack: (String) -> Unit,
     elapsedMsProvider: () -> Long,
+    activeElapsedFlow: StateFlow<Long>? = null,
     presetOptions: List<BreathingExerciseSpec> = emptyList(),
     onSelectPreset: ((String) -> Unit)? = null
 ) {
-    if (state.fullscreenId == exercise.id) {
+    if (isFullscreen) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = BookTrialCardSurface.copy(alpha = 0.65f),
+            shape = BreathingScreenCardShape,
+            color = BreathingPlaceholderCardColor,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 380.dp)
-                .border(1.dp, BookTrialBorder, RoundedCornerShape(24.dp))
+                .border(1.dp, BookTrialBorder, BreathingScreenCardShape)
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(24.dp)) {
                 Text(
@@ -460,43 +619,35 @@ private fun BreathingGridCardSlot(
             }
         }
     } else {
-        val onReset = remember(viewModel, exercise.id) { { viewModel.resetCard(exercise.id) } }
-        val onSetMinutes: (Int) -> Unit = remember(viewModel, exercise.id) {
-            { mins -> viewModel.setCardMinutes(exercise.id, mins) }
-        }
-        val onUpdateCustomCadence: (CadenceField, Int) -> Unit = remember(viewModel, exercise.id) {
-            { field, secs -> viewModel.updateCustomCadence(exercise.id, field, secs) }
-        }
-        val onToggleFullscreen = remember(viewModel, exercise.id) {
-            { viewModel.toggleFullscreen(exercise.id) }
-        }
         BreathingExerciseCard(
             exercise = exercise,
             cardState = cardState,
-            isRunning = state.activeRunningId == exercise.id,
+            isRunning = isRunning,
             isFullscreen = false,
-            focusMode = state.focusMode,
-            voiceEnabled = state.voiceEnabled,
-            voiceVolume = state.voiceVolume,
-            voiceTrackId = state.voiceTrackId,
-            ambienceEnabled = state.ambienceEnabled,
-            ambienceVolume = state.ambienceVolume,
-            ambienceTrackId = state.ambienceTrackId,
+            focusMode = focusMode,
+            voiceEnabled = voiceEnabled,
+            voiceVolume = voiceVolume,
+            voiceTrackId = voiceTrackId,
+            ambienceEnabled = ambienceEnabled,
+            ambienceVolume = ambienceVolume,
+            ambienceTrackId = ambienceTrackId,
             onPlayToggle = onPlayToggle,
             onReset = onReset,
             onSetMinutes = onSetMinutes,
             onUpdateCustomCadence = onUpdateCustomCadence,
+            onUpdateProgressiveLoad = onUpdateProgressiveLoad,
             onToggleFullscreen = onToggleFullscreen,
-            onToggleFocus = viewModel::toggleFocusMode,
-            onToggleVoice = viewModel::toggleVoice,
-            onVoiceVolumeChange = viewModel::setVoiceVolume,
-            onSelectVoiceTrack = viewModel::selectVoiceTrack,
-            onToggleAmbience = viewModel::toggleAmbience,
-            onAmbienceVolumeChange = viewModel::setAmbienceVolume,
-            onSelectAmbienceTrack = viewModel::selectAmbienceTrack,
+            onToggleFocus = onToggleFocus,
+            onToggleVoice = onToggleVoice,
+            onVoiceVolumeChange = onVoiceVolumeChange,
+            onSelectVoiceTrack = onSelectVoiceTrack,
+            onToggleAmbience = onToggleAmbience,
+            onAmbienceVolumeChange = onAmbienceVolumeChange,
+            onSelectAmbienceTrack = onSelectAmbienceTrack,
             presetOptions = presetOptions,
             onSelectPreset = onSelectPreset,
             elapsedMsProvider = elapsedMsProvider,
+            activeElapsedFlow = activeElapsedFlow,
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -521,48 +672,11 @@ private fun BreathingHeroSection(
     onSelectAmbienceTrack: (String) -> Unit,
     onToggleFocus: () -> Unit
 ) {
-    val heroBackgroundBrush = remember {
-        Brush.linearGradient(
-            colors = listOf(BookTrialHeroGlow, BookTrialCream, BookTrialCreamDeep)
-        )
-    }
-    val chooseExerciseText = remember {
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = BookTrialInk)) {
-                append("Choose Your Breathing Exercise: ")
-            }
-            append("Discover different breathing techniques to suit your mood and wellness goals.")
-        }
-    }
-    val ambienceText = remember {
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = BookTrialInk)) {
-                append("Soothing Background Ambience: ")
-            }
-            append("Pair your practice with calming ambient music and relaxing sounds.")
-        }
-    }
-    val focusModeText = remember {
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = BookTrialInk)) {
-                append("Focus Mode: ")
-            }
-            append("Minimize distractions and stay present with your breathing.")
-        }
-    }
-    val fullscreenModeText = remember {
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = BookTrialInk)) {
-                append("Full-Screen Mode: ")
-            }
-            append("Enjoy an immersive, distraction-free breathing experience.")
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(heroBackgroundBrush)
+            .background(BreathingHeroBgBrush)
+            .graphicsLayer {}
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -590,9 +704,9 @@ private fun BreathingHeroSection(
 
                 Surface(
                     onClick = onCallStudio,
-                    shape = RoundedCornerShape(999.dp),
+                    shape = BreathingHeroPillShape,
                     color = BookTrialCardSurface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, BookTrialBorder),
+                    border = BreathingBorder1dp,
                     modifier = Modifier
                         .heightIn(min = 40.dp)
                         .testTag("breathing_call_studio_button")
@@ -619,7 +733,7 @@ private fun BreathingHeroSection(
             }
 
             Text(
-                text = "Breathe with Rhythm and Calm Your Mind",
+                text = "Breathe with rhythm and calm your mind.",
                 fontFamily = CormorantGaramondFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 32.sp,
@@ -628,59 +742,14 @@ private fun BreathingHeroSection(
                 color = BookTrialInk
             )
 
-            AnimatedVisibility(visible = !focusMode) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Find your inner peace, one breath at a time. Explore a variety of guided breathing exercises designed to reduce stress, improve focus, and bring balance to your mind and body.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BookTrialInkSoft,
-                        lineHeight = 21.sp
-                    )
-                    Text(
-                        text = chooseExerciseText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BookTrialInkSoft,
-                        lineHeight = 21.sp
-                    )
-                    Text(
-                        text = ambienceText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BookTrialInkSoft,
-                        lineHeight = 21.sp
-                    )
-                    Text(
-                        text = focusModeText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BookTrialInkSoft,
-                        lineHeight = 21.sp
-                    )
-                    Text(
-                        text = fullscreenModeText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BookTrialInkSoft,
-                        lineHeight = 21.sp
-                    )
-                    Text(
-                        text = "Take a deep breath, slow down, and reconnect with yourself. Your moment of calm starts here.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = BookTrialClayDark,
-                        lineHeight = 21.sp
-                    )
-                }
-            }
-
             // Audio Controls Bar
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = BreathingHeroBarShape,
                 color = BookTrialCardSurface,
-                shadowElevation = 3.dp,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BookTrialBorder, RoundedCornerShape(20.dp))
+                    .border(1.dp, BookTrialBorder, BreathingHeroBarShape)
                     .testTag("breathing_audio_controls_card")
             ) {
                 Column(
@@ -703,7 +772,7 @@ private fun BreathingHeroSection(
                         )
                         Surface(
                             onClick = onToggleFocus,
-                            shape = RoundedCornerShape(999.dp),
+                            shape = BreathingHeroPillShape,
                             color = if (focusMode) BookTrialClay else BookTrialCardSurface,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
@@ -801,15 +870,15 @@ private fun VoiceAudioTile(
     onSelectVoiceTrack: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
-    val selectedTrack = BreathingCatalog.VOICE_GUIDANCE_TRACKS.firstOrNull { it.id == voiceTrackId }
-        ?: BreathingCatalog.VOICE_GUIDANCE_TRACKS.first()
+    val selectedTrack = remember(voiceTrackId) {
+        BreathingCatalog.BREATHING_VOICE_TRACKS.firstOrNull { it.id == voiceTrackId }
+            ?: BreathingCatalog.BREATHING_VOICE_TRACKS.first()
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(BookTrialSurfaceHover)
+            .background(BookTrialSurfaceHover, BreathingHeroTileShape)
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Row(
@@ -819,9 +888,9 @@ private fun VoiceAudioTile(
         ) {
             Surface(
                 onClick = onToggleVoice,
-                shape = RoundedCornerShape(999.dp),
+                shape = BreathingHeroPillShape,
                 color = if (voiceEnabled) BookTrialClay else BookTrialCardSurface,
-                border = if (voiceEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, BookTrialBorder),
+                border = if (voiceEnabled) null else BreathingBorder1dp,
                 modifier = Modifier
                     .heightIn(min = 40.dp)
                     .testTag("btn_voice_toggle")
@@ -869,76 +938,44 @@ private fun VoiceAudioTile(
             )
         }
 
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 42.dp)
+                .clip(BreathingHeroDropdownShape)
+                .background(BookTrialCardSurface)
+                .border(1.dp, BookTrialBorder, BreathingHeroDropdownShape)
+                .clickable { onSelectVoiceTrack(selectedTrack.id) }
+                .padding(horizontal = 10.dp, vertical = 8.dp)
+                .testTag("select_voice_guidance_track")
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 42.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(BookTrialCardSurface)
-                    .border(1.dp, BookTrialBorder, RoundedCornerShape(10.dp))
-                    .clickable { menuExpanded = true }
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .testTag("select_voice_guidance_track")
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = "Voice:",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = BookTrialClayDark
-                    )
-                    Text(
-                        text = selectedTrack.name,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = BookTrialInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = "Pick voice guidance sound",
-                    tint = BookTrialInkSoft,
-                    modifier = Modifier.size(18.dp)
+                Text(
+                    text = "Voice:",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = BookTrialClayDark
+                )
+                Text(
+                    text = selectedTrack.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = BookTrialInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false }
-            ) {
-                BreathingCatalog.VOICE_GUIDANCE_TRACKS.forEachIndexed { idx, track ->
-                    DropdownMenuItem(
-                        text = {
-                            Column {
-                                Text(
-                                    text = "${idx + 1}. ${track.name}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (track.id == voiceTrackId) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (track.id == voiceTrackId) BookTrialClayDark else BookTrialInk
-                                )
-                                Text(
-                                    text = track.subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = BookTrialInkSoft
-                                )
-                            }
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onSelectVoiceTrack(track.id)
-                        }
-                    )
-                }
-            }
+            Text(
+                text = "Default",
+                style = MaterialTheme.typography.labelSmall,
+                color = BookTrialInkSoft
+            )
         }
     }
 }
@@ -954,15 +991,15 @@ private fun AmbienceAudioTile(
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    val selectedIdx = BreathingCatalog.AMBIENCE_TRACKS.indexOfFirst { it.id == ambienceTrackId }
-        .coerceAtLeast(0)
+    val selectedIdx = remember(ambienceTrackId) {
+        BreathingCatalog.AMBIENCE_TRACKS.indexOfFirst { it.id == ambienceTrackId }.coerceAtLeast(0)
+    }
     val selectedTrack = BreathingCatalog.AMBIENCE_TRACKS[selectedIdx]
 
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(BookTrialSurfaceHover)
+            .background(BookTrialSurfaceHover, BreathingHeroTileShape)
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Row(
@@ -972,9 +1009,9 @@ private fun AmbienceAudioTile(
         ) {
             Surface(
                 onClick = onToggleAmbience,
-                shape = RoundedCornerShape(999.dp),
+                shape = BreathingHeroPillShape,
                 color = if (ambienceEnabled) BookTrialInk else BookTrialCardSurface,
-                border = if (ambienceEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, BookTrialBorder),
+                border = if (ambienceEnabled) null else BreathingBorder1dp,
                 modifier = Modifier
                     .heightIn(min = 40.dp)
                     .testTag("btn_ambience_toggle")
@@ -1029,9 +1066,9 @@ private fun AmbienceAudioTile(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 42.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(BreathingHeroDropdownShape)
                     .background(BookTrialCardSurface)
-                    .border(1.dp, BookTrialBorder, RoundedCornerShape(10.dp))
+                    .border(1.dp, BookTrialBorder, BreathingHeroDropdownShape)
                     .clickable { menuExpanded = true }
                     .padding(horizontal = 10.dp, vertical = 8.dp)
                     .testTag("select_ambience_track")
@@ -1064,32 +1101,34 @@ private fun AmbienceAudioTile(
                 )
             }
 
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false }
-            ) {
-                BreathingCatalog.AMBIENCE_TRACKS.forEachIndexed { idx, track ->
-                    DropdownMenuItem(
-                        text = {
-                            Column {
-                                Text(
-                                    text = "${idx + 1}. ${track.name}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (track.id == ambienceTrackId) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (track.id == ambienceTrackId) BookTrialClayDark else BookTrialInk
-                                )
-                                Text(
-                                    text = track.subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = BookTrialInkSoft
-                                )
+            if (menuExpanded) {
+                DropdownMenu(
+                    expanded = true,
+                    onDismissRequest = { menuExpanded = false }
+                ) {
+                    BreathingCatalog.AMBIENCE_TRACKS.forEachIndexed { idx, track ->
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(
+                                        text = "${idx + 1}. ${track.name}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (track.id == ambienceTrackId) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (track.id == ambienceTrackId) BookTrialClayDark else BookTrialInk
+                                    )
+                                    Text(
+                                        text = track.subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = BookTrialInkSoft
+                                    )
+                                }
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onSelectAmbienceTrack(track.id)
                             }
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onSelectAmbienceTrack(track.id)
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }

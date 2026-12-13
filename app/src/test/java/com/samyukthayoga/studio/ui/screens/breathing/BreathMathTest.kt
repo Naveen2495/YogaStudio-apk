@@ -2,6 +2,7 @@ package com.samyukthayoga.studio.ui.screens.breathing
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import java.time.LocalDate
 
 class BreathMathTest {
 
@@ -203,5 +204,91 @@ class BreathMathTest {
         // Beyond total: 420_000ms
         val finished = BreathMath.resolveComboState(steps, 420_000L)
         assertThat(finished.isAllFinished).isTrue()
+    }
+
+    @Test
+    fun newPresets_haveRequestedCadencesInGuidedPresetCard() {
+        val presetsById = BreathingCatalog.PRESET_EXERCISES.associateBy { it.id }
+        assertThat(presetsById.keys).containsAtLeast(
+            "harmony-7-7",
+            "clear-mind-3-9",
+            "calming-6-9",
+            "anti-stress-9-2"
+        )
+        assertThat(presetsById["harmony-7-7"]!!.name).isEqualTo("7-7 Breathing")
+        assertThat(presetsById["clear-mind-3-9"]!!.name).isEqualTo("3-9 Breathing")
+        assertThat(presetsById["calming-6-9"]!!.name).isEqualTo("6-9 Breathing")
+        assertThat(presetsById["anti-stress-9-2"]!!.name).isEqualTo("9-2 Breathing")
+        assertThat(presetsById["harmony-7-7"]!!.defaultCadence).isEqualTo(BreathCadence(7, 0, 7, 0))
+        assertThat(presetsById["clear-mind-3-9"]!!.defaultCadence).isEqualTo(BreathCadence(3, 0, 9, 0))
+        assertThat(presetsById["calming-6-9"]!!.defaultCadence).isEqualTo(BreathCadence(6, 0, 9, 0))
+        assertThat(presetsById["anti-stress-9-2"]!!.defaultCadence).isEqualTo(BreathCadence(9, 0, 2, 0))
+    }
+
+    @Test
+    fun progressiveLoad_exponentiallyIncreasesEachBreathUpToCap() {
+        val base = BreathCadence(inhale = 4, holdIn = 0, exhale = 6, holdOut = 0) // 10s cycle
+        val prog = ProgressiveLoadConfig(
+            enabled = true,
+            growthPercentPerCycle = 20, // 1.2x per breath
+            maxScaleMultiplier = 1.5f,
+            target = ProgressiveTarget.ALL
+        )
+
+        // Cycle 0: 0..10s (scale 1.0x -> In 4s, Out 6s)
+        val c0 = BreathMath.computeSnapshot(
+            CardSessionState(minutes = 5, cadence = base, progressive = prog, elapsedMs = 2_000L)
+        )
+        assertThat(c0.cycleCount).isEqualTo(1)
+        assertThat(c0.activeCycleScale).isWithin(0.001f).of(1.0f)
+        assertThat(c0.phase).isEqualTo(BreathPhase.INHALE)
+        assertThat(c0.cycleSec).isWithin(0.01f).of(10f)
+
+        // Cycle 1: 10..22s (scale 1.2x -> In 4.8s, Out 7.2s = 12s)
+        val c1 = BreathMath.computeSnapshot(
+            CardSessionState(minutes = 5, cadence = base, progressive = prog, elapsedMs = 15_000L)
+        )
+        assertThat(c1.cycleCount).isEqualTo(2)
+        assertThat(c1.activeCycleScale).isWithin(0.001f).of(1.2f)
+        assertThat(c1.phase).isEqualTo(BreathPhase.EXHALE)
+        assertThat(c1.cycleSec).isWithin(0.01f).of(12f)
+
+        // Cycle 2: 22..36.4s (scale 1.44x -> 14.4s)
+        val c2 = BreathMath.computeSnapshot(
+            CardSessionState(minutes = 5, cadence = base, progressive = prog, elapsedMs = 23_000L)
+        )
+        assertThat(c2.cycleCount).isEqualTo(3)
+        assertThat(c2.activeCycleScale).isWithin(0.001f).of(1.44f)
+        assertThat(c2.cycleSec).isWithin(0.01f).of(14.4f)
+
+        // Cycle 3+: capped at 1.5x (1.2^3 = 1.728 -> capped to 1.5x -> 15s)
+        val c3 = BreathMath.computeSnapshot(
+            CardSessionState(minutes = 5, cadence = base, progressive = prog, elapsedMs = 37_000L)
+        )
+        assertThat(c3.cycleCount).isEqualTo(4)
+        assertThat(c3.activeCycleScale).isWithin(0.001f).of(1.5f)
+        assertThat(c3.cycleSec).isWithin(0.01f).of(15f)
+    }
+
+    @Test
+    fun breathingPracticeStatsHelper_computesActiveAndLongestStreaksAccurately() {
+        val today = LocalDate.of(2026, 12, 4)
+        val dates = setOf(
+            today.minusDays(10),
+            today.minusDays(9),
+            today.minusDays(8),
+            today.minusDays(7), // 4-day historical run
+            today.minusDays(2),
+            today.minusDays(1),
+            today // 3-day active run
+        )
+
+        assertThat(BreathingPracticeStatsHelper.computeActiveStreak(dates, today)).isEqualTo(3)
+        assertThat(BreathingPracticeStatsHelper.computeLongestStreak(dates.sorted())).isEqualTo(4)
+
+        // Broken streak when neither today nor yesterday practiced
+        val brokenDates = setOf(today.minusDays(3), today.minusDays(2))
+        assertThat(BreathingPracticeStatsHelper.computeActiveStreak(brokenDates, today)).isEqualTo(0)
+        assertThat(BreathingPracticeStatsHelper.computeLongestStreak(brokenDates.sorted())).isEqualTo(2)
     }
 }

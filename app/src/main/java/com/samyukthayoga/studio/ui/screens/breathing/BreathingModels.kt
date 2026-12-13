@@ -2,6 +2,7 @@ package com.samyukthayoga.studio.ui.screens.breathing
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.ceil
@@ -9,6 +10,8 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
 
 enum class BreathPhase(
     val label: String,
@@ -148,7 +151,10 @@ data class ComboRuntimeSnapshot(
     val stepElapsedMs: Long,
     val stepTotalMs: Long,
     val stepRemainingMs: Long,
-    val isAllFinished: Boolean
+    val isAllFinished: Boolean,
+    val isInTransitionGap: Boolean = false,
+    val gapRemainingMs: Long = 0L,
+    val nextExercise: BreathingExerciseSpec? = null
 )
 
 @Immutable
@@ -158,10 +164,46 @@ data class AmbienceTrackSpec(
     val subtitle: String
 )
 
+enum class ProgressiveTarget(val label: String) {
+    ALL("All Phases"),
+    INHALE_EXHALE("In & Out"),
+    EXHALE_ONLY("Exhale"),
+    HOLDS_ONLY("Holds")
+}
+
+@Immutable
+data class ProgressiveLoadConfig(
+    val enabled: Boolean = false,
+    val growthPercentPerCycle: Int = 10,
+    val maxScaleMultiplier: Float = 2.5f,
+    val target: ProgressiveTarget = ProgressiveTarget.ALL
+) {
+    fun normalized(): ProgressiveLoadConfig = copy(
+        growthPercentPerCycle = growthPercentPerCycle.coerceIn(2, 50),
+        maxScaleMultiplier = maxScaleMultiplier.coerceIn(1.25f, 5.0f)
+    )
+}
+
+@Immutable
+data class ProgressivePhaseSegment(
+    val phase: BreathPhase,
+    val durationSec: Double
+)
+
+@Immutable
+data class ProgressiveCycleWindow(
+    val cycleIndex: Int,
+    val startSec: Double,
+    val durationSec: Double,
+    val scaleFactor: Double,
+    val phases: List<ProgressivePhaseSegment>
+)
+
 @Immutable
 data class CardSessionState(
     val minutes: Int,
     val cadence: BreathCadence,
+    val progressive: ProgressiveLoadConfig = ProgressiveLoadConfig(),
     val elapsedMs: Long = 0L,
     val isCompleted: Boolean = false,
     val lastPhase: BreathPhase? = null,
@@ -177,15 +219,63 @@ data class BreathSnapshot(
     val cycleSec: Float,
     val phases: List<PhaseSegment>,
     val sipStep: Int? = null,
-    val cueKey: String = phase.name
+    val cueKey: String = phase.name,
+    val activeCycleScale: Float = 1f,
+    val activeCyclePhases: List<ProgressivePhaseSegment> = phases.map {
+        ProgressivePhaseSegment(it.phase, it.durationSec.toDouble())
+    }
 )
 
 @Immutable
 data class DailyBreathingStat(
     val dateKey: String,
     val dayLabel: String,
-    val minutes: Int
+    val minutes: Int,
+    val sessions: Int = 0
 )
+
+@Immutable
+data class BreathingDayPracticeRecord(
+    val dateKey: String,
+    val sessions: Int,
+    val minutes: Int,
+    val exerciseNames: List<String> = emptyList()
+)
+
+object BreathingPracticeStatsHelper {
+    fun computeActiveStreak(
+        practicedDates: Set<LocalDate>,
+        today: LocalDate = LocalDate.now()
+    ): Int {
+        if (practicedDates.isEmpty()) return 0
+        var cursor = when {
+            today in practicedDates -> today
+            today.minusDays(1) in practicedDates -> today.minusDays(1)
+            else -> return 0
+        }
+        var streak = 0
+        while (cursor in practicedDates) {
+            streak++
+            cursor = cursor.minusDays(1)
+        }
+        return streak
+    }
+
+    fun computeLongestStreak(sortedDatesAsc: List<LocalDate>): Int {
+        if (sortedDatesAsc.isEmpty()) return 0
+        var longest = 1
+        var current = 1
+        for (i in 1 until sortedDatesAsc.size) {
+            if (sortedDatesAsc[i] == sortedDatesAsc[i - 1].plusDays(1)) {
+                current++
+                if (current > longest) longest = current
+            } else if (sortedDatesAsc[i] != sortedDatesAsc[i - 1]) {
+                current = 1
+            }
+        }
+        return longest
+    }
+}
 
 typealias VoiceGuidanceTrackSpec = AmbienceTrackSpec
 
@@ -193,24 +283,18 @@ object BreathingCatalog {
     val AMBIENCE_TRACKS: List<AmbienceTrackSpec> = listOf(
         AmbienceTrackSpec("432hz-tanpura", "432 Hz Tanpura Drone", "Warm meditative strings"),
         AmbienceTrackSpec("ocean-waves", "Gentle Ocean Tide", "Slow rolling surf"),
-        AmbienceTrackSpec("forest-rain", "Soft Forest Rain", "Steady rainfall canopy"),
         AmbienceTrackSpec("tibetan-bowls", "Tibetan Singing Bowls", "Harmonic bronze resonance"),
-        AmbienceTrackSpec("theta-binaural", "Deep Theta (6 Hz)", "Stereo meditative drift"),
         AmbienceTrackSpec("alpha-calm", "Alpha Flow (10 Hz)", "Calm alert clarity"),
-        AmbienceTrackSpec("night-wind", "Night Meadow Breeze", "Cool evening air"),
-        AmbienceTrackSpec("bamboo-flute", "Misty Bansuri Pad", "Soft airy woodwind chord"),
-        AmbienceTrackSpec("celestial-harp", "Celestial Shimmer", "Warm angelic fifths"),
-        AmbienceTrackSpec("warm-fireplace", "Hearth Ember Glow", "Cozy hearth warmth"),
-        AmbienceTrackSpec("crystal-chimes", "Crystal Wind Chimes", "Airy harmonic bells"),
-        AmbienceTrackSpec("om-resonance", "Sacred Om Resonance", "Deep 136.1 Hz grounding")
+        AmbienceTrackSpec("celestial-harp", "Celestial Shimmer", "Warm angelic fifths")
     )
 
     val VOICE_GUIDANCE_TRACKS: List<VoiceGuidanceTrackSpec> = listOf(
-        VoiceGuidanceTrackSpec("calm-female-crystal", "Calm Female (Crystal)", "Soft crystalline tone & gentle cues"),
-        VoiceGuidanceTrackSpec("serene-female-bell", "Serene Female (Bell)", "Bright temple chime & serene cues"),
-        VoiceGuidanceTrackSpec("grounded-male-bowl", "Grounded Male (Bowl)", "Deep bronze bowl & grounded cues"),
-        VoiceGuidanceTrackSpec("gentle-male-chime", "Gentle Male (Chime)", "Mellow singing chime & steady cues"),
-        VoiceGuidanceTrackSpec("spoken-cues-only", "Spoken Cues Only", "Clear vocal phase cues without soundscape")
+        VoiceGuidanceTrackSpec("studio-multi-speaker", "Studio Voice Cues", "Guided Inhale, Hold, Exhale & Rest voice cues"),
+        VoiceGuidanceTrackSpec("gentle-male-chime", "Gentle Male (Chime)", "Mellow singing chime & steady cues")
+    )
+
+    val BREATHING_VOICE_TRACKS: List<VoiceGuidanceTrackSpec> = listOf(
+        VoiceGuidanceTrackSpec("studio-multi-speaker", "Studio Voice Cues", "Guided Inhale, Hold, Exhale & Rest voice cues")
     )
 
     val EXERCISES: List<BreathingExerciseSpec> = listOf(
@@ -308,6 +392,134 @@ object BreathingCatalog {
                 accentColor = Color(0xFF86EFAC),
                 buttonBg = Color(0xFF0F766E),
                 mutedText = Color(0xFFBFE3D7)
+            )
+        ),
+        BreathingExerciseSpec(
+            id = "harmony-7-7",
+            index = 3,
+            name = "7-7 Breathing",
+            subtitle = "Deep Rhythmic Coherence",
+            benefit = "Equal seven-second inhale and exhale settles breath rhythm and deepens calm presence.",
+            defaultCadence = BreathCadence(inhale = 7, holdIn = 0, exhale = 7, holdOut = 0),
+            defaultMinutes = 5,
+            theme = BreathingThemeTokens(
+                surfaceTop = Color(0xFF1A2216),
+                surfaceMid = Color(0xFF232E1D),
+                surfaceBottom = Color(0xFF11170E),
+                surfaceGlow = Color(0x2EA3E635),
+                strokeBg = Color(0xFF1D2618),
+                borderIdle = Color(0x40BEF264),
+                borderActive = Color(0xB8ECFCCB),
+                waveBandFill = Color(0x0CF7FEE7),
+                wavePastStart = Color(0xFF65A30D),
+                wavePastMid = Color(0xFFA3E635),
+                wavePastEnd = Color(0xFFFEF08A),
+                waveFutureStroke = Color(0x47ECFCCB),
+                orbHalo = Color(0xFFA3E635),
+                orbMid = Color(0xFFBEF264),
+                lungTop = Color(0xFFFEF08A),
+                lungMid = Color(0xFFA3E635),
+                lungBottom = Color(0xFF4D7C0F),
+                lungOutline = Color(0xFFECFCCB),
+                accentColor = Color(0xFFD9F99D),
+                buttonBg = Color(0xFF4D7C0F),
+                mutedText = Color(0xFFD7E6C4)
+            )
+        ),
+        BreathingExerciseSpec(
+            id = "clear-mind-3-9",
+            index = 4,
+            name = "3-9 Breathing",
+            subtitle = "Extended Exhale Clarity",
+            benefit = "Short three-second intake into a slow nine-second release clears mental fog and restlessness.",
+            defaultCadence = BreathCadence(inhale = 3, holdIn = 0, exhale = 9, holdOut = 0),
+            defaultMinutes = 5,
+            theme = BreathingThemeTokens(
+                surfaceTop = Color(0xFF0E2028),
+                surfaceMid = Color(0xFF142B36),
+                surfaceBottom = Color(0xFF09151B),
+                surfaceGlow = Color(0x3022D3EE),
+                strokeBg = Color(0xFF10242D),
+                borderIdle = Color(0x4067E8F9),
+                borderActive = Color(0xB8CFFAFE),
+                waveBandFill = Color(0x0CECFEFF),
+                wavePastStart = Color(0xFF0891B2),
+                wavePastMid = Color(0xFF22D3EE),
+                wavePastEnd = Color(0xFFA5F3FC),
+                waveFutureStroke = Color(0x47ECFEFF),
+                orbHalo = Color(0xFF22D3EE),
+                orbMid = Color(0xFF67E8F9),
+                lungTop = Color(0xFFCFFAFE),
+                lungMid = Color(0xFF67E8F9),
+                lungBottom = Color(0xFF0E7490),
+                lungOutline = Color(0xFFECFEFF),
+                accentColor = Color(0xFF67E8F9),
+                buttonBg = Color(0xFF0E7490),
+                mutedText = Color(0xFFC2E8EF)
+            )
+        ),
+        BreathingExerciseSpec(
+            id = "calming-6-9",
+            index = 5,
+            name = "6-9 Breathing",
+            subtitle = "Parasympathetic Softening",
+            benefit = "Measured six-second inhale and nine-second exhale quiet the stress response before rest.",
+            defaultCadence = BreathCadence(inhale = 6, holdIn = 0, exhale = 9, holdOut = 0),
+            defaultMinutes = 5,
+            theme = BreathingThemeTokens(
+                surfaceTop = Color(0xFF1E162B),
+                surfaceMid = Color(0xFF281D3A),
+                surfaceBottom = Color(0xFF140F1E),
+                surfaceGlow = Color(0x30C084FC),
+                strokeBg = Color(0xFF211830),
+                borderIdle = Color(0x40D8B4FE),
+                borderActive = Color(0xB8F3E8FF),
+                waveBandFill = Color(0x0CF5F3FF),
+                wavePastStart = Color(0xFF9333EA),
+                wavePastMid = Color(0xFFC084FC),
+                wavePastEnd = Color(0xFFFDE68A),
+                waveFutureStroke = Color(0x47F3E8FF),
+                orbHalo = Color(0xFFC084FC),
+                orbMid = Color(0xFFD8B4FE),
+                lungTop = Color(0xFFF3E8FF),
+                lungMid = Color(0xFFD8B4FE),
+                lungBottom = Color(0xFF7E22CE),
+                lungOutline = Color(0xFFFAF5FF),
+                accentColor = Color(0xFFE9D5FF),
+                buttonBg = Color(0xFF7E22CE),
+                mutedText = Color(0xFFDDD1EC)
+            )
+        ),
+        BreathingExerciseSpec(
+            id = "anti-stress-9-2",
+            index = 6,
+            name = "9-2 Breathing",
+            subtitle = "Deep Expansion Reset",
+            benefit = "Full nine-second chest expansion with a brisk two-second release relieves sluggish tension.",
+            defaultCadence = BreathCadence(inhale = 9, holdIn = 0, exhale = 2, holdOut = 0),
+            defaultMinutes = 3,
+            theme = BreathingThemeTokens(
+                surfaceTop = Color(0xFF2B1414),
+                surfaceMid = Color(0xFF391A1A),
+                surfaceBottom = Color(0xFF1D0D0D),
+                surfaceGlow = Color(0x33FB7185),
+                strokeBg = Color(0xFF2F1616),
+                borderIdle = Color(0x40FDA4AF),
+                borderActive = Color(0xB8FFE4E6),
+                waveBandFill = Color(0x0CFFF1F2),
+                wavePastStart = Color(0xFFE11D48),
+                wavePastMid = Color(0xFFFB7185),
+                wavePastEnd = Color(0xFFFED7AA),
+                waveFutureStroke = Color(0x47FFE4E6),
+                orbHalo = Color(0xFFFB7185),
+                orbMid = Color(0xFFFDA4AF),
+                lungTop = Color(0xFFFED7AA),
+                lungMid = Color(0xFFFDA4AF),
+                lungBottom = Color(0xFFBE123C),
+                lungOutline = Color(0xFFFFE4E6),
+                accentColor = Color(0xFFFECDD3),
+                buttonBg = Color(0xFFBE123C),
+                mutedText = Color(0xFFEFCFD3)
             )
         ),
         BreathingExerciseSpec(
@@ -445,7 +657,17 @@ object BreathingCatalog {
     )
 
     val PRESET_EXERCISES: List<BreathingExerciseSpec> by lazy {
-        EXERCISES.filter { !it.isCustom && !it.isCombo }
+        EXERCISES.filter {
+            !it.isCustom && !it.isCombo && it.patternType == BreathPatternType.STANDARD
+        }
+    }
+
+    val TRIPLE_EXERCISE: BreathingExerciseSpec by lazy {
+        EXERCISES.first { it.id == "triple-breath" }
+    }
+
+    val DOUBLE_EXERCISE: BreathingExerciseSpec by lazy {
+        EXERCISES.first { it.id == "double-breath" }
     }
 
     val CUSTOM_EXERCISE: BreathingExerciseSpec by lazy {
@@ -465,11 +687,207 @@ object BreathMath {
         if (cadence.holdOut > 0) add(PhaseSegment(BreathPhase.HOLD_OUT, cadence.holdOut))
     }
 
+    fun scaleFactorForCycle(cycleIndex: Int, progressive: ProgressiveLoadConfig): Double {
+        if (!progressive.enabled || cycleIndex <= 0) return 1.0
+        val normalized = progressive.normalized()
+        val rate = 1.0 + (normalized.growthPercentPerCycle / 100.0)
+        val maxCap = normalized.maxScaleMultiplier.toDouble()
+        return min(maxCap, rate.pow(cycleIndex.toDouble()))
+    }
+
+    fun isPhaseTargeted(phase: BreathPhase, target: ProgressiveTarget): Boolean = when (target) {
+        ProgressiveTarget.ALL -> true
+        ProgressiveTarget.INHALE_EXHALE -> phase == BreathPhase.INHALE || phase == BreathPhase.EXHALE
+        ProgressiveTarget.EXHALE_ONLY -> phase == BreathPhase.EXHALE
+        ProgressiveTarget.HOLDS_ONLY -> phase == BreathPhase.HOLD_IN || phase == BreathPhase.HOLD_OUT
+    }
+
+    fun getCyclePhases(
+        cadence: BreathCadence,
+        cycleIndex: Int,
+        progressive: ProgressiveLoadConfig = ProgressiveLoadConfig()
+    ): List<ProgressivePhaseSegment> {
+        val factor = scaleFactorForCycle(cycleIndex, progressive)
+        return buildList {
+            if (cadence.inhale > 0) {
+                val mult = if (progressive.enabled && isPhaseTargeted(BreathPhase.INHALE, progressive.target)) factor else 1.0
+                add(ProgressivePhaseSegment(BreathPhase.INHALE, cadence.inhale * mult))
+            }
+            if (cadence.holdIn > 0) {
+                val mult = if (progressive.enabled && isPhaseTargeted(BreathPhase.HOLD_IN, progressive.target)) factor else 1.0
+                add(ProgressivePhaseSegment(BreathPhase.HOLD_IN, cadence.holdIn * mult))
+            }
+            if (cadence.exhale > 0) {
+                val mult = if (progressive.enabled && isPhaseTargeted(BreathPhase.EXHALE, progressive.target)) factor else 1.0
+                add(ProgressivePhaseSegment(BreathPhase.EXHALE, cadence.exhale * mult))
+            }
+            if (cadence.holdOut > 0) {
+                val mult = if (progressive.enabled && isPhaseTargeted(BreathPhase.HOLD_OUT, progressive.target)) factor else 1.0
+                add(ProgressivePhaseSegment(BreathPhase.HOLD_OUT, cadence.holdOut * mult))
+            }
+        }
+    }
+
+    fun resolveCycleAtTime(
+        timeSec: Double,
+        cadence: BreathCadence,
+        progressive: ProgressiveLoadConfig = ProgressiveLoadConfig()
+    ): Pair<ProgressiveCycleWindow, Double> {
+        val basePhases = getCyclePhases(cadence, 0, ProgressiveLoadConfig())
+        val baseCycleDur = max(2.0, basePhases.sumOf { it.durationSec })
+        if (!progressive.enabled || timeSec < 0.0) {
+            val cycleIdx = if (timeSec < 0.0) {
+                floor(timeSec / baseCycleDur).toInt()
+            } else {
+                floor(timeSec / baseCycleDur).toInt()
+            }
+            val startSec = cycleIdx * baseCycleDur
+            val pos = ((timeSec % baseCycleDur) + baseCycleDur) % baseCycleDur
+            return ProgressiveCycleWindow(
+                cycleIndex = cycleIdx,
+                startSec = startSec,
+                durationSec = baseCycleDur,
+                scaleFactor = 1.0,
+                phases = basePhases
+            ) to pos
+        }
+
+        val normalized = progressive.normalized()
+        val maxCap = normalized.maxScaleMultiplier.toDouble()
+        var idx = 0
+        var elapsedAcc = 0.0
+        while (idx < 1000) {
+            val factor = scaleFactorForCycle(idx, normalized)
+            val phases = getCyclePhases(cadence, idx, normalized)
+            val dur = max(2.0, phases.sumOf { it.durationSec })
+            if (factor >= maxCap - 1e-6) {
+                val remaining = max(0.0, timeSec - elapsedAcc)
+                val extra = floor(remaining / dur).toInt()
+                val finalIdx = idx + extra
+                val startSec = elapsedAcc + extra * dur
+                val pos = (timeSec - startSec).coerceIn(0.0, dur)
+                return ProgressiveCycleWindow(
+                    cycleIndex = finalIdx,
+                    startSec = startSec,
+                    durationSec = dur,
+                    scaleFactor = factor,
+                    phases = phases
+                ) to pos
+            }
+            if (timeSec < elapsedAcc + dur) {
+                return ProgressiveCycleWindow(
+                    cycleIndex = idx,
+                    startSec = elapsedAcc,
+                    durationSec = dur,
+                    scaleFactor = factor,
+                    phases = phases
+                ) to (timeSec - elapsedAcc).coerceIn(0.0, dur)
+            }
+            elapsedAcc += dur
+            idx++
+        }
+        val fallbackFactor = scaleFactorForCycle(idx, normalized)
+        val fallbackPhases = getCyclePhases(cadence, idx, normalized)
+        val fallbackDur = max(2.0, fallbackPhases.sumOf { it.durationSec })
+        return ProgressiveCycleWindow(
+            cycleIndex = idx,
+            startSec = elapsedAcc,
+            durationSec = fallbackDur,
+            scaleFactor = fallbackFactor,
+            phases = fallbackPhases
+        ) to 0.0
+    }
+
+    fun getCyclesIntersectingWindow(
+        startSec: Double,
+        endSec: Double,
+        cadence: BreathCadence,
+        progressive: ProgressiveLoadConfig = ProgressiveLoadConfig()
+    ): List<ProgressiveCycleWindow> {
+        val result = ArrayList<ProgressiveCycleWindow>()
+        val basePhases = getCyclePhases(cadence, 0, ProgressiveLoadConfig())
+        val baseCycleDur = max(2.0, basePhases.sumOf { it.durationSec })
+        if (!progressive.enabled) {
+            val firstIdx = floor(startSec / baseCycleDur).toInt() - 1
+            val lastIdx = ceil(endSec / baseCycleDur).toInt() + 1
+            for (c in firstIdx..lastIdx) {
+                result.add(
+                    ProgressiveCycleWindow(
+                        cycleIndex = c,
+                        startSec = c * baseCycleDur,
+                        durationSec = baseCycleDur,
+                        scaleFactor = 1.0,
+                        phases = basePhases
+                    )
+                )
+            }
+            return result
+        }
+
+        if (startSec < 0.0) {
+            val negStart = floor(startSec / baseCycleDur).toInt()
+            for (c in negStart until 0) {
+                val cStart = c * baseCycleDur
+                if (cStart + baseCycleDur >= startSec && cStart <= endSec) {
+                    result.add(
+                        ProgressiveCycleWindow(
+                            cycleIndex = c,
+                            startSec = cStart,
+                            durationSec = baseCycleDur,
+                            scaleFactor = 1.0,
+                            phases = basePhases
+                        )
+                    )
+                }
+            }
+        }
+
+        val normalized = progressive.normalized()
+        val maxCap = normalized.maxScaleMultiplier.toDouble()
+        var idx = 0
+        var cursor = 0.0
+        while (cursor <= endSec + baseCycleDur && idx < 1000) {
+            val factor = scaleFactorForCycle(idx, normalized)
+            val phases = getCyclePhases(cadence, idx, normalized)
+            val dur = max(2.0, phases.sumOf { it.durationSec })
+            if (factor >= maxCap - 1e-6 && startSec > cursor + dur) {
+                val skipCount = floor((startSec - cursor) / dur).toInt()
+                cursor += skipCount * dur
+                idx += skipCount
+                continue
+            }
+            if (cursor + dur >= startSec && cursor <= endSec) {
+                result.add(
+                    ProgressiveCycleWindow(
+                        cycleIndex = idx,
+                        startSec = cursor,
+                        durationSec = dur,
+                        scaleFactor = factor,
+                        phases = phases
+                    )
+                )
+            }
+            cursor += dur
+            idx++
+        }
+        return result
+    }
+
+    fun formatSecondsTag(sec: Double): String {
+        val rounded = sec.roundToInt()
+        return if (kotlin.math.abs(sec - rounded) < 0.05) {
+            rounded.toString()
+        } else {
+            String.format(Locale.US, "%.1f", sec)
+        }
+    }
+
     fun getWaveLevelAtTime(
         timeSec: Double,
         cadence: BreathCadence,
         isStaircaseSips: Boolean = false,
-        isDoubleBreath: Boolean = false
+        isDoubleBreath: Boolean = false,
+        progressive: ProgressiveLoadConfig = ProgressiveLoadConfig()
     ): Float {
         if (isDoubleBreath) {
             return getDoubleBreathWaveLevel(timeSec)
@@ -477,14 +895,13 @@ object BreathMath {
         if (isStaircaseSips) {
             return getStaircaseSipsWaveLevel(timeSec)
         }
-        val phases = getActivePhases(cadence)
-        val cycleSec = phases.sumOf { it.durationSec }.toDouble()
-        if (cycleSec <= 0.0) return 0f
-        val pos = ((timeSec % cycleSec) + cycleSec) % cycleSec
+        val (cycleWindow, pos) = resolveCycleAtTime(timeSec, cadence, progressive)
+        val phases = cycleWindow.phases
+        if (phases.isEmpty()) return 0f
         var cursor = 0.0
         for (i in phases.indices) {
             val item = phases[i]
-            val dur = item.durationSec.toDouble()
+            val dur = item.durationSec
             if (pos <= cursor + dur || i == phases.lastIndex) {
                 val u = if (dur > 0.0) ((pos - cursor) / dur).coerceIn(0.0, 1.0) else 0.0
                 return when (item.phase) {
@@ -646,40 +1063,72 @@ object BreathMath {
             }
         }
 
-        val phases = getActivePhases(cardState.cadence)
-        val cycleSec = max(2f, phases.sumOf { it.durationSec }.toFloat())
-        val elapsedSec = cardState.elapsedMs / 1000f
-        val cycleCount = if (cardState.elapsedMs == 0L) 0 else floor((elapsedSec / cycleSec).toDouble()).toInt() + 1
-        val pos = elapsedSec % cycleSec
-        var cursor = 0f
-        for (item in phases) {
-            val dur = item.durationSec.toFloat()
+        val elapsedSec = cardState.elapsedMs / 1000.0
+        val (cycleWindow, pos) = resolveCycleAtTime(
+            timeSec = elapsedSec,
+            cadence = cardState.cadence,
+            progressive = cardState.progressive
+        )
+        val activePhases = cycleWindow.phases
+        val legacyPhases = activePhases.map {
+            PhaseSegment(it.phase, max(1, it.durationSec.roundToInt()))
+        }
+        val cycleSec = cycleWindow.durationSec.toFloat()
+        val cycleCount = if (cardState.elapsedMs == 0L) 0 else cycleWindow.cycleIndex + 1
+        var cursor = 0.0
+        for (item in activePhases) {
+            val dur = item.durationSec
             if (pos < cursor + dur) {
                 val within = pos - cursor
                 return BreathSnapshot(
                     phase = item.phase,
-                    phaseProgress = if (dur > 0f) within / dur else 0f,
-                    phaseRemainingSec = max(0f, dur - within),
+                    phaseProgress = if (dur > 0.0) (within / dur).toFloat().coerceIn(0f, 1f) else 0f,
+                    phaseRemainingSec = max(0f, (dur - within).toFloat()),
                     cycleCount = cycleCount,
                     cycleSec = cycleSec,
-                    phases = phases,
+                    phases = legacyPhases,
                     sipStep = null,
-                    cueKey = item.phase.name
+                    cueKey = item.phase.name,
+                    activeCycleScale = cycleWindow.scaleFactor.toFloat(),
+                    activeCyclePhases = activePhases
                 )
             }
             cursor += dur
         }
-        val first = phases.firstOrNull() ?: PhaseSegment(BreathPhase.INHALE, 4)
+        val first = activePhases.firstOrNull() ?: ProgressivePhaseSegment(BreathPhase.INHALE, 4.0)
         return BreathSnapshot(
             phase = first.phase,
             phaseProgress = 0f,
             phaseRemainingSec = first.durationSec.toFloat(),
             cycleCount = cycleCount,
             cycleSec = cycleSec,
-            phases = phases,
+            phases = legacyPhases,
             sipStep = null,
-            cueKey = first.phase.name
+            cueKey = first.phase.name,
+            activeCycleScale = cycleWindow.scaleFactor.toFloat(),
+            activeCyclePhases = activePhases
         )
+    }
+
+    const val COMBO_STEP_GAP_MS: Long = 10_000L
+
+    fun totalComboDurationMs(comboSteps: List<ComboBreathingStep>): Long {
+        if (comboSteps.isEmpty()) return 0L
+        val stepsMs = comboSteps.sumOf { it.minutes * 60_000L }
+        val gapsMs = (comboSteps.size - 1).coerceAtLeast(0) * COMBO_STEP_GAP_MS
+        return stepsMs + gapsMs
+    }
+
+    fun comboStepStartMs(comboSteps: List<ComboBreathingStep>, stepIndex: Int): Long {
+        val clamped = stepIndex.coerceIn(0, comboSteps.size)
+        var acc = 0L
+        for (i in 0 until clamped) {
+            acc += comboSteps[i].minutes * 60_000L
+            if (i < comboSteps.lastIndex) {
+                acc += COMBO_STEP_GAP_MS
+            }
+        }
+        return acc
     }
 
     fun resolveComboState(
@@ -699,7 +1148,7 @@ object BreathMath {
             )
         }
         var accumulatedMs = 0L
-        val totalComboDurationMs = comboSteps.sumOf { it.minutes * 60_000L }
+        val totalComboMs = totalComboDurationMs(comboSteps)
         for (i in comboSteps.indices) {
             val step = comboSteps[i]
             val stepDurationMs = step.minutes * 60_000L
@@ -714,10 +1163,30 @@ object BreathMath {
                     stepElapsedMs = min(stepElapsed, stepDurationMs),
                     stepTotalMs = stepDurationMs,
                     stepRemainingMs = max(0L, stepDurationMs - stepElapsed),
-                    isAllFinished = totalElapsedMs >= totalComboDurationMs
+                    isAllFinished = totalElapsedMs >= totalComboMs
                 )
             }
             accumulatedMs += stepDurationMs
+            if (totalElapsedMs < accumulatedMs + COMBO_STEP_GAP_MS) {
+                val nextStep = comboSteps[i + 1]
+                val nextEx = BreathingCatalog.EXERCISES.firstOrNull { it.id == nextStep.exerciseId }
+                    ?: BreathingCatalog.EXERCISES.first()
+                val gapRemaining = (accumulatedMs + COMBO_STEP_GAP_MS - totalElapsedMs)
+                    .coerceIn(0L, COMBO_STEP_GAP_MS)
+                return ComboRuntimeSnapshot(
+                    activeStepIndex = i,
+                    activeStep = step,
+                    activeExercise = nextEx,
+                    stepElapsedMs = 0L,
+                    stepTotalMs = nextStep.minutes * 60_000L,
+                    stepRemainingMs = nextStep.minutes * 60_000L,
+                    isAllFinished = false,
+                    isInTransitionGap = true,
+                    gapRemainingMs = gapRemaining,
+                    nextExercise = nextEx
+                )
+            }
+            accumulatedMs += COMBO_STEP_GAP_MS
         }
         val lastStep = comboSteps.last()
         val lastEx = BreathingCatalog.EXERCISES.firstOrNull { it.id == lastStep.exerciseId }

@@ -37,15 +37,19 @@ class MainActivity : ComponentActivity() {
                 val memberSession by remember(context) { AuthSessionManager.memberSessionFlow(context) }
                     .collectAsStateWithLifecycle()
 
-                // Re-verify persisted member record whenever app returns to foreground
                 DisposableEffect(lifecycleOwner, memberSession?.memberId) {
+                    var skipInitialResume = true
                     val observer = LifecycleEventObserver { _, event ->
-                        if (event == Lifecycle.Event.ON_RESUME && memberSession != null) {
-                            sessionScope.launch {
-                                AuthSessionManager.verifyPersistedMemberSession(
-                                    context = context,
-                                    db = app.firestore
-                                )
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            if (skipInitialResume) {
+                                skipInitialResume = false
+                            } else if (memberSession != null) {
+                                sessionScope.launch {
+                                    AuthSessionManager.verifyPersistedMemberSession(
+                                        context = context,
+                                        db = app.firestore
+                                    )
+                                }
                             }
                         }
                     }

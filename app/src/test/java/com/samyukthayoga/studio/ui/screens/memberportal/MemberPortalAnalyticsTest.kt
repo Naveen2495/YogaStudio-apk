@@ -2,6 +2,8 @@ package com.samyukthayoga.studio.ui.screens.memberportal
 
 import android.app.Application
 import com.google.common.truth.Truth.assertThat
+import com.samyukthayoga.studio.data.model.AttendanceEntity
+import com.samyukthayoga.studio.data.model.AttendanceStatus
 import com.samyukthayoga.studio.data.model.IntensityZone
 import com.samyukthayoga.studio.data.model.MilestoneStageStatus
 import com.samyukthayoga.studio.data.model.MilestoneSystem
@@ -26,7 +28,7 @@ class MemberPortalAnalyticsTest {
             formatDate = StudioRepository::formatDisplayDate
         )
 
-        assertThat(nodes).hasSize(6)
+        assertThat(nodes).hasSize(7)
         // Stage 1 (1 class) -> completed on 01-09-2026
         assertThat(nodes[0].title).isEqualTo("Yoga Beginner")
         assertThat(nodes[0].status).isEqualTo(MilestoneStageStatus.COMPLETED)
@@ -43,23 +45,50 @@ class MemberPortalAnalyticsTest {
         assertThat(nodes[2].classesRemaining).isEqualTo(10)
         assertThat(nodes[2].progressFraction).isWithin(0.01f).of(5f / 15f)
 
-        // Stage 4..6 -> upcoming
+        // Stage 4..7 -> upcoming, ending at Pro Advanced Practitioner (200)
         assertThat(nodes[3].status).isEqualTo(MilestoneStageStatus.UPCOMING)
         assertThat(nodes[4].status).isEqualTo(MilestoneStageStatus.UPCOMING)
         assertThat(nodes[5].status).isEqualTo(MilestoneStageStatus.UPCOMING)
+        assertThat(nodes[6].status).isEqualTo(MilestoneStageStatus.UPCOMING)
+        assertThat(nodes[6].title).isEqualTo("Pro Advanced Practitioner")
+        assertThat(nodes[6].targetCount).isEqualTo(200)
     }
 
     @Test
-    fun evaluateJourney_handlesZeroAndHundredPlusSessions() {
+    fun evaluateJourney_handlesZeroAndTwoHundredPlusSessions() {
         val emptyNodes = MilestoneSystem.evaluateJourney(emptyList(), StudioRepository::formatDisplayDate)
         assertThat(emptyNodes.first().status).isEqualTo(MilestoneStageStatus.CURRENT)
         assertThat(emptyNodes.drop(1).all { it.status == MilestoneStageStatus.UPCOMING }).isTrue()
 
         val hundredSessions = (0L until 105L).map { LocalDate.of(2026, 1, 1).plusDays(it) }
-        val fullNodes = MilestoneSystem.evaluateJourney(hundredSessions, StudioRepository::formatDisplayDate)
+        val midNodes = MilestoneSystem.evaluateJourney(hundredSessions, StudioRepository::formatDisplayDate)
+        assertThat(midNodes[5].title).isEqualTo("Advanced Practitioner")
+        assertThat(midNodes[5].status).isEqualTo(MilestoneStageStatus.COMPLETED)
+        assertThat(midNodes[6].title).isEqualTo("Pro Advanced Practitioner")
+        assertThat(midNodes[6].status).isEqualTo(MilestoneStageStatus.CURRENT)
+        assertThat(midNodes[6].classesRemaining).isEqualTo(95)
+
+        val twoHundredFiveSessions = (0L until 205L).map { LocalDate.of(2026, 1, 1).plusDays(it) }
+        val fullNodes = MilestoneSystem.evaluateJourney(twoHundredFiveSessions, StudioRepository::formatDisplayDate)
         assertThat(fullNodes.all { it.status == MilestoneStageStatus.COMPLETED }).isTrue()
-        assertThat(fullNodes.last().title).isEqualTo("Advanced Practitioner")
-        assertThat(fullNodes.last().achievementDate).isEqualTo("10-04-2026")
+        assertThat(fullNodes.last().title).isEqualTo("Pro Advanced Practitioner")
+        assertThat(fullNodes.last().achievementDate).isEqualTo("19-07-2026")
+    }
+
+    @Test
+    fun resolveDateStatuses_prioritizesPresentOverPostponedAndCancelled() {
+        val logs = listOf(
+            AttendanceEntity(id = "a1", date = "2026-11-10", status = "Cancelled"),
+            AttendanceEntity(id = "a2", date = "2026-11-11", status = "Postponed"),
+            AttendanceEntity(id = "a3", date = "2026-11-12", status = "Cancelled"),
+            AttendanceEntity(id = "a4", date = "2026-11-12", status = "Present"),
+            AttendanceEntity(id = "a5", date = "2026-11-13", status = "Rescheduled")
+        )
+        val resolved = MemberPortalViewModel.resolveDateStatuses(logs)
+        assertThat(resolved[LocalDate.of(2026, 11, 10)]).isEqualTo(AttendanceStatus.CANCELLED)
+        assertThat(resolved[LocalDate.of(2026, 11, 11)]).isEqualTo(AttendanceStatus.POSTPONED)
+        assertThat(resolved[LocalDate.of(2026, 11, 12)]).isEqualTo(AttendanceStatus.PRESENT)
+        assertThat(resolved[LocalDate.of(2026, 11, 13)]).isEqualTo(AttendanceStatus.POSTPONED)
     }
 
     @Test
@@ -127,5 +156,28 @@ class MemberPortalAnalyticsTest {
         )
         assertThat(quarterly.points).hasSize(3)
         assertThat(quarterly.attendedSessions).isEqualTo(9)
+    }
+
+    @Test
+    fun calendarMonthsAndGridCells_includePreviousMonthsWithFixedSixRows() {
+        val today = LocalDate.of(2026, 11, 28)
+        val oldDate = LocalDate.of(2025, 6, 15)
+        val months = buildCalendarMonthsList(today = today, attendedDatesSet = setOf(oldDate))
+        assertThat(months.first()).isEqualTo(java.time.YearMonth.of(2025, 6))
+        assertThat(months.last()).isEqualTo(java.time.YearMonth.of(2026, 11))
+        assertThat(months).hasSize(18)
+
+        val defaultMonths = buildCalendarMonthsList(today = today, attendedDatesSet = emptySet())
+        assertThat(defaultMonths).hasSize(12)
+        assertThat(defaultMonths.first()).isEqualTo(java.time.YearMonth.of(2025, 12))
+        assertThat(defaultMonths.last()).isEqualTo(java.time.YearMonth.of(2026, 11))
+
+        val novCells = buildMonthGridCells(java.time.YearMonth.of(2026, 11))
+        assertThat(novCells).hasSize(42)
+        // Nov 1, 2026 is Sunday -> 6 leading nulls (Mon..Sat) then 30 days
+        assertThat(novCells.take(6).all { it == null }).isTrue()
+        assertThat(novCells[6]).isEqualTo(LocalDate.of(2026, 11, 1))
+        assertThat(novCells[35]).isEqualTo(LocalDate.of(2026, 11, 30))
+        assertThat(novCells.drop(36).all { it == null }).isTrue()
     }
 }

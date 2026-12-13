@@ -20,14 +20,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -44,10 +42,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -78,14 +79,23 @@ import com.samyukthayoga.studio.ui.theme.StatusDangerBg
 import com.samyukthayoga.studio.ui.theme.StatusWarning
 import com.samyukthayoga.studio.ui.theme.StatusWarningBg
 
+private val PortalTileShape = RoundedCornerShape(18.dp)
+private val PortalCardShape = RoundedCornerShape(24.dp)
+private val PortalNoticeShape = RoundedCornerShape(14.dp)
+private val PortalNoticeBorder = BookTrialError.copy(alpha = 0.35f)
+private val PortalSkeletonPillShape = RoundedCornerShape(8.dp)
+private val PortalSkeletonChipShape = RoundedCornerShape(12.dp)
+private val PortalSkeletonCardShape = RoundedCornerShape(22.dp)
+
 @Composable
 fun MemberPortalScreen(
     viewModel: MemberPortalViewModel,
     snackbarHostState: SnackbarHostState,
-    onOpenBreathing: () -> Unit = {},
+    onOpenRewards: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val scrollState = rememberScrollState()
 
     LaunchedEffect(state.errorMessage) {
         val message = state.errorMessage
@@ -120,93 +130,139 @@ fun MemberPortalScreen(
             .fillMaxSize()
             .background(BookTrialScreenGradient)
     ) {
+        val isWideHero = maxWidth >= 532.dp
         val isTabletOrDesktop = maxWidth >= 680.dp
-        val listState = rememberLazyListState()
+        val onSelectPeriod: (PortalAttendancePeriod) -> Unit = remember(viewModel) { viewModel::selectPeriod }
+        val onSlidePrevious: () -> Unit = remember(viewModel) { viewModel::slidePreviousPeriod }
+        val onSlideNext: () -> Unit = remember(viewModel) { viewModel::slideNextPeriod }
+        val onResetCurrent: () -> Unit = remember(viewModel) { viewModel::resetToCurrentPeriod }
 
-        LazyColumn(
-            state = listState,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-            modifier = Modifier.fillMaxSize()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.padding(bottom = 18.dp)
+            ) {
+                Text(
+                    text = "SAMYUKTHA YOGA · MEMBER",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.1.sp,
+                    color = BookTrialClayDark
+                )
+                Text(
+                    text = "Profile",
+                    fontFamily = PlayfairDisplayFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp,
+                    color = BookTrialInk,
+                    modifier = Modifier.testTag("profile_page_title")
+                )
+            }
+
             if (!state.errorMessage.isNullOrBlank()) {
-                item(key = "portal_error", contentType = "error_notice") {
-                    PortalErrorNotice(message = state.errorMessage.orEmpty())
-                }
-            }
-
-            item(key = "portal_hero", contentType = "hero_profile") {
-                PortalHeroProfileCard(
-                    member = member,
-                    statusLabel = state.membershipStatusLabel,
-                    daysUntilExpiry = state.daysUntilExpiry,
-                    totalClasses = state.totalClasses,
-                    onLogout = onLogout
+                PortalErrorNotice(
+                    message = state.errorMessage.orEmpty(),
+                    modifier = Modifier.padding(bottom = 18.dp)
                 )
             }
 
-            item(key = "portal_summary", contentType = "summary_strip") {
-                PortalQuickSummaryStrip(
-                    totalClasses = state.totalClasses,
-                    currentStreak = state.currentStreak,
-                    longestStreak = state.longestStreak
-                )
-            }
+            PortalHeroProfileCard(
+                member = member,
+                packageSummary = state.packageSummary,
+                statusLabel = state.membershipStatusLabel,
+                daysUntilExpiry = state.daysUntilExpiry,
+                totalClasses = state.totalClasses,
+                branchDisplay = state.branchDisplay,
+                isWide = isWideHero,
+                onLogout = onLogout,
+                modifier = Modifier.padding(bottom = 18.dp).graphicsLayer {}
+            )
 
-            item(key = "portal_breathing_entry", contentType = "breathing_entry") {
-                PortalBreathingEntryCard(onOpenBreathing = onOpenBreathing)
-            }
+            PortalQuickSummaryStrip(
+                totalClasses = state.totalClasses,
+                currentStreak = state.currentStreak,
+                longestStreak = state.longestStreak,
+                modifier = Modifier.padding(bottom = 18.dp).graphicsLayer {}
+            )
 
-            item(key = "portal_calendar", contentType = "calendar_streak") {
-                PortalCalendarStreakCard(
-                    attendedDatesSet = state.attendedDatesSet,
-                    currentStreak = state.currentStreak,
-                    longestStreak = state.longestStreak
-                )
-            }
+            PortalCalendarStreakCard(
+                dateStatusMap = state.dateStatusMap,
+                dateLogsMap = state.dateLogsMap,
+                currentStreak = state.currentStreak,
+                longestStreak = state.longestStreak,
+                modifier = Modifier.padding(bottom = 18.dp).graphicsLayer {}
+            )
 
             if (isTabletOrDesktop) {
-                item(key = "portal_trends_wide", contentType = "trends_wide") {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        PortalAttendanceTrendsCard(
-                            selectedPeriod = state.selectedPeriod,
-                            periodStats = state.periodStats,
-                            onSelectPeriod = viewModel::selectPeriod,
-                            modifier = Modifier.weight(1f)
-                        )
-                        PortalIntensityArcCard(
-                            metrics = state.intensityMetrics,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            } else {
-                item(key = "portal_trends", contentType = "attendance_trends") {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 18.dp)
+                ) {
                     PortalAttendanceTrendsCard(
                         selectedPeriod = state.selectedPeriod,
                         periodStats = state.periodStats,
-                        onSelectPeriod = viewModel::selectPeriod
+                        onSelectPeriod = onSelectPeriod,
+                        onSlidePrevious = onSlidePrevious,
+                        onSlideNext = onSlideNext,
+                        onResetCurrent = onResetCurrent,
+                        modifier = Modifier.weight(1f).graphicsLayer {}
+                    )
+                    PortalIntensityArcCard(
+                        metrics = state.intensityMetrics,
+                        modifier = Modifier.weight(1f).graphicsLayer {}
                     )
                 }
-                item(key = "portal_intensity", contentType = "intensity_arc") {
-                    PortalIntensityArcCard(metrics = state.intensityMetrics)
-                }
-            }
-
-            item(key = "portal_milestones", contentType = "milestones") {
-                MilestoneTrackerSection(
-                    progress = state.milestoneProgress,
-                    journeyNodes = state.milestoneJourney
+            } else {
+                PortalAttendanceTrendsCard(
+                    selectedPeriod = state.selectedPeriod,
+                    periodStats = state.periodStats,
+                    onSelectPeriod = onSelectPeriod,
+                    onSlidePrevious = onSlidePrevious,
+                    onSlideNext = onSlideNext,
+                    onResetCurrent = onResetCurrent,
+                    modifier = Modifier.padding(bottom = 18.dp).graphicsLayer {}
+                )
+                PortalIntensityArcCard(
+                    metrics = state.intensityMetrics,
+                    modifier = Modifier.padding(bottom = 18.dp).graphicsLayer {}
                 )
             }
 
-            item(key = "portal_bottom_spacer", contentType = "spacer") {
-                Spacer(modifier = Modifier.height(12.dp))
+            MilestoneTrackerHeaderCard(
+                progress = state.milestoneProgress,
+                journeyNodes = state.milestoneJourney
+            )
+
+            state.milestoneJourney.forEachIndexed { idx, node ->
+                key("milestone_${node.id}") {
+                    MilestonePathwayStepRow(
+                        node = node,
+                        isFirst = idx == 0,
+                        isLast = idx == state.milestoneJourney.lastIndex
+                    )
+                }
             }
+
+            MilestoneTrackerFooterCard(
+                onOpenRewards = onOpenRewards,
+                modifier = Modifier.padding(bottom = 18.dp)
+            )
+
+            PortalTrainerAssessmentCard(
+                member = member,
+                modifier = Modifier.padding(bottom = 18.dp).graphicsLayer {}
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
@@ -215,11 +271,12 @@ fun MemberPortalScreen(
 private fun PortalQuickSummaryStrip(
     totalClasses: Int,
     currentStreak: Int,
-    longestStreak: Int
+    longestStreak: Int,
+    modifier: Modifier = Modifier
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         PortalSummaryTile(
             icon = Icons.Default.SelfImprovement,
@@ -249,77 +306,6 @@ private fun PortalQuickSummaryStrip(
 }
 
 @Composable
-private fun PortalBreathingEntryCard(
-    onOpenBreathing: () -> Unit
-) {
-    Surface(
-        onClick = onOpenBreathing,
-        shape = RoundedCornerShape(20.dp),
-        color = BookTrialCardSurface,
-        shadowElevation = 3.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, BookTrialBorder, RoundedCornerShape(20.dp))
-            .testTag("portal_open_breathing_card")
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(BookTrialClaySoft)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Air,
-                    contentDescription = "Guided Pranayama & Breathing Studio",
-                    tint = BookTrialClayDark,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "Guided Pranayama & Breathing",
-                    fontFamily = PlayfairDisplayFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 20.sp,
-                    letterSpacing = 0.15.sp,
-                    color = BookTrialInk
-                )
-                Text(
-                    text = "5-5, 4-7-8, Box & Custom breathwork with voice cues & 12 soundscapes",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BookTrialInkMuted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(BookTrialClay)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Open Breathing Studio",
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun PortalSummaryTile(
     icon: ImageVector,
     label: String,
@@ -329,10 +315,10 @@ private fun PortalSummaryTile(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = PortalTileShape,
         color = BookTrialCardSurface,
-        shadowElevation = 2.dp,
-        modifier = modifier.border(1.dp, BookTrialBorder, RoundedCornerShape(18.dp))
+        shadowElevation = 0.dp,
+        modifier = modifier.border(1.dp, BookTrialBorder, PortalTileShape)
     ) {
         Column(
             horizontalAlignment = Alignment.Start,
@@ -343,8 +329,7 @@ private fun PortalSummaryTile(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(CircleShape)
-                    .background(iconBg)
+                    .background(iconBg, CircleShape)
             ) {
                 Icon(
                     imageVector = icon,
@@ -385,12 +370,12 @@ private fun PortalUnlinkedEmptyState(
         modifier = modifier.padding(24.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = PortalCardShape,
             color = BookTrialCardSurface,
-            shadowElevation = 4.dp,
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, BookTrialBorder, RoundedCornerShape(24.dp))
+                .border(1.dp, BookTrialBorder, PortalCardShape)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -401,19 +386,18 @@ private fun PortalUnlinkedEmptyState(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(CircleShape)
-                        .background(BookTrialClaySoft)
+                        .background(BookTrialClaySoft, CircleShape)
                         .border(1.dp, BookTrialBorder, CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Spa,
-                        contentDescription = "Samyuktha Sanctuary",
+                        contentDescription = "Samyuktha Profile",
                         tint = BookTrialClay,
                         modifier = Modifier.size(32.dp)
                     )
                 }
                 Text(
-                    text = "Welcome to Samyuktha Sanctuary",
+                    text = "Samyuktha Yoga Profile",
                     fontFamily = PlayfairDisplayFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 25.sp,
@@ -449,15 +433,17 @@ private fun PortalUnlinkedEmptyState(
 }
 
 @Composable
-private fun PortalErrorNotice(message: String) {
+private fun PortalErrorNotice(
+    message: String,
+    modifier: Modifier = Modifier
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(StatusDangerBg)
-            .border(1.dp, BookTrialError.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+            .background(StatusDangerBg, PortalNoticeShape)
+            .border(1.dp, PortalNoticeBorder, PortalNoticeShape)
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
         Icon(
@@ -494,11 +480,11 @@ private fun PortalLoadingSkeleton(modifier: Modifier = Modifier) {
         modifier = modifier.padding(16.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = PortalCardShape,
             color = BookTrialCardSurface,
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, BookTrialBorder, RoundedCornerShape(24.dp))
+                .border(1.dp, BookTrialBorder, PortalCardShape)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -508,19 +494,17 @@ private fun PortalLoadingSkeleton(modifier: Modifier = Modifier) {
                 Box(
                     modifier = Modifier
                         .size(120.dp)
-                        .clip(CircleShape)
-                        .background(shimmer)
+                        .background(shimmer, CircleShape)
                 )
                 Box(
                     modifier = Modifier
                         .width(180.dp)
                         .height(22.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(shimmer)
+                        .background(shimmer, PortalSkeletonPillShape)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Box(modifier = Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(12.dp)).background(shimmer))
-                    Box(modifier = Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(12.dp)).background(shimmer))
+                    Box(modifier = Modifier.weight(1f).height(46.dp).background(shimmer, PortalSkeletonChipShape))
+                    Box(modifier = Modifier.weight(1f).height(46.dp).background(shimmer, PortalSkeletonChipShape))
                 }
             }
         }
@@ -530,8 +514,7 @@ private fun PortalLoadingSkeleton(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .weight(1f)
                         .height(88.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(shimmer)
+                        .background(shimmer, PortalTileShape)
                 )
             }
         }
@@ -539,8 +522,7 @@ private fun PortalLoadingSkeleton(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(230.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(shimmer)
+                .background(shimmer, PortalSkeletonCardShape)
         )
     }
 }

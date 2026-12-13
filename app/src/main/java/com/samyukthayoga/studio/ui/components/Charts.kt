@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -28,13 +29,70 @@ data class TrendPoint(
     val count: Int
 )
 
+private class TrendChartDrawCache {
+    var lastWidth = -1f
+    var lastHeight = -1f
+    var lastPoints: List<TrendPoint> = emptyList()
+    var coords: List<Offset> = emptyList()
+    val areaPath = Path()
+    val linePath = Path()
+    var areaBrush: Brush? = null
+    var lineStroke: Stroke? = null
+    var dotOuterRadius = 0f
+    var dotInnerRadius = 0f
+
+    fun updateIfNeeded(
+        width: Float,
+        height: Float,
+        points: List<TrendPoint>,
+        maxCount: Int,
+        strokeWidthPx: Float,
+        outerRadiusPx: Float,
+        innerRadiusPx: Float
+    ) {
+        if (width == lastWidth && height == lastHeight && points == lastPoints) return
+        lastWidth = width
+        lastHeight = height
+        lastPoints = points
+        dotOuterRadius = outerRadiusPx
+        dotInnerRadius = innerRadiusPx
+        lineStroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
+        areaBrush = Brush.verticalGradient(
+            colors = listOf(BookTrialClaySoft, Color.Transparent),
+            startY = 0f,
+            endY = height
+        )
+
+        val stepX = if (points.size > 1) width / (points.size - 1) else width
+        coords = points.mapIndexed { idx, p ->
+            val x = idx * stepX
+            val y = height - (p.count.toFloat() / maxCount) * (height - 16f)
+            Offset(x, y)
+        }
+
+        areaPath.reset()
+        linePath.reset()
+        if (coords.isNotEmpty()) {
+            areaPath.moveTo(coords.first().x, height)
+            coords.forEach { areaPath.lineTo(it.x, it.y) }
+            areaPath.lineTo(coords.last().x, height)
+            areaPath.close()
+
+            coords.forEachIndexed { idx, pt ->
+                if (idx == 0) linePath.moveTo(pt.x, pt.y) else linePath.lineTo(pt.x, pt.y)
+            }
+        }
+    }
+}
+
 @Composable
 fun AttendanceTrendAreaChart(
     points: List<TrendPoint>,
     modifier: Modifier = Modifier
 ) {
     if (points.isEmpty()) return
-    val maxCount = (points.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
+    val maxCount = remember(points) { (points.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1) }
+    val cache = remember { TrendChartDrawCache() }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -43,38 +101,25 @@ fun AttendanceTrendAreaChart(
                 .height(140.dp)
                 .padding(horizontal = 8.dp, vertical = 10.dp)
         ) {
-            val stepX = if (points.size > 1) size.width / (points.size - 1) else size.width
-            val coords = points.mapIndexed { idx, p ->
-                val x = idx * stepX
-                val y = size.height - (p.count.toFloat() / maxCount) * (size.height - 16f)
-                Offset(x, y)
-            }
-
-            val areaPath = Path().apply {
-                moveTo(coords.first().x, size.height)
-                coords.forEach { lineTo(it.x, it.y) }
-                lineTo(coords.last().x, size.height)
-                close()
-            }
-            drawPath(
-                path = areaPath,
-                brush = Brush.verticalGradient(listOf(BookTrialClaySoft, Color.Transparent))
+            cache.updateIfNeeded(
+                width = size.width,
+                height = size.height,
+                points = points,
+                maxCount = maxCount,
+                strokeWidthPx = 3.dp.toPx(),
+                outerRadiusPx = 4.5.dp.toPx(),
+                innerRadiusPx = 2.dp.toPx()
             )
 
-            val linePath = Path().apply {
-                coords.forEachIndexed { idx, pt ->
-                    if (idx == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
-                }
+            cache.areaBrush?.let { brush ->
+                drawPath(path = cache.areaPath, brush = brush)
             }
-            drawPath(
-                path = linePath,
-                color = BookTrialClay,
-                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-            )
-
-            coords.forEach { pt ->
-                drawCircle(color = BookTrialClay, radius = 4.5.dp.toPx(), center = pt)
-                drawCircle(color = BookTrialCardSurface, radius = 2.dp.toPx(), center = pt)
+            cache.lineStroke?.let { stroke ->
+                drawPath(path = cache.linePath, color = BookTrialClay, style = stroke)
+            }
+            cache.coords.forEach { pt ->
+                drawCircle(color = BookTrialClay, radius = cache.dotOuterRadius, center = pt)
+                drawCircle(color = BookTrialCardSurface, radius = cache.dotInnerRadius, center = pt)
             }
         }
 

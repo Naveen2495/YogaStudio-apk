@@ -25,9 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,7 +35,6 @@ import com.samyukthayoga.studio.ui.theme.BookTrialBorder
 import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
 import com.samyukthayoga.studio.ui.theme.BookTrialClay
 import com.samyukthayoga.studio.ui.theme.BookTrialClayDark
-import com.samyukthayoga.studio.ui.theme.BookTrialClaySoft
 import com.samyukthayoga.studio.ui.theme.BookTrialInk
 import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
 import com.samyukthayoga.studio.ui.theme.BookTrialInkSoft
@@ -45,7 +42,15 @@ import com.samyukthayoga.studio.ui.theme.BookTrialOlive
 import com.samyukthayoga.studio.ui.theme.BookTrialOliveSoft
 import com.samyukthayoga.studio.ui.theme.BookTrialSurfaceHover
 import com.samyukthayoga.studio.ui.theme.PlayfairDisplayFontFamily
-import kotlin.math.roundToInt
+
+private val WeeklyCardShape = RoundedCornerShape(24.dp)
+private val WeeklyRowShape = RoundedCornerShape(14.dp)
+private val WeeklyKpiShape = RoundedCornerShape(16.dp)
+private val WeeklyPillShape = RoundedCornerShape(999.dp)
+private val WeeklyBarBrush = Brush.horizontalGradient(colors = listOf(BookTrialClay, BookTrialOlive))
+private val WeeklyDividerColor = BookTrialBorder.copy(alpha = 0.7f)
+private val WeeklyRowBorderColor = BookTrialBorder.copy(alpha = 0.6f)
+private val WeeklyTrackColor = BookTrialBorder.copy(alpha = 0.4f)
 
 @Composable
 fun WeeklyBreathingAnalyticsCard(
@@ -53,29 +58,17 @@ fun WeeklyBreathingAnalyticsCard(
     modifier: Modifier = Modifier
 ) {
     val totalMinutes = remember(weeklyHistory) { weeklyHistory.sumOf { it.minutes } }
+    val totalSessions = remember(weeklyHistory) { weeklyHistory.sumOf { it.sessions } }
     val activeDays = remember(weeklyHistory) { weeklyHistory.count { it.minutes > 0 } }
-    val avgMinutes = remember(weeklyHistory, totalMinutes) {
-        if (weeklyHistory.isNotEmpty()) {
-            (totalMinutes.toFloat() / weeklyHistory.size).roundToInt()
-        } else {
-            0
-        }
-    }
-    val dailyGoalMinutes = 10 // Target daily minutes
-    val cardShape = remember { RoundedCornerShape(24.dp) }
-    val rowShape = remember { RoundedCornerShape(14.dp) }
-    val pillShape = remember { RoundedCornerShape(999.dp) }
-    val barBrush = remember {
-        Brush.horizontalGradient(colors = listOf(BookTrialClay, BookTrialOlive))
-    }
+    val dailyGoalMinutes = 10
 
     Surface(
-        shape = cardShape,
+        shape = WeeklyCardShape,
         color = BookTrialCardSurface,
-        shadowElevation = 4.dp,
+        shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, BookTrialBorder, cardShape)
+            .border(1.dp, BookTrialBorder, WeeklyCardShape)
             .testTag("weekly_breathing_analytics_card")
     ) {
         Column(
@@ -110,7 +103,13 @@ fun WeeklyBreathingAnalyticsCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 WeeklyKpiTile(
-                    label = "TOTAL",
+                    label = "SESSIONS",
+                    value = "$totalSessions",
+                    unit = "this wk",
+                    modifier = Modifier.weight(1f)
+                )
+                WeeklyKpiTile(
+                    label = "MINUTES",
                     value = "$totalMinutes",
                     unit = "min",
                     modifier = Modifier.weight(1f)
@@ -121,17 +120,10 @@ fun WeeklyBreathingAnalyticsCard(
                     unit = "/ 7 days",
                     modifier = Modifier.weight(1f)
                 )
-                WeeklyKpiTile(
-                    label = "DAILY AVG",
-                    value = "$avgMinutes",
-                    unit = "min",
-                    modifier = Modifier.weight(1f)
-                )
             }
 
-            HorizontalDivider(color = BookTrialBorder.copy(alpha = 0.7f))
+            HorizontalDivider(color = WeeklyDividerColor)
 
-            // Daily Progress Bars & Completion Visualizer (Replacing curve line chart)
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -145,17 +137,15 @@ fun WeeklyBreathingAnalyticsCard(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(rowShape)
-                            .background(BookTrialSurfaceHover)
-                            .border(1.dp, BookTrialBorder.copy(alpha = 0.6f), rowShape)
+                            .background(BookTrialSurfaceHover, WeeklyRowShape)
+                            .border(1.dp, WeeklyRowBorderColor, WeeklyRowShape)
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(36.dp)
-                                .clip(CircleShape)
-                                .background(if (stat.minutes > 0) BookTrialOliveSoft else BookTrialBadgeBg)
+                                .background(if (stat.minutes > 0) BookTrialOliveSoft else BookTrialBadgeBg, CircleShape)
                         ) {
                             Icon(
                                 imageVector = if (isCompleted) Icons.Default.CheckCircle else Icons.Default.Spa,
@@ -180,7 +170,11 @@ fun WeeklyBreathingAnalyticsCard(
                                     color = BookTrialInk
                                 )
                                 Text(
-                                    text = "${stat.minutes} min logged",
+                                    text = if (stat.sessions > 0) {
+                                        "${stat.sessions} ${if (stat.sessions == 1) "session" else "sessions"} · ${stat.minutes} min"
+                                    } else {
+                                        "${stat.minutes} min logged"
+                                    },
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Medium,
                                     color = BookTrialClayDark
@@ -191,15 +185,13 @@ fun WeeklyBreathingAnalyticsCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)
-                                    .clip(pillShape)
-                                    .background(BookTrialBorder.copy(alpha = 0.4f))
+                                    .background(WeeklyTrackColor, WeeklyPillShape)
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(progress)
                                         .height(6.dp)
-                                        .clip(pillShape)
-                                        .background(barBrush)
+                                        .background(WeeklyBarBrush, WeeklyPillShape)
                                 )
                             }
                         }
@@ -207,7 +199,7 @@ fun WeeklyBreathingAnalyticsCard(
                 }
             }
 
-            HorizontalDivider(color = BookTrialBorder.copy(alpha = 0.7f))
+            HorizontalDivider(color = WeeklyDividerColor)
 
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -242,9 +234,8 @@ private fun WeeklyKpiTile(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(BookTrialSurfaceHover)
-            .border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
+            .background(BookTrialSurfaceHover, WeeklyKpiShape)
+            .border(1.dp, BookTrialBorder, WeeklyKpiShape)
             .padding(horizontal = 10.dp, vertical = 10.dp)
     ) {
         Text(

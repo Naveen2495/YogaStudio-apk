@@ -8,4 +8,26 @@
     <string name="breathing_notification_pause">Pause</string>
     <string name="breathing_notification_resume">Resume</string>
     <string name="breathing_notification_stop">Stop</string>
+    <string name="mindfulness_live_badge">LIVE FROM STUDIO</string>
+    <string name="mindfulness_hero_title">Mindfulness Sanctuary</string>
+    <string name="mindfulness_hero_subtitle">Guided relaxations, meditations, soundscapes, articles &amp; visuals curated by your studio.</string>
+    <string name="mindfulness_search_hint">Search meditations, teachers, cues…</string>
+    <string name="mindfulness_loading_title">Syncing studio sanctuary…</string>
+    <string name="mindfulness_loading_subtitle">Fetching the latest guided sessions uploaded by your studio.</string>
+    <string name="mindfulness_empty_title">Studio sessions coming soon</string>
+    <string name="mindfulness_empty_subtitle">Mindfulness audio, videos, images, articles, and scripts uploaded from the Studio app appear here automatically in real time.</string>
+    <string name="assessment_card_kicker">TRAINER ASSESSMENT</string>
+    <string name="assessment_card_title">Assessment &amp; Fitness Plan</string>
+    <string name="assessment_trainer_label">Trainer</string>
+    <string name="assessment_date_label">Assessment Date</string>
+    <string name="assessment_goals_label">Fitness Goals</string>
+    <string name="assessment_trainer_notes_label">Trainer Assessment</string>
+    <string name="assessment_action_plan_label">Fitness Action Plan</string>
+    <string name="assessment_history_label">Assessment History</string>
+    <string name="assessment_not_assigned">Assigned by studio</string>
+    <string name="assessment_not_recorded">Not recorded yet</string>
+    <string name="assessment_goals_empty">No fitness goals synced from studio yet.</string>
+    <string name="assessment_trainer_notes_empty">Trainer assessment notes will appear here once updated by your studio.</string>
+    <string name="assessment_action_plan_empty">Your personalized fitness action plan will appear here once synced.</string>
+    <string name="assessment_history_empty">No past assessment history recorded yet.</string>
 </resources>

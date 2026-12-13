@@ -61,4 +61,12 @@ class AuthSessionManagerTest {
         assertThat(AuthSessionManager.isAutoSelectDisabled(context)).isTrue()
         assertThat(AuthSessionManager.memberSessionFlow(context).value).isNull()
     }
+
+    @Test
+    fun normalizeMemberName_matchesMixedCaseAndIrregularWhitespace() {
+        val registered = AuthSessionManager.normalizeMemberName("  Ananya   Rao ")
+        val attendanceEntry = AuthSessionManager.normalizeMemberName("ananya rao")
+        assertThat(registered).isEqualTo(attendanceEntry)
+        assertThat(registered).isEqualTo("ananya rao")
+    }
 }

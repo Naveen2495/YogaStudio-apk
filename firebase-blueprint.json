@@ -95,12 +95,18 @@
         "gender": { "type": "string" },
         "age": { "type": "string" },
         "plan": { "type": "string" },
+        "packageId": { "type": "string" },
         "status": {
           "type": "string",
           "enum": ["Active", "Expiring Soon", "Expired", "Paused"]
         },
         "startDate": { "type": "string" },
         "expires": { "type": "string" },
+        "feesPaid": { "type": "string" },
+        "feesPaidDate": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "paymentNotes": { "type": "string" },
         "bodyWeight": { "type": "string" },
         "healthConditions": { "type": "string" },
         "yogaExperience": { "type": "string" },
@@ -213,6 +219,48 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "classType", "coach", "day", "startTime", "endTime", "createdAt", "updatedAt"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "Uploaded instructional video or visual study chart for practitioners.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["VIDEO", "IMAGE"] },
+        "mediaUrl": { "type": "string" },
+        "durationLabel": { "type": "string" },
+        "sourceKind": { "type": "string", "enum": ["CLOUD_LINK", "DEVICE_UPLOAD"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "mediaType", "mediaUrl", "sourceKind", "createdAt", "updatedAt"]
+    },
+    "MindfulnessMaterial": {
+      "title": "MindfulnessMaterial",
+      "description": "Studio-uploaded guided relaxation, meditation audio, video, visual guide, or text script displayed in the Members app.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "description": { "type": "string" },
+        "guidanceScript": { "type": "string" },
+        "category": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["AUDIO", "VIDEO", "IMAGE", "GUIDE"] },
+        "mediaUrl": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "durationLabel": { "type": "string" },
+        "instructor": { "type": "string" },
+        "postureCue": { "type": "string" },
+        "sanskritTag": { "type": "string" },
+        "sourceKind": { "type": "string", "enum": ["CLOUD_LINK", "DEVICE_UPLOAD", "SCRIPT"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "mediaType", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -243,6 +291,14 @@
     "/studios/{studioId}/class_schedules/{scheduleId}": {
       "schema": { "$ref": "#/entities/ClassSchedule" },
       "description": "Weekly timetable entries scoped to the studio workspace."
+    },
+    "/studios/{studioId}/study_materials/{materialId}": {
+      "schema": { "$ref": "#/entities/StudyMaterial" },
+      "description": "Instructional video and image study materials uploaded for practitioners."
+    },
+    "/studios/{studioId}/mindfulness_materials/{materialId}": {
+      "schema": { "$ref": "#/entities/MindfulnessMaterial" },
+      "description": "Guided mindfulness audio, video, visual guides, and scripts uploaded by the studio for members."
     }
   }
 }

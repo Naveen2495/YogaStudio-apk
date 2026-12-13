@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Download Android App (.APK) | Samyuktha Yoga Academy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --forest: #223824;
+      --sage: #3D5A40;
+      --sage-soft: #E3ECE4;
+      --terracotta: #B25E3B;
+      --gold: #C5A367;
+      --cream: #FAF7F2;
+      --surface: #FFFFFF;
+      --border: #E8E0D5;
+      --ink: #1C231E;
+      --muted: #5B675E;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+    body {
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+    }
+    .wrap {
+      max-width: 580px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .hero {
+      background: linear-gradient(145deg, var(--forest), var(--sage));
+      color: #FFF;
+      border-radius: 24px;
+      padding: 28px 22px;
+      box-shadow: 0 12px 30px rgba(34, 56, 36, 0.18);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .brand-row img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      background: #FFF;
+      border-radius: 14px;
+      padding: 4px;
+    }
+    .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #D7E6D9;
+    }
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.85rem;
+      line-height: 1.15;
+      margin-top: 4px;
+    }
+    .hero-sub {
+      margin-top: 10px;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.9);
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 20px;
+    }
+    .pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .dl-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 54px;
+      background: #FFF;
+      color: var(--forest);
+      text-decoration: none;
+      border-radius: 16px;
+      font-size: 1.02rem;
+      font-weight: 800;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+      transition: transform 0.12s ease;
+    }
+    .dl-btn:active { transform: scale(0.985); }
+    .alt-links {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .alt-links a {
+      color: #E3ECE4;
+      font-weight: 600;
+      text-underline-offset: 3px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h2 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--sage-soft);
+      color: var(--sage);
+      font-weight: 800;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .outline-btn {
+      flex: 1;
+      min-width: 170px;
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      border: 1.5px solid var(--sage);
+      color: var(--sage);
+      background: #FFF;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="brand-row">
+        <img src="/assets/brand_logo.png" alt="Samyuktha Yoga Academy" onerror="this.style.display='none'">
+        <div>
+          <div class="eyebrow">Android App Package (.APK)</div>
+          <h1>Samyuktha Yoga</h1>
+        </div>
+      </div>
+      <p class="hero-sub">
+        Install the native Samyuktha Yoga Android app on your phone for offline-friendly pranayama breathing timers, mindfulness audio/video sessions, study materials, attendance streaks, and progress cards.
+      </p>
+      <div class="meta-row">
+        <span class="pill">Version 1.0.0</span>
+        <span class="pill">Release APK • 22 MB</span>
+        <span class="pill">Android 8.0+ (API 26+)</span>
+      </div>
+      <a class="dl-btn" href="/Samyuktha-Yoga-Studio.apk" download="Samyuktha-Yoga-Studio.apk">
+        <span>⬇</span>
+        <span>Download Samyuktha Yoga (.APK)</span>
+      </a>
+      <div class="alt-links">
+        <span>Signed &amp; ready for Android installation</span>
+        <a href="/app-debug.apk" download="Samyuktha-Yoga-Debug.apk">Debug APK (31 MB)</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>How to Install on Android</h2>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>Tap <strong>Download Samyuktha Yoga (.APK)</strong> above and wait for the 22 MB file download to complete.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>Open the downloaded <strong>Samyuktha-Yoga-Studio.apk</strong> file from your browser notifications or <strong>Files</strong> app.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>If prompted, enable <strong>Allow from this source</strong> in Android Settings, then tap <strong>Install</strong>.</div>
+      </div>
+    </section>
+
+    <div class="nav-links">
+      <a class="outline-btn" href="/members">Open Web Members Portal</a>
+      <a class="outline-btn" href="/">Book Free Trial Class</a>
+    </div>
+  </main>
+</body>
+</html>

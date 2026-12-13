@@ -1,7 +1,9 @@
 package com.samyukthayoga.studio.data.model
 
+import androidx.compose.runtime.Immutable
 import java.time.LocalDate
 
+@Immutable
 data class MilestoneDefinition(
     val id: String,
     val title: String,
@@ -11,6 +13,7 @@ data class MilestoneDefinition(
     val description: String
 )
 
+@Immutable
 data class MilestoneProgress(
     val totalClasses: Int,
     val currentSolidification: MilestoneDefinition,
@@ -25,6 +28,7 @@ enum class MilestoneStageStatus {
     UPCOMING
 }
 
+@Immutable
 data class MilestoneJourneyNode(
     val id: String,
     val stageNumber: Int,
@@ -72,6 +76,7 @@ enum class IntensityZone(
     )
 }
 
+@Immutable
 data class YogicIntensityMetrics(
     val score: Int,
     val zone: IntensityZone,
@@ -130,6 +135,14 @@ object MilestoneSystem {
             targetCount = 100,
             rewardBadge = "Century Sadhaka",
             description = "Embodying deeper yogic discipline, meditative poise, and transformation."
+        ),
+        MilestoneDefinition(
+            id = "pro_advanced",
+            title = "Pro Advanced Practitioner",
+            subtitle = "200+ Sessions • Supreme Sadhana",
+            targetCount = 200,
+            rewardBadge = "200+ Guru Mandala",
+            description = "Sustaining 200+ dedicated sessions—radiating yogic mastery, breath stillness, and enduring transformation."
         )
     )
 
@@ -145,7 +158,8 @@ object MilestoneSystem {
         "mindful" to "air",
         "balance" to "accessibility_new",
         "dedicated" to "eco",
-        "advanced" to "auto_awesome"
+        "advanced" to "auto_awesome",
+        "pro_advanced" to "workspace_premium"
     )
 
     fun evaluate(totalClasses: Int, streakDays: Int): MilestoneProgress {

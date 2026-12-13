@@ -1,8 +1,6 @@
 package com.samyukthayoga.studio.ui.screens.breathing
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,8 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,13 +26,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -60,7 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -69,15 +68,33 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samyukthayoga.studio.ui.theme.CormorantGaramondFontFamily
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.ceil
 import kotlin.math.max
 
-/**
- * Interactive card allowing users to assemble custom sequences of breathing exercises
- * (e.g., Double Breathing -> 5-5 Breathing -> 4-7-8 Breathing) with individual step timings,
- * reordering, quick-addition, and seamless sequential playback with live visualizer updates.
- */
+private val ComboCardShape = RoundedCornerShape(24.dp)
+private val ComboFullscreenCardShape = RoundedCornerShape(0.dp)
+private val ComboStepRowShape = RoundedCornerShape(14.dp)
+private val ComboStepFieldShape = RoundedCornerShape(8.dp)
+private val ComboPillShape = RoundedCornerShape(999.dp)
+private val ComboBtnShape = RoundedCornerShape(16.dp)
+private val ComboAvailableExercises = BreathingCatalog.EXERCISES.filter { !it.isCombo }
+private val ComboWhite04 = Color.White.copy(alpha = 0.04f)
+private val ComboWhite06 = Color.White.copy(alpha = 0.06f)
+private val ComboWhite08 = Color.White.copy(alpha = 0.08f)
+private val ComboWhite09 = Color.White.copy(alpha = 0.09f)
+private val ComboWhite10 = Color.White.copy(alpha = 0.10f)
+private val ComboWhite12 = Color.White.copy(alpha = 0.12f)
+private val ComboWhite14 = Color.White.copy(alpha = 0.14f)
+private val ComboWhite22 = Color.White.copy(alpha = 0.22f)
+private val ComboWhite40 = Color.White.copy(alpha = 0.40f)
+private val ComboWhite72 = Color.White.copy(alpha = 0.72f)
+private val ComboWhite80 = Color.White.copy(alpha = 0.80f)
+private val ComboEnabledBorder = BorderStroke(1.dp, ComboWhite22)
+private val ComboDisabledBorder = BorderStroke(1.dp, ComboWhite10)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ComboBreathingCard(
@@ -108,99 +125,41 @@ fun ComboBreathingCard(
     onToggleAmbience: () -> Unit,
     onAmbienceVolumeChange: (Float) -> Unit,
     onSelectAmbienceTrack: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    customCadence: BreathCadence = BreathingCatalog.CUSTOM_EXERCISE.defaultCadence,
-    elapsedMsProvider: (() -> Long)? = null
+    customCadence: BreathCadence,
+    customProgressive: ProgressiveLoadConfig = ProgressiveLoadConfig(),
+    elapsedMsProvider: (() -> Long)? = null,
+    activeElapsedFlow: StateFlow<Long>? = null,
+    modifier: Modifier = Modifier
 ) {
-    val comboExerciseSpec = BreathingCatalog.COMBO_EXERCISE
     val comboRuntime = remember(comboSteps, cardState.elapsedMs) {
         BreathMath.resolveComboState(comboSteps, cardState.elapsedMs)
     }
     val activeExercise = comboRuntime.activeExercise
-    val activeStep = comboRuntime.activeStep
+    val hasDistinctExercises = remember(comboSteps) {
+        comboSteps.asSequence().map { it.exerciseId }.distinct().take(2).count() > 1
+    }
+    val theme = if (hasDistinctExercises) {
+        rememberAnimatedBreathingTheme(activeExercise.theme)
+    } else {
+        activeExercise.theme
+    }
+    val activeCadence = if (activeExercise.isCustom) customCadence else activeExercise.defaultCadence
+    val activeProgressive = if (activeExercise.isCustom) customProgressive else ProgressiveLoadConfig()
 
-    val currentTheme = rememberAnimatedBreathingTheme(activeExercise.theme)
-    val totalComboMinutes = remember(comboSteps) { comboSteps.sumOf { it.minutes } }
-    val totalComboSec = totalComboMinutes * 60f
-    val elapsedSec = cardState.elapsedMs / 1000f
-    val remainingComboSec = max(0f, totalComboSec - elapsedSec)
-    val overallProgressFrac = if (totalComboSec > 0f) (elapsedSec / totalComboSec).coerceIn(0f, 1f) else 0f
-
-    val activeStepCadence = if (activeExercise.isCustom) customCadence else activeExercise.defaultCadence
-    val stepCardState = remember(activeStep.minutes, activeStepCadence, comboRuntime.stepElapsedMs) {
-        CardSessionState(
-            minutes = activeStep.minutes,
-            cadence = activeStepCadence,
-            elapsedMs = comboRuntime.stepElapsedMs
-        )
-    }
-    val snapshot = remember(
-        stepCardState,
-        activeExercise.isStaircaseSips,
-        activeExercise.isDoubleBreath
-    ) {
-        BreathMath.computeSnapshot(
-            cardState = stepCardState,
-            isStaircaseSips = activeExercise.isStaircaseSips,
-            isDoubleBreath = activeExercise.isDoubleBreath
-        )
-    }
-    val stepStartOffsetMs = remember(comboRuntime.activeStepIndex, comboSteps) {
-        comboSteps.take(comboRuntime.activeStepIndex).sumOf { it.minutes * 60_000L }
-    }
-    val stepElapsedMsProvider: () -> Long = remember(
-        isRunning,
-        elapsedMsProvider,
-        stepStartOffsetMs,
-        stepCardState.elapsedMs
-    ) {
-        {
-            if (isRunning && elapsedMsProvider != null) {
-                (elapsedMsProvider() - stepStartOffsetMs).coerceAtLeast(0L)
-            } else {
-                stepCardState.elapsedMs
-            }
+    val stepElapsedMsProvider: (() -> Long)? = remember(elapsedMsProvider, comboSteps) {
+        elapsedMsProvider?.let { totalProvider ->
+            { BreathMath.resolveComboState(comboSteps, totalProvider()).stepElapsedMs }
         }
     }
 
     val hideChrome = focusMode
-    val isIdleStart = !isRunning && !cardState.isCompleted && cardState.elapsedMs == 0L
-
-    val promptHeadline = when {
-        cardState.isCompleted -> "Combo journey complete"
-        activeExercise.isDoubleBreath && isIdleStart -> "Breathe in... top up... sigh"
-        activeExercise.isDoubleBreath && snapshot.cueKey == "double_in" -> "Breathe in"
-        activeExercise.isDoubleBreath && snapshot.cueKey == "double_topup" -> "Top up"
-        activeExercise.isDoubleBreath && snapshot.cueKey == "double_sigh" -> "Sigh it out"
-        activeExercise.isStaircaseSips && isIdleStart -> "Sip, sip, sip..."
-        activeExercise.isStaircaseSips && snapshot.sipStep != null -> "sip"
-        activeExercise.isStaircaseSips -> "release"
-        isIdleStart -> "Ready to breathe"
-        else -> snapshot.phase.promptTitle
-    }
-    val countdownLabel = when {
-        cardState.isCompleted -> "Done"
-        isIdleStart -> "${ceil(snapshot.phaseRemainingSec.toDouble()).toInt()}s"
-        else -> "${max(1, ceil(snapshot.phaseRemainingSec.toDouble()).toInt())}s"
-    }
-    val promptCue = when {
-        cardState.isCompleted -> "All ${comboSteps.size} exercises completed sequentially."
-        activeExercise.isDoubleBreath && isIdleStart -> "A full breath through the nose, one more short sniff, then long sigh out"
-        activeExercise.isDoubleBreath && snapshot.cueKey == "double_in" -> "a full breath through the nose"
-        activeExercise.isDoubleBreath && snapshot.cueKey == "double_topup" -> "one more short sniff"
-        activeExercise.isDoubleBreath && snapshot.cueKey == "double_sigh" -> "slow and long through the mouth"
-        activeExercise.isStaircaseSips && isIdleStart -> "Three little sips in, one long breath out"
-        activeExercise.isStaircaseSips && snapshot.sipStep != null -> "three little sips in · sip ${snapshot.sipStep} of 3"
-        activeExercise.isStaircaseSips -> "one long breath out · slide out"
-        isIdleStart -> "Step ${comboRuntime.activeStepIndex + 1}: ${activeExercise.name}"
-        else -> snapshot.phase.cue
-    }
+    val totalMinutes = remember(comboSteps) { comboSteps.sumOf { it.minutes }.coerceAtLeast(1) }
 
     val playLabel = when {
-        isRunning -> "Pause Combo"
-        cardState.isCompleted -> "Restart Combo"
-        cardState.elapsedMs > 0L -> "Resume Combo"
-        else -> "Start Combo ($totalComboMinutes min)"
+        isRunning -> "Pause"
+        cardState.isCompleted -> "Restart"
+        cardState.elapsedMs > 0L -> "Resume"
+        else -> "Start Combo"
     }
     val playIcon = when {
         isRunning -> Icons.Default.Pause
@@ -208,61 +167,84 @@ fun ComboBreathingCard(
         else -> Icons.Default.PlayArrow
     }
 
-    val cardShape = remember(isFullscreen) {
-        if (isFullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(24.dp)
+    var addStepMenuExpanded by remember { mutableStateOf(false) }
+
+    val cardShape = if (isFullscreen) ComboFullscreenCardShape else ComboCardShape
+    val cardBrush = remember(theme.surfaceTop, theme.surfaceMid, theme.surfaceBottom) {
+        Brush.verticalGradient(colors = listOf(theme.surfaceTop, theme.surfaceMid, theme.surfaceBottom))
     }
-    val cardBrush = remember(currentTheme.surfaceTop, currentTheme.surfaceMid, currentTheme.surfaceBottom) {
-        Brush.verticalGradient(
-            colors = listOf(currentTheme.surfaceTop, currentTheme.surfaceMid, currentTheme.surfaceBottom)
-        )
+    val glowBrush = remember(theme.surfaceGlow) {
+        Brush.radialGradient(colors = listOf(theme.surfaceGlow, Color.Transparent), radius = 720f)
     }
-    val glowBrush = remember(currentTheme.surfaceGlow) {
-        Brush.radialGradient(
-            colors = listOf(currentTheme.surfaceGlow, Color.Transparent),
-            radius = 720f
-        )
+    val progressBrush = remember(theme.wavePastStart, theme.wavePastEnd) {
+        Brush.horizontalGradient(colors = listOf(theme.wavePastStart, theme.wavePastEnd))
     }
 
-    Box(
-        propagateMinConstraints = isFullscreen,
-        modifier = modifier
-            .then(
-                if (isFullscreen) {
-                    Modifier.background(cardBrush)
-                } else {
-                    Modifier
-                        .shadow(4.dp, cardShape)
-                        .clip(cardShape)
-                        .background(cardBrush)
-                        .border(
-                            width = if (isRunning) 1.5.dp else 1.dp,
-                            color = if (isRunning) currentTheme.borderActive else currentTheme.borderIdle,
-                            shape = cardShape
-                        )
+    val comboContent: @Composable () -> Unit = {
+        Box(
+            propagateMinConstraints = isFullscreen,
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    drawRect(cardBrush)
+                    drawRect(glowBrush)
                 }
-            )
-            .background(glowBrush)
-            .padding(if (isFullscreen) 18.dp else 20.dp)
-    ) {
-        Column(
-            verticalArrangement = if (isFullscreen) Arrangement.SpaceBetween else Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxWidth()
+                .padding(if (isFullscreen) 18.dp else 20.dp)
         ) {
             if (hideChrome) {
-                Row(
-                    horizontalArrangement = Arrangement.End,
-                    modifier = Modifier.fillMaxWidth()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isFullscreen) Modifier.fillMaxSize() else Modifier.padding(vertical = 8.dp))
                 ) {
-                    CardHeaderPillButton(
-                        icon = Icons.Default.Visibility,
-                        label = "Focus On",
-                        onClick = onToggleFocus,
-                        testTag = if (isFullscreen) "fs_focus_toggle_button" else "combo_focus_toggle_button"
-                    )
+                    Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                        CardHeaderPillButton(
+                            icon = Icons.Default.Visibility,
+                            label = "Focus On",
+                            onClick = onToggleFocus,
+                            testTag = if (isFullscreen) "fs_focus_toggle_button" else "card_focus_toggle_button_combo-breathing"
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = if (isFullscreen) 12.dp else 8.dp,
+                                vertical = if (isFullscreen) 0.dp else 44.dp
+                            )
+                    ) {
+                        BreathingVisualizerCanvas(
+                            exercise = activeExercise,
+                            cadence = activeCadence,
+                            isCompleted = cardState.isCompleted,
+                            pausedElapsedMs = if (isRunning && !comboRuntime.isInTransitionGap) -1L else comboRuntime.stepElapsedMs,
+                            isRunning = isRunning && !comboRuntime.isInTransitionGap,
+                            hideProgress = true,
+                            progressive = activeProgressive,
+                            theme = theme,
+                            elapsedMsProvider = stepElapsedMsProvider,
+                            modifier = Modifier.widthIn(max = if (isFullscreen) 680.dp else 520.dp)
+                        )
+                        if (comboRuntime.isInTransitionGap) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            ComboGapFocusBadge(
+                                comboSteps = comboSteps,
+                                fallbackElapsedMs = cardState.elapsedMs,
+                                accentColor = theme.accentColor,
+                                activeElapsedFlow = activeElapsedFlow
+                            )
+                        }
+                    }
                 }
             } else {
+            Column(
+                verticalArrangement = if (isFullscreen) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (isFullscreen) {
@@ -278,27 +260,14 @@ fun ComboBreathingCard(
                                 testTag = "fs_focus_toggle_button"
                             )
                             CardHeaderPillButton(
-                                icon = if (voiceEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                                label = if (voiceEnabled) "Voice On" else "Voice Off",
-                                onClick = onToggleVoice,
-                                testTag = "fs_voice_toggle_button"
-                            )
-                            CardHeaderPillButton(
-                                icon = Icons.Default.MusicNote,
-                                label = if (ambienceEnabled) "Ambience On" else "Ambience Off",
-                                onClick = onToggleAmbience,
-                                testTag = "fs_ambience_toggle_button"
-                            )
-                            CardHeaderPillButton(
                                 icon = Icons.Default.FullscreenExit,
                                 label = "Exit",
                                 onClick = onToggleFullscreen,
-                                testTag = "breathing_fullscreen_combo"
+                                testTag = "breathing_fullscreen_combo-breathing"
                             )
                         }
                     }
 
-                    // Card Title & Subtitle Row
                     Row(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -311,10 +280,12 @@ fun ComboBreathingCard(
                                 .then(if (!isFullscreen) Modifier.padding(end = 8.dp) else Modifier)
                         ) {
                             Text(
-                                text = "03. ${comboExerciseSpec.subtitle} · $totalComboMinutes min total",
+                                text = "05. SEQUENTIAL PRACTICE · ${comboSteps.size} STEPS · ${totalMinutes}m",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = currentTheme.accentColor
+                                color = theme.accentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "Combo Breathing",
@@ -325,9 +296,15 @@ fun ComboBreathingCard(
                                 color = Color.White
                             )
                             Text(
-                                text = comboExerciseSpec.benefit,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = currentTheme.mutedText
+                                text = if (comboRuntime.isInTransitionGap) {
+                                    "Next: Step ${comboRuntime.activeStepIndex + 2}/${comboSteps.size} · ${comboRuntime.nextExercise?.name ?: activeExercise.name}"
+                                } else {
+                                    "Now: Step ${comboRuntime.activeStepIndex + 1}/${comboSteps.size} · ${activeExercise.name}"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = theme.mutedText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -336,294 +313,392 @@ fun ComboBreathingCard(
                                 icon = Icons.Default.Fullscreen,
                                 label = "Fullscreen",
                                 onClick = onToggleFullscreen,
-                                testTag = "breathing_fullscreen_combo"
+                                testTag = "breathing_fullscreen_combo-breathing"
                             )
                         }
                     }
 
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
-
-                    if (isFullscreen) {
-                        FullscreenAudioControlBar(
-                            voiceVolume = voiceVolume,
-                            voiceTrackId = voiceTrackId,
-                            ambienceVolume = ambienceVolume,
-                            ambienceTrackId = ambienceTrackId,
-                            accentColor = currentTheme.accentColor,
-                            mutedText = currentTheme.mutedText,
-                            onVoiceVolumeChange = onVoiceVolumeChange,
-                            onSelectVoiceTrack = onSelectVoiceTrack,
-                            onAmbienceVolumeChange = onAmbienceVolumeChange,
-                            onSelectAmbienceTrack = onSelectAmbienceTrack
-                        )
-                    }
+                    HorizontalDivider(color = ComboWhite12)
                 }
-            }
 
-            // Central Area: Active Step Banner + Wave & Lung Visualizer
+            // Visualizer Canvas + Live Prompt
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = if (isFullscreen) 12.dp else 8.dp,
+                        vertical = if (hideChrome) 16.dp else 8.dp
+                    )
             ) {
-                // Segmented Journey Step Progress Bar & Active Step Header
-                if (!hideChrome) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
-                            .padding(10.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(activeExercise.theme.accentColor)
-                                )
-                                Text(
-                                    text = "Step ${comboRuntime.activeStepIndex + 1} of ${comboSteps.size}: ${activeExercise.name} (${activeStep.minutes}m)",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-
-                            if (isRunning && comboRuntime.activeStepIndex < comboSteps.size - 1) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(currentTheme.accentColor.copy(alpha = 0.20f))
-                                        .clickable { onSkipStep() }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                        .testTag("combo_skip_step_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.SkipNext,
-                                        contentDescription = "Skip step",
-                                        tint = currentTheme.accentColor,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Skip Step",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = currentTheme.accentColor
-                                    )
-                                }
-                            }
-                        }
-
-                        // Segmented bar
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                        ) {
-                            comboSteps.forEachIndexed { idx, step ->
-                                val stepEx = BreathingCatalog.EXERCISES.firstOrNull { it.id == step.exerciseId }
-                                    ?: activeExercise
-                                val isPast = idx < comboRuntime.activeStepIndex
-                                val isCurrent = idx == comboRuntime.activeStepIndex
-                                val segWeight = max(0.1f, step.minutes.toFloat())
-
-                                Box(
-                                    modifier = Modifier
-                                        .weight(segWeight)
-                                        .height(6.dp)
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(
-                                            when {
-                                                isPast -> stepEx.theme.accentColor
-                                                isCurrent -> currentTheme.accentColor
-                                                else -> Color.White.copy(alpha = 0.16f)
-                                            }
-                                        )
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Breathing Wave & Enlarged Anatomical Lungs Canvas
                 BreathingVisualizerCanvas(
                     exercise = activeExercise,
-                    cardState = stepCardState,
-                    snapshot = snapshot,
-                    isRunning = isRunning,
-                    hideProgress = hideChrome,
-                    theme = currentTheme,
+                    cadence = activeCadence,
+                    isCompleted = cardState.isCompleted,
+                    pausedElapsedMs = if (isRunning && !comboRuntime.isInTransitionGap) -1L else comboRuntime.stepElapsedMs,
+                    isRunning = isRunning && !comboRuntime.isInTransitionGap,
+                    hideProgress = false,
+                    progressive = activeProgressive,
+                    theme = theme,
                     elapsedMsProvider = stepElapsedMsProvider,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.widthIn(max = if (isFullscreen) 680.dp else 520.dp)
                 )
 
-                // Live Vocal Guidance / Phase Headline
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = promptHeadline,
-                            fontFamily = CormorantGaramondFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = if (isFullscreen) 32.sp else 26.sp,
-                            color = Color.White
-                        )
-                        if (!cardState.isCompleted) {
-                            Text(
-                                text = countdownLabel,
-                                fontFamily = CormorantGaramondFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = if (isFullscreen) 32.sp else 26.sp,
-                                color = currentTheme.accentColor
-                            )
-                        }
-                    }
-                    Text(
-                        text = promptCue,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = currentTheme.mutedText,
-                        textAlign = TextAlign.Center
+                if (!hideChrome) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    ComboLivePromptSection(
+                        comboSteps = comboSteps,
+                        cardState = cardState,
+                        customCadence = customCadence,
+                        customProgressive = customProgressive,
+                        totalMinutes = totalMinutes,
+                        isRunning = isRunning,
+                        isFullscreen = isFullscreen,
+                        accentColor = theme.accentColor,
+                        mutedText = theme.mutedText,
+                        activeElapsedFlow = activeElapsedFlow
                     )
                 }
             }
 
-            // Bottom Section: Combo Steps Builder + Playback Actions
             if (hideChrome) {
                 Spacer(modifier = Modifier.height(if (isFullscreen) 40.dp else 8.dp))
             } else {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // Sequence Customizer Accordion
-                    ComboSequenceEditor(
-                        comboSteps = comboSteps,
-                        activeStepIndex = if (isRunning || cardState.elapsedMs > 0L) comboRuntime.activeStepIndex else null,
-                        theme = currentTheme,
-                        onAddStep = onAddStep,
-                        onRemoveStep = onRemoveStep,
-                        onUpdateStepMinutes = onUpdateStepMinutes,
-                        onUpdateStepExercise = onUpdateStepExercise,
-                        onMoveStep = onMoveStep
-                    )
-
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
-
-                    // Overall Timer Progress Bar
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "Time Left: ${BreathMath.formatClock(remainingComboSec)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = currentTheme.accentColor
-                            )
-                            Text(
-                                text = "Total: $totalComboMinutes min (${comboSteps.size} steps)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = currentTheme.mutedText
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(Color.White.copy(alpha = 0.15f))
-                        ) {
-                            Box(
+                    // Sequence Steps Builder
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Practice Sequence",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = theme.accentColor
+                        )
+                        Box {
+                            Surface(
+                                onClick = { addStepMenuExpanded = true },
+                                shape = ComboPillShape,
+                                color = ComboWhite10,
+                                border = BorderStroke(1.dp, theme.accentColor.copy(alpha = 0.45f)),
                                 modifier = Modifier
-                                    .fillMaxWidth(overallProgressFrac)
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(currentTheme.accentColor)
-                            )
+                                    .minimumInteractiveComponentSize()
+                                    .heightIn(min = 40.dp)
+                                    .testTag("combo_add_step_button")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = "Add practice step",
+                                        tint = theme.accentColor,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "Add Step",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                            if (addStepMenuExpanded) {
+                                DropdownMenu(
+                                    expanded = true,
+                                    onDismissRequest = { addStepMenuExpanded = false }
+                                ) {
+                                    ComboAvailableExercises.forEach { ex ->
+                                        DropdownMenuItem(
+                                            text = { Text("${ex.name} (2m)") },
+                                            onClick = {
+                                                addStepMenuExpanded = false
+                                                onAddStep(ex.id, 2)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
-                    // Primary Action Buttons
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
+                    ) {
+                        comboSteps.forEachIndexed { index, step ->
+                            val isActiveStep = index == comboRuntime.activeStepIndex && !cardState.isCompleted
+                            val stepEx = ComboAvailableExercises.firstOrNull { it.id == step.exerciseId }
+                                ?: ComboAvailableExercises.first()
+                            var stepMenuExpanded by remember(step.stepId) { mutableStateOf(false) }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        if (isActiveStep) theme.accentColor.copy(alpha = 0.16f) else ComboWhite06,
+                                        ComboStepRowShape
+                                    )
+                                    .border(
+                                        width = if (isActiveStep) 1.2.dp else 1.dp,
+                                        color = if (isActiveStep) theme.accentColor.copy(alpha = 0.7f) else ComboWhite10,
+                                        shape = ComboStepRowShape
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .testTag("combo_step_row_$index")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .background(if (isActiveStep) theme.accentColor else ComboWhite14, CircleShape)
+                                ) {
+                                    Text(
+                                        text = "${index + 1}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isActiveStep) Color(0xFF14111A) else Color.White
+                                    )
+                                }
+
+                                Box(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 40.dp)
+                                            .clip(ComboStepFieldShape)
+                                            .clickable { stepMenuExpanded = true }
+                                            .padding(horizontal = 4.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = stepEx.name,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = if (isActiveStep) FontWeight.Bold else FontWeight.Medium,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowDropDown,
+                                            contentDescription = "Select step technique",
+                                            tint = theme.accentColor,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    if (stepMenuExpanded) {
+                                        DropdownMenu(
+                                            expanded = true,
+                                            onDismissRequest = { stepMenuExpanded = false }
+                                        ) {
+                                            ComboAvailableExercises.forEach { option ->
+                                                DropdownMenuItem(
+                                                    text = { Text(option.name) },
+                                                    onClick = {
+                                                        stepMenuExpanded = false
+                                                        onUpdateStepExercise(step.stepId, option.id)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.background(ComboWhite09, ComboStepFieldShape)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clickable { onUpdateStepMinutes(step.stepId, step.minutes - 1) }
+                                            .testTag("combo_step_dec_$index")
+                                    ) {
+                                        Text("-", color = Color.White, fontWeight = FontWeight.Bold)
+                                    }
+                                    Text(
+                                        text = "${step.minutes}m",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                    )
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clickable { onUpdateStepMinutes(step.stepId, step.minutes + 1) }
+                                            .testTag("combo_step_inc_$index")
+                                    ) {
+                                        Text("+", color = Color.White, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+
+                                if (index > 0) {
+                                    IconButton(
+                                        onClick = { onMoveStep(index, index - 1) },
+                                        modifier = Modifier.size(34.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowUpward,
+                                            contentDescription = "Move step up",
+                                            tint = ComboWhite80,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                                if (index < comboSteps.lastIndex) {
+                                    IconButton(
+                                        onClick = { onMoveStep(index, index + 1) },
+                                        modifier = Modifier.size(34.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowDownward,
+                                            contentDescription = "Move step down",
+                                            tint = ComboWhite80,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                                if (comboSteps.size > 1) {
+                                    IconButton(
+                                        onClick = { onRemoveStep(step.stepId) },
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .testTag("combo_step_remove_$index")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Remove step",
+                                            tint = ComboWhite72,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Overall Combo Progress Bar (isolated 1Hz leaf)
+                    ComboTotalProgressBar(
+                        comboSteps = comboSteps,
+                        totalMinutes = totalMinutes,
+                        fallbackElapsedMs = cardState.elapsedMs,
+                        mutedText = theme.mutedText,
+                        progressBrush = progressBrush,
+                        activeElapsedFlow = activeElapsedFlow
+                    )
+
+                    // Primary Action Row
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
                     ) {
                         Button(
                             onClick = onPlayToggle,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = currentTheme.buttonBg,
+                                containerColor = theme.buttonBg,
                                 contentColor = Color.White
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = ComboBtnShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                             modifier = Modifier
-                                .weight(1.8f)
-                                .heightIn(min = 52.dp)
-                                .minimumInteractiveComponentSize()
-                                .testTag("combo_play_button")
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("play_toggle_combo-breathing")
                         ) {
                             Icon(
                                 imageVector = playIcon,
                                 contentDescription = playLabel,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = playLabel,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        val resetBorderBrush = remember {
-                            Brush.linearGradient(
-                                listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.15f))
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = onReset,
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color.White
-                            ),
-                            border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(
-                                brush = resetBorderBrush
-                            ),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 52.dp)
-                                .minimumInteractiveComponentSize()
-                                .testTag("combo_reset_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Reset combo",
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
+                                text = playLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        if (comboSteps.size > 1) {
+                            val canSkip = comboRuntime.activeStepIndex < comboSteps.lastIndex && !cardState.isCompleted
+                            OutlinedButton(
+                                onClick = onSkipStep,
+                                enabled = canSkip,
+                                shape = ComboBtnShape,
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = ComboWhite08,
+                                    contentColor = Color.White,
+                                    disabledContainerColor = ComboWhite04,
+                                    disabledContentColor = ComboWhite40
+                                ),
+                                border = if (canSkip) ComboEnabledBorder else ComboDisabledBorder,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("skip_combo_step")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.SkipNext,
+                                    contentDescription = "Skip to next step",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Skip",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+
+                        val canReset = cardState.elapsedMs > 0L || isRunning || cardState.isCompleted
+                        OutlinedButton(
+                            onClick = onReset,
+                            enabled = canReset,
+                            shape = ComboBtnShape,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = ComboWhite08,
+                                contentColor = Color.White,
+                                disabledContainerColor = ComboWhite04,
+                                disabledContentColor = ComboWhite40
+                            ),
+                            border = if (canReset) ComboEnabledBorder else ComboDisabledBorder,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("reset_combo-breathing")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Reset combo session",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
                                 text = "Reset",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -631,372 +706,221 @@ fun ComboBreathingCard(
             }
         }
     }
-}
+    }
+    }
 
-@Composable
-private fun ComboSequenceEditor(
-    comboSteps: List<ComboBreathingStep>,
-    activeStepIndex: Int?,
-    theme: BreathingThemeTokens,
-    onAddStep: (String, Int) -> Unit,
-    onRemoveStep: (String) -> Unit,
-    onUpdateStepMinutes: (String, Int) -> Unit,
-    onUpdateStepExercise: (String, String) -> Unit,
-    onMoveStep: (Int, Int) -> Unit
-) {
-    var addMenuExpanded by remember { mutableStateOf(false) }
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = "Sequential Journey (${comboSteps.size} Practices)",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = theme.accentColor
-            )
-
-            Box {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .clickable { addMenuExpanded = true }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                        .testTag("combo_add_step_trigger")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add step",
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Add Practice",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = addMenuExpanded,
-                    onDismissRequest = { addMenuExpanded = false },
-                    containerColor = theme.surfaceMid,
-                    modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                ) {
-                    BreathingCatalog.EXERCISES.filterNot { it.isCombo }.forEach { ex ->
-                        DropdownMenuItem(
-                            text = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(ex.theme.accentColor)
-                                    )
-                                    Text(
-                                        text = "${ex.name} (Default ${ex.defaultMinutes}m)",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color.White
-                                    )
-                                }
-                            },
-                            onClick = {
-                                addMenuExpanded = false
-                                onAddStep(ex.id, ex.defaultMinutes)
-                            },
-                            modifier = Modifier.testTag("combo_add_item_${ex.id}")
-                        )
-                    }
-                }
-            }
+    if (isFullscreen) {
+        Box(modifier = modifier) {
+            comboContent()
         }
-
-        // List of configurable steps
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            comboSteps.forEachIndexed { index, step ->
-                val exercise = BreathingCatalog.EXERCISES.firstOrNull { it.id == step.exerciseId }
-                    ?: BreathingCatalog.EXERCISES.first()
-                val isStepActive = activeStepIndex == index
-
-                ComboStepRow(
-                    index = index,
-                    step = step,
-                    exercise = exercise,
-                    isStepActive = isStepActive,
-                    canDelete = comboSteps.size > 1,
-                    canMoveUp = index > 0,
-                    canMoveDown = index < comboSteps.size - 1,
-                    theme = theme,
-                    onRemove = { onRemoveStep(step.stepId) },
-                    onMinutesChange = { newMin -> onUpdateStepMinutes(step.stepId, newMin) },
-                    onExerciseChange = { newExId -> onUpdateStepExercise(step.stepId, newExId) },
-                    onMoveUp = { onMoveStep(index, index - 1) },
-                    onMoveDown = { onMoveStep(index, index + 1) }
-                )
-            }
+    } else {
+        Surface(
+            shape = cardShape,
+            color = Color.Transparent,
+            shadowElevation = 0.dp,
+            border = BorderStroke(
+                width = if (isRunning) 1.5.dp else 1.dp,
+                color = if (isRunning) theme.borderActive else theme.borderIdle
+            ),
+            modifier = modifier
+        ) {
+            comboContent()
         }
     }
 }
 
 @Composable
-private fun ComboStepRow(
-    index: Int,
-    step: ComboBreathingStep,
-    exercise: BreathingExerciseSpec,
-    isStepActive: Boolean,
-    canDelete: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    theme: BreathingThemeTokens,
-    onRemove: () -> Unit,
-    onMinutesChange: (Int) -> Unit,
-    onExerciseChange: (String) -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit
+private fun ComboLivePromptSection(
+    comboSteps: List<ComboBreathingStep>,
+    cardState: CardSessionState,
+    customCadence: BreathCadence,
+    customProgressive: ProgressiveLoadConfig,
+    totalMinutes: Int,
+    isRunning: Boolean,
+    isFullscreen: Boolean,
+    accentColor: Color,
+    mutedText: Color,
+    activeElapsedFlow: StateFlow<Long>?
 ) {
-    var exDropdownExpanded by remember { mutableStateOf(false) }
-    val rowShape = remember { RoundedCornerShape(14.dp) }
+    val liveElapsedMs = activeElapsedFlow?.collectAsStateWithLifecycle()?.value ?: cardState.elapsedMs
+    val comboRuntime = remember(comboSteps, liveElapsedMs) {
+        BreathMath.resolveComboState(comboSteps, liveElapsedMs)
+    }
+    val activeExercise = comboRuntime.activeExercise
+    val activeCadence = if (activeExercise.isCustom) customCadence else activeExercise.defaultCadence
+    val activeProgressive = if (activeExercise.isCustom) customProgressive else ProgressiveLoadConfig()
+    val snapshot = remember(comboRuntime, activeCadence, activeProgressive, cardState.isCompleted) {
+        BreathMath.computeSnapshot(
+            cardState = CardSessionState(
+                minutes = comboRuntime.activeStep.minutes,
+                cadence = activeCadence,
+                progressive = activeProgressive,
+                elapsedMs = comboRuntime.stepElapsedMs,
+                isCompleted = cardState.isCompleted
+            ),
+            isStaircaseSips = activeExercise.isStaircaseSips,
+            isDoubleBreath = activeExercise.isDoubleBreath
+        )
+    }
+
+    val isIdleStart = !isRunning && !cardState.isCompleted && !comboRuntime.isInTransitionGap && snapshot.phaseProgress == 0f && liveElapsedMs == 0L
+    val gapSec = max(1, ceil(comboRuntime.gapRemainingMs / 1000.0).toInt())
+    val promptHeadline = when {
+        cardState.isCompleted -> "Combo complete"
+        comboRuntime.isInTransitionGap -> "Next exercise"
+        activeExercise.isDoubleBreath && isIdleStart -> "Breathe in... top up... sigh"
+        activeExercise.isDoubleBreath && snapshot.cueKey == "double_in" -> "Breathe in"
+        activeExercise.isDoubleBreath && snapshot.cueKey == "double_topup" -> "Top up"
+        activeExercise.isDoubleBreath && snapshot.cueKey == "double_sigh" -> "Sigh it out"
+        activeExercise.isStaircaseSips && isIdleStart -> "Sip, sip, sip..."
+        activeExercise.isStaircaseSips && snapshot.sipStep != null -> "sip"
+        activeExercise.isStaircaseSips -> "release"
+        isIdleStart -> "Ready for sequence"
+        else -> snapshot.phase.promptTitle
+    }
+    val countdownLabel = when {
+        cardState.isCompleted -> "Done"
+        comboRuntime.isInTransitionGap -> "${gapSec}s"
+        isIdleStart -> "${ceil(snapshot.phaseRemainingSec.toDouble()).toInt()}s"
+        else -> "${max(1, ceil(snapshot.phaseRemainingSec.toDouble()).toInt())}s"
+    }
+    val promptCue = when {
+        cardState.isCompleted -> "You completed all ${comboSteps.size} steps (${totalMinutes} min)"
+        comboRuntime.isInTransitionGap -> "Rest & prepare for ${comboRuntime.nextExercise?.name ?: activeExercise.name}"
+        activeExercise.isDoubleBreath && isIdleStart -> "A full breath through the nose, one more short sniff, then long sigh out"
+        activeExercise.isDoubleBreath && snapshot.cueKey == "double_in" -> "a full breath through the nose"
+        activeExercise.isDoubleBreath && snapshot.cueKey == "double_topup" -> "one more short sniff"
+        activeExercise.isDoubleBreath && snapshot.cueKey == "double_sigh" -> "slow and long through the mouth"
+        activeExercise.isStaircaseSips && isIdleStart -> "Three little sips in, one long breath out"
+        activeExercise.isStaircaseSips && snapshot.sipStep != null -> "three little sips in · sip ${snapshot.sipStep} of 3"
+        activeExercise.isStaircaseSips -> "one long breath out · slide out"
+        isIdleStart -> "Step 1 of ${comboSteps.size}: ${activeExercise.name}"
+        else -> snapshot.phase.cue
+    }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(rowShape)
-            .background(
-                if (isStepActive) exercise.theme.buttonBg.copy(alpha = 0.35f)
-                else Color.White.copy(alpha = 0.06f)
-            )
-            .border(
-                width = if (isStepActive) 1.5.dp else 1.dp,
-                color = if (isStepActive) exercise.theme.accentColor else Color.White.copy(alpha = 0.10f),
-                shape = rowShape
-            )
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-            .testTag("combo_step_card_$index")
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        // Row 1: Step Badge + Practice Picker + Reorder/Remove actions
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(if (isStepActive) exercise.theme.accentColor else Color.White.copy(alpha = 0.16f))
-            ) {
-                Text(
-                    text = "${index + 1}",
-                    style = MaterialTheme.typography.labelSmall,
+            Text(
+                text = promptHeadline,
+                fontFamily = CormorantGaramondFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = if (isFullscreen) 34.sp else 25.sp,
+                letterSpacing = 0.25.sp,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Text(
+                text = countdownLabel,
+                style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold,
-                    color = if (isStepActive) theme.surfaceBottom else Color.White
-                )
-            }
-
-            Spacer(modifier = Modifier.width(6.dp))
-
-            Box(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { exDropdownExpanded = true }
-                        .padding(vertical = 6.dp, horizontal = 6.dp)
-                        .testTag("combo_step_dropdown_$index")
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(9.dp)
-                            .clip(CircleShape)
-                            .background(exercise.theme.accentColor)
-                    )
-                    Text(
-                        text = exercise.name,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Select exercise",
-                        tint = exercise.theme.accentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = exDropdownExpanded,
-                    onDismissRequest = { exDropdownExpanded = false },
-                    containerColor = theme.surfaceMid,
-                    modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                ) {
-                    BreathingCatalog.EXERCISES.filterNot { it.isCombo }.forEach { candidate ->
-                        DropdownMenuItem(
-                            text = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(candidate.theme.accentColor)
-                                    )
-                                    Text(
-                                        text = candidate.name,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (candidate.id == exercise.id) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (candidate.id == exercise.id) candidate.theme.accentColor else Color.White
-                                    )
-                                }
-                            },
-                            onClick = {
-                                exDropdownExpanded = false
-                                onExerciseChange(candidate.id)
-                            }
-                        )
-                    }
-                }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (canMoveUp) {
-                    IconButton(
-                        onClick = onMoveUp,
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowUp,
-                            contentDescription = "Move step up",
-                            tint = Color.White.copy(alpha = 0.80f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                if (canMoveDown) {
-                    IconButton(
-                        onClick = onMoveDown,
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = "Move step down",
-                            tint = Color.White.copy(alpha = 0.80f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                if (canDelete) {
-                    IconButton(
-                        onClick = onRemove,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("combo_step_delete_$index")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Remove step",
-                            tint = Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+                    fontSize = if (isFullscreen) 20.sp else 16.sp,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = accentColor,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(min = 38.dp)
+            )
         }
 
-        // Row 2: Cadence Subtitle + Duration Stepper
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = promptCue,
+            style = if (isFullscreen) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = mutedText,
+            textAlign = TextAlign.Center,
+            minLines = 2,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = if (comboRuntime.isInTransitionGap) {
+                "10s REST GAP · UP NEXT STEP ${comboRuntime.activeStepIndex + 2}/${comboSteps.size}"
+            } else {
+                "STEP LEFT ${BreathMath.formatClock(comboRuntime.stepRemainingMs / 1000f)} · LOOP ${snapshot.cycleCount}"
+            },
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.2.sp,
+            color = mutedText.copy(alpha = 0.78f),
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun ComboGapFocusBadge(
+    comboSteps: List<ComboBreathingStep>,
+    fallbackElapsedMs: Long,
+    accentColor: Color,
+    activeElapsedFlow: StateFlow<Long>?
+) {
+    val liveElapsedMs = activeElapsedFlow?.collectAsStateWithLifecycle()?.value ?: fallbackElapsedMs
+    val runtime = remember(comboSteps, liveElapsedMs) {
+        BreathMath.resolveComboState(comboSteps, liveElapsedMs)
+    }
+    if (!runtime.isInTransitionGap) return
+    val gapSec = max(1, ceil(runtime.gapRemainingMs / 1000.0).toInt())
+    Text(
+        text = "Next: ${runtime.nextExercise?.name ?: runtime.activeExercise.name} in ${gapSec}s",
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = accentColor,
+        textAlign = TextAlign.Center
+    )
+}
+
+@Composable
+private fun ComboTotalProgressBar(
+    comboSteps: List<ComboBreathingStep>,
+    totalMinutes: Int,
+    fallbackElapsedMs: Long,
+    mutedText: Color,
+    progressBrush: Brush,
+    activeElapsedFlow: StateFlow<Long>?
+) {
+    val liveElapsedMs = activeElapsedFlow?.collectAsStateWithLifecycle()?.value ?: fallbackElapsedMs
+    val totalSec = BreathMath.totalComboDurationMs(comboSteps) / 1000f
+    val elapsedSec = liveElapsedMs / 1000f
+    val remainingSec = max(0f, totalSec - elapsedSec)
+    val progressFrac = if (totalSec > 0f) (elapsedSec / totalSec).coerceIn(0f, 1f) else 0f
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = exercise.subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = theme.mutedText.copy(alpha = 0.88f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 32.dp, end = 8.dp)
+                text = "Total Time Left: ${BreathMath.formatClock(remainingSec)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = mutedText
             )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Surface(
-                    onClick = { onMinutesChange((step.minutes - 1).coerceAtLeast(1)) },
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color.White.copy(alpha = 0.14f),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("combo_step_minus_$index")
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = "-",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-                }
-
-                Text(
-                    text = "${step.minutes} min",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(min = 44.dp)
-                )
-
-                Surface(
-                    onClick = { onMinutesChange((step.minutes + 1).coerceAtMost(30)) },
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color.White.copy(alpha = 0.14f),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("combo_step_plus_$index")
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = "+",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-                }
-            }
+            Text(
+                text = "Combo Total: ${totalMinutes} min",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .background(ComboWhite10, ComboPillShape)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progressFrac)
+                    .height(6.dp)
+                    .background(progressBrush, ComboPillShape)
+            )
         }
     }
 }

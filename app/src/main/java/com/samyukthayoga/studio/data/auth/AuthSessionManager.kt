@@ -116,7 +116,7 @@ object AuthSessionManager {
     ) {
         val current = _memberSession.value ?: readSavedMemberSession(context.applicationContext) ?: return
         try {
-            val snap = withTimeoutOrNull(8_000L) {
+            val studioSnap = withTimeoutOrNull(8_000L) {
                 db.collection("studios")
                     .document(studioId)
                     .collection("members")
@@ -124,14 +124,21 @@ object AuthSessionManager {
                     .get(Source.SERVER)
                     .await()
             } ?: return
+            val snap = if (studioSnap.exists()) {
+                studioSnap
+            } else {
+                withTimeoutOrNull(5_000L) {
+                    db.collection("members")
+                        .document(current.memberId)
+                        .get(Source.SERVER)
+                        .await()
+                } ?: studioSnap
+            }
             if (!snap.exists()) {
                 clearMemberSession(context)
                 return
             }
-            val member = snap.toObject(
-                MemberEntity::class.java,
-                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-            )
+            val member = StudioRepository.mapMemberSnapshot(snap, studioId)
             if (member == null || !matchesMemberCredentials(member, current.memberName, current.memberMobile)) {
                 clearMemberSession(context)
             }
@@ -201,16 +208,40 @@ object AuthSessionManager {
         }
 
         return try {
-            val snapshot = db.collection("studios")
-                .document(studioId)
-                .collection("members")
-                .get()
-                .await()
+            var studioError: Throwable? = null
+            val studioMembers = runCatching {
+                db.collection("studios")
+                    .document(studioId)
+                    .collection("members")
+                    .get()
+                    .await()
+                    .documents
+                    .mapNotNull { doc -> StudioRepository.mapMemberSnapshot(doc, studioId) }
+            }.getOrElse { err ->
+                if (err is CancellationException) throw err
+                studioError = err
+                Log.w(TAG, "Studio members lookup fallback triggered: ${err.message}")
+                emptyList()
+            }
 
-            val members = snapshot.toObjects(
-                MemberEntity::class.java,
-                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-            )
+            var rootError: Throwable? = null
+            val rootMembers = runCatching {
+                db.collection("members")
+                    .get()
+                    .await()
+                    .documents
+                    .mapNotNull { doc -> StudioRepository.mapMemberSnapshot(doc, studioId) }
+            }.getOrElse { err ->
+                if (err is CancellationException) throw err
+                rootError = err
+                emptyList()
+            }
+
+            if (studioError != null && rootError != null) {
+                throw studioError!!
+            }
+
+            val members = (studioMembers + rootMembers).distinctBy { it.id }
 
             if (members.isEmpty()) {
                 return Result.failure(

@@ -27,6 +27,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,13 +38,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.samyukthayoga.studio.R
+import com.samyukthayoga.studio.data.util.MemberPhotoUtils
 import com.samyukthayoga.studio.ui.theme.BookTrialBorder
 import com.samyukthayoga.studio.ui.theme.BookTrialCardSurface
 import com.samyukthayoga.studio.ui.theme.BookTrialClay
@@ -110,10 +117,18 @@ fun StudioLogoImage(
     size: Dp = 40.dp,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = remember { RoundedCornerShape(10.dp) }
     if (logoUri.isNotBlank()) {
+        val context = LocalContext.current
+        val model = remember(logoUri, context) {
+            ImageRequest.Builder(context)
+                .data(logoUri)
+                .size(192)
+                .crossfade(true)
+                .build()
+        }
         AsyncImage(
-            model = logoUri,
+            model = model,
             contentDescription = "Studio logo",
             contentScale = ContentScale.Crop,
             modifier = modifier
@@ -140,29 +155,47 @@ fun AvatarBadge(
     containerColor: Color = BookTrialClaySoft,
     contentColor: Color = BookTrialClayDark
 ) {
-    if (photoUri.isNotBlank()) {
-        AsyncImage(
-            model = photoUri,
-            contentDescription = "$name photo",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .border(1.dp, BookTrialBorder, CircleShape)
+    val context = LocalContext.current
+    val model = remember(photoUri, context) {
+        MemberPhotoUtils.buildPhotoImageRequest(
+            context = context,
+            rawPhotoUri = photoUri,
+            sizePx = 192,
+            crossfadeMs = 150
         )
-    } else {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(containerColor)
-        ) {
-            Text(
-                text = name.trim().firstOrNull()?.uppercase() ?: "?",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = contentColor
+    }
+    var loadFailed by remember(photoUri) { mutableStateOf(false) }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(containerColor)
+            .then(
+                if (model != null && !loadFailed) {
+                    Modifier.border(1.dp, BookTrialBorder, CircleShape)
+                } else {
+                    Modifier
+                }
+            )
+    ) {
+        Text(
+            text = name.trim().firstOrNull()?.uppercase() ?: "?",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = contentColor
+        )
+        if (model != null && !loadFailed) {
+            AsyncImage(
+                model = model,
+                contentDescription = "$name photo",
+                contentScale = ContentScale.Crop,
+                onSuccess = { loadFailed = false },
+                onError = { loadFailed = true },
+                modifier = Modifier
+                    .size(size)
+                    .clip(CircleShape)
             )
         }
     }
@@ -202,11 +235,13 @@ fun KpiCard(
     subtitle: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val cardShape = remember { RoundedCornerShape(16.dp) }
+    val iconShape = remember { RoundedCornerShape(12.dp) }
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = modifier.border(1.dp, BookTrialBorder, RoundedCornerShape(16.dp))
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = modifier.border(1.dp, BookTrialBorder, cardShape)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -218,7 +253,7 @@ fun KpiCard(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(iconShape)
                         .background(iconBg)
                 ) {
                     Icon(

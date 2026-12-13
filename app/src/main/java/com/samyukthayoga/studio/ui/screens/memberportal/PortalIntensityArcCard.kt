@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +34,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,24 +60,35 @@ import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
 
+private val ArcCardShape = RoundedCornerShape(22.dp)
+private val ArcPillShape = RoundedCornerShape(999.dp)
+private val ArcMetricShape = RoundedCornerShape(12.dp)
+private val ArcReflectionShape = RoundedCornerShape(14.dp)
+private val ArcGuideColor = BookTrialBorder.copy(alpha = 0.65f)
+private val ArcGlowColor = BookTrialClay.copy(alpha = 0.14f)
+private val ArcTipHaloColor = BookTrialClay.copy(alpha = 0.35f)
+private val ArcReflectionBg = BookTrialBadgeBg.copy(alpha = 0.8f)
+
 @Composable
 fun PortalIntensityArcCard(
     metrics: YogicIntensityMetrics,
     modifier: Modifier = Modifier
 ) {
-    val animatedFraction by animateFloatAsState(
+    val animatedFractionState = animateFloatAsState(
         targetValue = (metrics.score / 100f).coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
         label = "intensityArcProgress"
     )
 
+    val arcCache = remember { IntensityArcDrawCache() }
+
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = ArcCardShape,
         color = BookTrialCardSurface,
-        shadowElevation = 3.dp,
+        shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, BookTrialBorder, RoundedCornerShape(22.dp))
+            .border(1.dp, BookTrialBorder, ArcCardShape)
             .testTag("portal_intensity_arc_card")
     ) {
         Column(
@@ -106,8 +119,7 @@ fun PortalIntensityArcCard(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(CircleShape)
-                        .background(BookTrialClaySoft)
+                        .background(BookTrialClaySoft, CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.SelfImprovement,
@@ -129,45 +141,46 @@ fun PortalIntensityArcCard(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(228.dp)
                 ) {
-                    Canvas(modifier = Modifier.size(228.dp)) {
+                    Canvas(
+                        modifier = Modifier
+                            .size(228.dp)
+                            .graphicsLayer {}
+                    ) {
+                        arcCache.ensureFor(size.width, size.height, this)
                         val startAngle = 145f
                         val totalSweep = 250f
-                        val arcStroke = 18.dp.toPx()
-                        val inset = arcStroke + 12.dp.toPx()
-                        val arcTopLeft = Offset(inset, inset)
-                        val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val arcRadius = arcSize.width / 2f
+                        val arcTopLeft = arcCache.arcTopLeft
+                        val arcSize = arcCache.arcSize
+                        val center = arcCache.center
+                        val arcRadius = arcCache.arcRadius
+                        val tickOuterR = arcCache.tickOuterR
+                        val tickInnerR = arcCache.tickInnerR
 
-                        // Outer delicate tick ring
-                        val tickCount = 24
-                        val tickOuterR = arcRadius + arcStroke / 2f + 10.dp.toPx()
-                        val tickInnerR = arcRadius + arcStroke / 2f + 4.dp.toPx()
-                        for (i in 0..tickCount) {
-                            val tickFraction = i.toFloat() / tickCount
-                            val angleDeg = startAngle + totalSweep * tickFraction
-                            val rad = Math.toRadians(angleDeg.toDouble())
-                            val cosA = cos(rad).toFloat()
-                            val sinA = sin(rad).toFloat()
+                        val animatedFraction = animatedFractionState.value
+                        // Outer delicate tick ring (precomputed trig LUT)
+                        for (i in 0..24) {
+                            val tickFraction = i / 24f
+                            val cosA = arcCache.tickCos[i]
+                            val sinA = arcCache.tickSin[i]
                             val activeTick = tickFraction <= animatedFraction && metrics.score > 0
                             drawLine(
                                 color = if (activeTick) BookTrialClay else BookTrialBorder,
                                 start = Offset(center.x + tickInnerR * cosA, center.y + tickInnerR * sinA),
                                 end = Offset(center.x + tickOuterR * cosA, center.y + tickOuterR * sinA),
-                                strokeWidth = if (i % 6 == 0) 2.2.dp.toPx() else 1.2.dp.toPx(),
+                                strokeWidth = if (i % 6 == 0) arcCache.majorTickStrokePx else arcCache.minorTickStrokePx,
                                 cap = StrokeCap.Round
                             )
                         }
 
                         // Inner subtle guide ring
                         drawArc(
-                            color = BookTrialBorder.copy(alpha = 0.65f),
+                            color = ArcGuideColor,
                             startAngle = startAngle,
                             sweepAngle = totalSweep,
                             useCenter = false,
-                            topLeft = Offset(inset + 16.dp.toPx(), inset + 16.dp.toPx()),
-                            size = Size(arcSize.width - 32.dp.toPx(), arcSize.height - 32.dp.toPx()),
-                            style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                            topLeft = arcCache.guideTopLeft,
+                            size = arcCache.guideSize,
+                            style = arcCache.guideStroke!!
                         )
 
                         // Ambient background arc track
@@ -178,7 +191,7 @@ fun PortalIntensityArcCard(
                             useCenter = false,
                             topLeft = arcTopLeft,
                             size = arcSize,
-                            style = Stroke(width = arcStroke, cap = StrokeCap.Round)
+                            style = arcCache.mainStroke!!
                         )
 
                         // Active gradient arc
@@ -187,27 +200,23 @@ fun PortalIntensityArcCard(
 
                             // Subtle glow behind active arc
                             drawArc(
-                                color = BookTrialClay.copy(alpha = 0.14f),
+                                color = ArcGlowColor,
                                 startAngle = startAngle,
                                 sweepAngle = activeSweep,
                                 useCenter = false,
                                 topLeft = arcTopLeft,
                                 size = arcSize,
-                                style = Stroke(width = arcStroke + 8.dp.toPx(), cap = StrokeCap.Round)
+                                style = arcCache.glowStroke!!
                             )
 
                             drawArc(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(BookTrialClaySoft, BookTrialClay, BookTrialClayDark, BookTrialOlive),
-                                    start = Offset(0f, size.height),
-                                    end = Offset(size.width, 0f)
-                                ),
+                                brush = arcCache.activeBrush!!,
                                 startAngle = startAngle,
                                 sweepAngle = activeSweep,
                                 useCenter = false,
                                 topLeft = arcTopLeft,
                                 size = arcSize,
-                                style = Stroke(width = arcStroke, cap = StrokeCap.Round)
+                                style = arcCache.mainStroke!!
                             )
 
                             // Indicator orb at tip
@@ -217,18 +226,18 @@ fun PortalIntensityArcCard(
                                 y = center.y + arcRadius * sin(tipAngle).toFloat()
                             )
                             drawCircle(
-                                color = BookTrialClay.copy(alpha = 0.35f),
-                                radius = 11.dp.toPx(),
+                                color = ArcTipHaloColor,
+                                radius = arcCache.tipHaloR,
                                 center = tipCenter
                             )
                             drawCircle(
                                 color = BookTrialCardSurface,
-                                radius = 6.5.dp.toPx(),
+                                radius = arcCache.tipMidR,
                                 center = tipCenter
                             )
                             drawCircle(
                                 color = BookTrialInk,
-                                radius = 3.5.dp.toPx(),
+                                radius = arcCache.tipInnerR,
                                 center = tipCenter
                             )
                         }
@@ -256,9 +265,8 @@ fun PortalIntensityArcCard(
                         )
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(BookTrialClaySoft)
-                                .border(1.dp, BookTrialBorder, RoundedCornerShape(999.dp))
+                                .background(BookTrialClaySoft, ArcPillShape)
+                                .border(1.dp, BookTrialBorder, ArcPillShape)
                                 .padding(horizontal = 12.dp, vertical = 4.dp)
                         ) {
                             Text(
@@ -312,12 +320,11 @@ fun PortalIntensityArcCard(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (active) BookTrialClay else BookTrialInputSurface)
+                                .background(if (active) BookTrialClay else BookTrialInputSurface, ArcMetricShape)
                                 .border(
                                     width = 1.dp,
                                     color = if (active) BookTrialClayDark else BookTrialBorder,
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = ArcMetricShape
                                 )
                                 .padding(horizontal = 4.dp, vertical = 8.dp)
                         ) {
@@ -347,17 +354,15 @@ fun PortalIntensityArcCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(BookTrialBadgeBg.copy(alpha = 0.8f))
-                    .border(1.dp, BookTrialBorder, RoundedCornerShape(14.dp))
+                    .background(ArcReflectionBg, ArcReflectionShape)
+                    .border(1.dp, BookTrialBorder, ArcReflectionShape)
                     .padding(12.dp)
             ) {
                 Box(
                     modifier = Modifier
                         .padding(top = 4.dp)
                         .size(8.dp)
-                        .clip(CircleShape)
-                        .background(BookTrialClayDark)
+                        .background(BookTrialClayDark, CircleShape)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
@@ -386,9 +391,8 @@ private fun ArcMetricPill(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(BookTrialInputSurface)
-            .border(1.dp, BookTrialBorder, RoundedCornerShape(12.dp))
+            .background(BookTrialInputSurface, ArcMetricShape)
+            .border(1.dp, BookTrialBorder, ArcMetricShape)
             .padding(vertical = 10.dp, horizontal = 8.dp)
     ) {
         Text(
@@ -404,6 +408,78 @@ private fun ArcMetricPill(
             style = MaterialTheme.typography.labelSmall,
             color = BookTrialInkMuted,
             maxLines = 1
+        )
+    }
+}
+
+private class IntensityArcDrawCache {
+    var lastW = -1f
+    var lastH = -1f
+    var arcStrokePx = 0f
+    var majorTickStrokePx = 2.2f
+    var minorTickStrokePx = 1.2f
+    var tickOuterR = 0f
+    var tickInnerR = 0f
+    var arcTopLeft = Offset.Zero
+    var arcSize = Size.Zero
+    var center = Offset.Zero
+    var arcRadius = 0f
+    var guideTopLeft = Offset.Zero
+    var guideSize = Size.Zero
+    var tipHaloR = 11f
+    var tipMidR = 6.5f
+    var tipInnerR = 3.5f
+
+    var guideStroke: Stroke? = null
+    var mainStroke: Stroke? = null
+    var glowStroke: Stroke? = null
+    var activeBrush: Brush? = null
+
+    val tickCos = FloatArray(25) { i ->
+        val angleDeg = 145f + 250f * (i / 24f)
+        cos(Math.toRadians(angleDeg.toDouble())).toFloat()
+    }
+    val tickSin = FloatArray(25) { i ->
+        val angleDeg = 145f + 250f * (i / 24f)
+        sin(Math.toRadians(angleDeg.toDouble())).toFloat()
+    }
+
+    fun ensureFor(
+        width: Float,
+        height: Float,
+        density: androidx.compose.ui.unit.Density
+    ) {
+        if (width == lastW && height == lastH && activeBrush != null) return
+        lastW = width
+        lastH = height
+        with(density) {
+            arcStrokePx = 18.dp.toPx()
+            val guideStrokeWidth = 1.5.dp.toPx()
+            val glowExtra = 8.dp.toPx()
+            val inset = arcStrokePx + 12.dp.toPx()
+            arcTopLeft = Offset(inset, inset)
+            arcSize = Size(width - inset * 2f, height - inset * 2f)
+            center = Offset(width / 2f, height / 2f)
+            arcRadius = arcSize.width / 2f
+            tickOuterR = arcRadius + arcStrokePx / 2f + 10.dp.toPx()
+            tickInnerR = arcRadius + arcStrokePx / 2f + 4.dp.toPx()
+            majorTickStrokePx = 2.2.dp.toPx()
+            minorTickStrokePx = 1.2.dp.toPx()
+            val guidePad = 16.dp.toPx()
+            guideTopLeft = Offset(inset + guidePad, inset + guidePad)
+            guideSize = Size(arcSize.width - guidePad * 2f, arcSize.height - guidePad * 2f)
+            tipHaloR = 11.dp.toPx()
+            tipMidR = 6.5.dp.toPx()
+            tipInnerR = 3.5.dp.toPx()
+
+            guideStroke = Stroke(width = guideStrokeWidth, cap = StrokeCap.Round)
+            mainStroke = Stroke(width = arcStrokePx, cap = StrokeCap.Round)
+            glowStroke = Stroke(width = arcStrokePx + glowExtra, cap = StrokeCap.Round)
+        }
+        activeBrush = Brush.linearGradient(
+            colors = listOf(BookTrialClaySoft, BookTrialClay, BookTrialClayDark, BookTrialOlive),
+            start = Offset(0f, height),
+            end = Offset(width, 0f)
         )
     }
 }

@@ -1,0 +1,32 @@
+# Samyuktha Yoga Members Portal (/member) — Apache / Hostinger / cPanel Config
+# Upload contents of public/member/ to /public_html/member/ without overwriting your root site.
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType audio/wav .wav
+  AddType audio/mpeg .mp3
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  <Files "sw.js">
+    Header set Service-Worker-Allowed "/member/"
+  </Files>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /member/
+
+  # Serve existing static files directly (JS, CSS, icons, audio, images)
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # Return real 404 for missing static asset files rather than HTML
+  RewriteRule \.(js|css|png|jpg|jpeg|webp|svg|wav|mp3|json|webmanifest|woff2)$ - [R=404,L]
+
+  # Refresh-safe SPA fallback for /member, /member/profile, /member/breathing, etc.
+  RewriteRule ^ index.html [L]
+</IfModule>

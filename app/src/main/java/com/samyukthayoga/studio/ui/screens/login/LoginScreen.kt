@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -56,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.samyukthayoga.studio.R
 import com.samyukthayoga.studio.data.auth.AuthSessionManager
+import com.samyukthayoga.studio.data.auth.VerifiedMemberSession
 import com.samyukthayoga.studio.ui.components.BookTrialScreenGradient
 import com.samyukthayoga.studio.ui.components.StudioLogoImage
 import com.samyukthayoga.studio.ui.components.bookTrialOutlinedFieldColors
@@ -68,12 +68,15 @@ import com.samyukthayoga.studio.ui.theme.BookTrialError
 import com.samyukthayoga.studio.ui.theme.BookTrialInk
 import com.samyukthayoga.studio.ui.theme.BookTrialInkMuted
 import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
+import com.samyukthayoga.studio.ui.theme.PlayfairDisplayFontFamily
 import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
     firestore: FirebaseFirestore? = null,
-    onLoginSuccess: () -> Unit = {}
+    onSignInAttempt: () -> Unit = {},
+    onSignInCancelledOrFailed: () -> Unit = {},
+    onLoginSuccess: (VerifiedMemberSession) -> Unit = {}
 ) {
     val context = LocalContext.current
     val resolvedDb = remember(firestore, context) {
@@ -99,6 +102,7 @@ fun LoginScreen(
 
         isLoading = true
         errorMsg = null
+        onSignInAttempt()
 
         scope.launch {
             val result = AuthSessionManager.signInMemberWithNameAndMobile(
@@ -108,19 +112,24 @@ fun LoginScreen(
                 rawMobile = cleanMobile
             )
             result.fold(
-                onSuccess = {
+                onSuccess = { session ->
                     isLoading = false
-                    onLoginSuccess()
+                    onLoginSuccess(session)
                 },
                 onFailure = { error ->
                     isLoading = false
-                    errorMsg = error.message ?: "Unable to verify member name and mobile number."
+                    onSignInCancelledOrFailed()
+                    errorMsg = error.message ?: "Unable to verify your client profile. Please check your details."
                 }
             )
         }
     }
 
     val fieldColors = bookTrialOutlinedFieldColors()
+    val cardShape = remember { RoundedCornerShape(24.dp) }
+    val logoShape = remember { RoundedCornerShape(20.dp) }
+    val fieldShape = remember { RoundedCornerShape(14.dp) }
+    val logoBrush = remember { Brush.linearGradient(listOf(BookTrialClayDark, BookTrialClay)) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -132,53 +141,43 @@ fun LoginScreen(
                 .fillMaxSize()
                 .background(BookTrialScreenGradient)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .imePadding()
                 .padding(24.dp)
         ) {
             Card(
-                shape = RoundedCornerShape(24.dp),
+                shape = cardShape,
                 colors = CardDefaults.cardColors(containerColor = BookTrialCardSurface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier
                     .widthIn(max = 440.dp)
                     .fillMaxWidth()
-                    .border(1.5.dp, BookTrialBorder, RoundedCornerShape(24.dp))
+                    .border(1.5.dp, BookTrialBorder, cardShape)
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(28.dp)
                         .verticalScroll(rememberScrollState())
+                        .padding(28.dp)
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(72.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Brush.linearGradient(listOf(BookTrialClayDark, BookTrialClay)))
+                            .clip(logoShape)
+                            .background(logoBrush)
                     ) {
                         StudioLogoImage(logoUri = "", size = 48.dp)
                     }
 
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "Samyuktha Yoga",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = BookTrialInk
-                        )
-                        Text(
-                            text = "Member Sanctuary Portal",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = BookTrialClayDark,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                    Text(
+                        text = "Samyuktha Yoga Members Login",
+                        fontFamily = PlayfairDisplayFontFamily,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = BookTrialInk,
+                        textAlign = TextAlign.Center
+                    )
 
                     OutlinedTextField(
                         value = fullName,
@@ -187,9 +186,9 @@ fun LoginScreen(
                             errorMsg = null
                         },
                         enabled = !isLoading,
-                        label = { Text("Full Name *") },
+                        label = { Text("Registered Full Name *") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = fieldShape,
                         colors = fieldColors,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
@@ -198,14 +197,14 @@ fun LoginScreen(
                         ),
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Person,
+                                Icons.Default.Person,
                                 contentDescription = null,
                                 tint = BookTrialClay
                             )
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("login_name_input")
+                            .testTag("login_username_input")
                     )
 
                     OutlinedTextField(
@@ -217,7 +216,7 @@ fun LoginScreen(
                         enabled = !isLoading,
                         label = { Text("Registered Mobile Number *") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = fieldShape,
                         colors = fieldColors,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Phone,
@@ -233,11 +232,11 @@ fun LoginScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("login_mobile_input")
+                            .testTag("login_password_input")
                     )
 
                     Text(
-                        text = "Sign in with the full name and mobile number registered at the studio.",
+                        text = "Sign in with the same name & mobile registered in the Samyuktha Members app.",
                         style = MaterialTheme.typography.labelSmall,
                         color = BookTrialInkMuted,
                         textAlign = TextAlign.Center,
@@ -260,7 +259,7 @@ fun LoginScreen(
                     Button(
                         onClick = { submitLogin() },
                         enabled = !isLoading,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = fieldShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = BookTrialClay,
                             contentColor = BookTrialOnClay
@@ -278,13 +277,13 @@ fun LoginScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Verifying...",
+                                text = "Syncing Profile...",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                         } else {
                             Text(
-                                text = "Enter Sanctuary",
+                                text = "Enter Member Profile",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )

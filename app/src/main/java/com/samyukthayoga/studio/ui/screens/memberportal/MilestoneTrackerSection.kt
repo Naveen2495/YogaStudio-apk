@@ -1,20 +1,13 @@
 package com.samyukthayoga.studio.ui.screens.memberportal
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -31,19 +25,21 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -70,141 +66,276 @@ import com.samyukthayoga.studio.ui.theme.BookTrialOnClay
 import com.samyukthayoga.studio.ui.theme.PlayfairDisplayFontFamily
 import com.samyukthayoga.studio.ui.theme.SageDeep
 
+private val MilestoneCardShape = RoundedCornerShape(22.dp)
+private val MilestoneTopCardShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+private val MilestoneBottomCardShape = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
+private val MilestoneCardBorder = BorderStroke(1.dp, BookTrialBorder)
+private val MilestonePillShape = RoundedCornerShape(999.dp)
+private val MilestoneBannerShape = RoundedCornerShape(16.dp)
+private val MilestoneButtonShape = RoundedCornerShape(14.dp)
+private val MilestoneStepCardShape = RoundedCornerShape(16.dp)
+private val MilestoneBannerBrush = Brush.horizontalGradient(colors = listOf(BookTrialClayDark, BookTrialClay))
+private val MilestoneTrackBg = BookTrialOnClay.copy(alpha = 0.25f)
+private val MilestoneCurrentGlow = BookTrialClay.copy(alpha = 0.22f)
+private val MilestoneCurrentStepBg = BookTrialClaySoft.copy(alpha = 0.72f)
+private val MilestoneCompletedStepBg = BookTrialOliveSoft.copy(alpha = 0.7f)
+private val MilestoneUpcomingStepBg = BookTrialInputSurface.copy(alpha = 0.85f)
+private val MilestoneCompletedStepBorder = BookTrialOlive.copy(alpha = 0.55f)
+
 @Composable
 fun MilestoneTrackerSection(
     progress: MilestoneProgress,
     journeyNodes: List<MilestoneJourneyNode>,
+    onOpenRewards: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val completedCount = journeyNodes.count { it.status == MilestoneStageStatus.COMPLETED }
-    val transition = rememberInfiniteTransition(label = "currentStageGlow")
-    val pulseAlpha by transition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.65f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1600),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulseAlpha"
-    )
-
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = MilestoneCardShape,
         color = BookTrialCardSurface,
-        shadowElevation = 3.dp,
+        shadowElevation = 0.dp,
+        border = MilestoneCardBorder,
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, BookTrialBorder, RoundedCornerShape(22.dp))
             .testTag("portal_milestone_path_card")
     ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            MilestoneTrackerHeaderContent(
+                progress = progress,
+                journeyNodes = journeyNodes,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            ) {
+                journeyNodes.forEachIndexed { idx, node ->
+                    MilestonePathwayStep(
+                        node = node,
+                        isFirst = idx == 0,
+                        isLast = idx == journeyNodes.lastIndex
+                    )
+                }
+            }
+            if (onOpenRewards != null) {
+                Box(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp)) {
+                    MilestoneRewardsButton(onOpenRewards = onOpenRewards)
+                }
+            } else {
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun MilestoneTrackerHeaderCard(
+    progress: MilestoneProgress,
+    journeyNodes: List<MilestoneJourneyNode>,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(BookTrialCardSurface, MilestoneTopCardShape)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                val r = 22.dp.toPx()
+                drawLine(BookTrialBorder, Offset(0f, r), Offset(0f, size.height), strokeWidth = stroke)
+                drawLine(BookTrialBorder, Offset(size.width, r), Offset(size.width, size.height), strokeWidth = stroke)
+                drawLine(BookTrialBorder, Offset(r, 0f), Offset(size.width - r, 0f), strokeWidth = stroke)
+            }
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp)
+            .testTag("portal_milestone_path_card")
+    ) {
+        MilestoneTrackerHeaderContent(
+            progress = progress,
+            journeyNodes = journeyNodes
+        )
+    }
+}
+
+@Composable
+fun MilestonePathwayStepRow(
+    node: MilestoneJourneyNode,
+    isFirst: Boolean,
+    isLast: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(BookTrialCardSurface)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                drawLine(BookTrialBorder, Offset(0f, 0f), Offset(0f, size.height), strokeWidth = stroke)
+                drawLine(BookTrialBorder, Offset(size.width, 0f), Offset(size.width, size.height), strokeWidth = stroke)
+            }
+            .padding(horizontal = 20.dp)
+    ) {
+        MilestonePathwayStep(
+            node = node,
+            isFirst = isFirst,
+            isLast = isLast
+        )
+    }
+}
+
+@Composable
+fun MilestoneTrackerFooterCard(
+    onOpenRewards: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(BookTrialCardSurface, MilestoneBottomCardShape)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                val r = 22.dp.toPx()
+                drawLine(BookTrialBorder, Offset(0f, 0f), Offset(0f, size.height - r), strokeWidth = stroke)
+                drawLine(BookTrialBorder, Offset(size.width, 0f), Offset(size.width, size.height - r), strokeWidth = stroke)
+                drawLine(BookTrialBorder, Offset(r, size.height), Offset(size.width - r, size.height), strokeWidth = stroke)
+            }
+            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 20.dp)
+    ) {
+        if (onOpenRewards != null) {
+            MilestoneRewardsButton(onOpenRewards = onOpenRewards)
+        }
+    }
+}
+
+@Composable
+private fun MilestoneTrackerHeaderContent(
+    progress: MilestoneProgress,
+    journeyNodes: List<MilestoneJourneyNode>,
+    modifier: Modifier = Modifier
+) {
+    val completedCount = remember(journeyNodes) {
+        journeyNodes.count { it.status == MilestoneStageStatus.COMPLETED }
+    }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Yogic Milestone Path",
+                    fontFamily = PlayfairDisplayFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 23.sp,
+                    letterSpacing = 0.15.sp,
+                    color = BookTrialInk
+                )
+                Text(
+                    text = "$completedCount of ${journeyNodes.size} stages embodied • ${progress.totalClasses} classes completed",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BookTrialInkMuted
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier
+                    .background(BookTrialBadgeBg, MilestonePillShape)
+                    .border(1.dp, BookTrialBorder, MilestonePillShape)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.EmojiEvents,
+                    contentDescription = null,
+                    tint = BookTrialClayDark,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = "${progress.totalClasses} Mats",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = BookTrialClayDark
+                )
+            }
+        }
+
         Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(20.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MilestoneBannerBrush, MilestoneBannerShape)
+                .padding(14.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Yogic Milestone Path",
-                        fontFamily = PlayfairDisplayFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 23.sp,
-                        letterSpacing = 0.15.sp,
-                        color = BookTrialInk
-                    )
-                    Text(
-                        text = "$completedCount of ${journeyNodes.size} stages embodied • ${progress.totalClasses} classes completed",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BookTrialInkMuted
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(BookTrialBadgeBg)
-                        .border(1.dp, BookTrialBorder, RoundedCornerShape(999.dp))
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = null,
-                        tint = BookTrialClayDark,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = "${progress.totalClasses} Mats",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = BookTrialClayDark
-                    )
-                }
-            }
-
-            // Overall stage progress summary banner
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(BookTrialClayDark, BookTrialClay)
-                        )
-                    )
-                    .padding(14.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = if (progress.totalClasses == 0) {
-                            "Begin Stage 1: Yoga Beginner"
-                        } else {
-                            "Current Focus: ${progress.nextSolidification?.title ?: progress.currentSolidification.title}"
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = BookTrialOnClay
-                    )
-                    Text(
-                        text = progress.nextSolidification?.let {
-                            "${progress.totalClasses}/${it.targetCount}"
-                        } ?: "Mastered",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = BookTrialCream
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { progress.solidificationPercent },
-                    color = BookTrialCream,
-                    trackColor = BookTrialOnClay.copy(alpha = 0.25f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(7.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                Text(
+                    text = if (progress.totalClasses == 0) {
+                        "Begin Stage 1: Yoga Beginner"
+                    } else {
+                        "Current Focus: ${progress.nextSolidification?.title ?: progress.currentSolidification.title}"
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = BookTrialOnClay
+                )
+                Text(
+                    text = progress.nextSolidification?.let {
+                        "${progress.totalClasses}/${it.targetCount}"
+                    } ?: "Mastered",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = BookTrialCream
                 )
             }
-
-            // Flowing Visual Pathway
-            Column(modifier = Modifier.fillMaxWidth()) {
-                journeyNodes.forEachIndexed { idx, node ->
-                    MilestonePathwayStep(
-                        node = node,
-                        isFirst = idx == 0,
-                        isLast = idx == journeyNodes.lastIndex,
-                        pulseAlpha = pulseAlpha
-                    )
-                }
-            }
+            LinearProgressIndicator(
+                progress = { progress.solidificationPercent },
+                color = BookTrialCream,
+                trackColor = MilestoneTrackBg,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(7.dp)
+                    .clip(MilestonePillShape)
+            )
         }
+    }
+}
+
+@Composable
+private fun MilestoneRewardsButton(
+    onOpenRewards: () -> Unit
+) {
+    OutlinedButton(
+        onClick = onOpenRewards,
+        shape = MilestoneButtonShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .testTag("milestone_open_rewards_button")
+    ) {
+        Icon(
+            imageVector = Icons.Default.EmojiEvents,
+            contentDescription = null,
+            tint = BookTrialClayDark,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = "View Achievement Rewards",
+            fontWeight = FontWeight.SemiBold,
+            color = BookTrialClayDark
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = BookTrialClayDark,
+            modifier = Modifier.size(16.dp)
+        )
     }
 }
 
@@ -212,143 +343,112 @@ fun MilestoneTrackerSection(
 private fun MilestonePathwayStep(
     node: MilestoneJourneyNode,
     isFirst: Boolean,
-    isLast: Boolean,
-    pulseAlpha: Float
+    isLast: Boolean
 ) {
     val isCompleted = node.status == MilestoneStageStatus.COMPLETED
     val isCurrent = node.status == MilestoneStageStatus.CURRENT
     val icon = milestoneVectorForKey(node.iconKey)
+    val topColor = if (isCompleted || isCurrent) BookTrialClay else BookTrialBorder
+    val bottomColor = if (isCompleted) BookTrialOlive else BookTrialBorder
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-    ) {
-        // Left flowing pathway column (lines + node marker)
-        Box(
-            contentAlignment = Alignment.TopCenter,
-            modifier = Modifier
-                .width(46.dp)
-                .fillMaxHeight()
-        ) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val centerX = size.width / 2f
+            .drawBehind {
+                val centerX = 23.dp.toPx()
                 val markerCenterY = 26.dp.toPx()
+                val lineWidth = 3.dp.toPx()
 
                 if (!isFirst) {
                     drawLine(
-                        brush = Brush.verticalGradient(
-                            colors = if (isCompleted || isCurrent) {
-                                listOf(BookTrialClay, BookTrialClayDark)
-                            } else {
-                                listOf(BookTrialBorder, BookTrialBorder)
-                            },
-                            startY = 0f,
-                            endY = markerCenterY
-                        ),
+                        color = topColor,
                         start = Offset(centerX, 0f),
                         end = Offset(centerX, markerCenterY),
-                        strokeWidth = 3.dp.toPx(),
+                        strokeWidth = lineWidth,
                         cap = StrokeCap.Round
                     )
                 }
-
                 if (!isLast) {
                     drawLine(
-                        brush = Brush.verticalGradient(
-                            colors = if (isCompleted) {
-                                listOf(BookTrialClay, BookTrialOlive)
-                            } else {
-                                listOf(BookTrialBorder, BookTrialBadgeBg)
-                            },
-                            startY = markerCenterY,
-                            endY = size.height
-                        ),
+                        color = bottomColor,
                         start = Offset(centerX, markerCenterY),
                         end = Offset(centerX, size.height),
-                        strokeWidth = 3.dp.toPx(),
+                        strokeWidth = lineWidth,
                         cap = StrokeCap.Round
                     )
                 }
             }
-
-            // Node Marker
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 3.dp, top = 6.dp)
+                .size(40.dp)
+        ) {
+            if (isCurrent) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(MilestoneCurrentGlow, CircleShape)
+                )
+            }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .padding(top = 6.dp)
-                    .size(40.dp)
-                    .then(
-                        if (isCurrent) {
-                            Modifier
-                                .clip(CircleShape)
-                                .background(BookTrialClay.copy(alpha = pulseAlpha * 0.45f))
-                                .padding(4.dp)
-                        } else {
-                            Modifier
-                        }
+                    .size(if (isCurrent) 32.dp else 36.dp)
+                    .background(
+                        when {
+                            isCompleted -> BookTrialClay
+                            isCurrent -> BookTrialClaySoft
+                            else -> BookTrialInputSurface
+                        },
+                        CircleShape
+                    )
+                    .border(
+                        width = if (isCurrent || isCompleted) 1.5.dp else 1.dp,
+                        color = when {
+                            isCompleted -> BookTrialClayDark
+                            isCurrent -> BookTrialClay
+                            else -> BookTrialBorder
+                        },
+                        shape = CircleShape
                     )
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(if (isCurrent) 32.dp else 36.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                isCompleted -> BookTrialClay
-                                isCurrent -> BookTrialClaySoft
-                                else -> BookTrialInputSurface
-                            }
-                        )
-                        .border(
-                            width = if (isCurrent || isCompleted) 1.5.dp else 1.dp,
-                            color = when {
-                                isCompleted -> BookTrialClayDark
-                                isCurrent -> BookTrialClay
-                                else -> BookTrialBorder
-                            },
-                            shape = CircleShape
-                        )
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = node.title,
-                        tint = when {
-                            isCompleted -> BookTrialOnClay
-                            isCurrent -> BookTrialClayDark
-                            else -> BookTrialInkMuted
-                        },
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = node.title,
+                    tint = when {
+                        isCompleted -> BookTrialOnClay
+                        isCurrent -> BookTrialClayDark
+                        else -> BookTrialInkMuted
+                    },
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
 
-        Spacer(modifier = Modifier.width(10.dp))
-
-        // Right Stage Detail Card
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
-                .weight(1f)
-                .padding(bottom = if (isLast) 0.dp else 12.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .fillMaxWidth()
+                .padding(start = 56.dp, bottom = if (isLast) 0.dp else 12.dp)
                 .background(
                     when {
-                        isCurrent -> BookTrialClaySoft.copy(alpha = 0.72f)
-                        isCompleted -> BookTrialOliveSoft.copy(alpha = 0.7f)
-                        else -> BookTrialInputSurface.copy(alpha = 0.85f)
-                    }
+                        isCurrent -> MilestoneCurrentStepBg
+                        isCompleted -> MilestoneCompletedStepBg
+                        else -> MilestoneUpcomingStepBg
+                    },
+                    MilestoneStepCardShape
                 )
                 .border(
                     width = if (isCurrent) 1.5.dp else 1.dp,
                     color = when {
                         isCurrent -> BookTrialClay
-                        isCompleted -> BookTrialOlive.copy(alpha = 0.55f)
+                        isCompleted -> MilestoneCompletedStepBorder
                         else -> BookTrialBorder
                     },
-                    shape = RoundedCornerShape(16.dp)
+                    shape = MilestoneStepCardShape
                 )
                 .padding(14.dp)
                 .testTag("milestone_stage_${node.id}")
@@ -372,8 +472,7 @@ private fun MilestonePathwayStep(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(BookTrialClayDark)
+                                .background(BookTrialClayDark, MilestonePillShape)
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Icon(
@@ -394,8 +493,7 @@ private fun MilestonePathwayStep(
                     MilestoneStageStatus.CURRENT -> {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(BookTrialClay)
+                                .background(BookTrialClay, MilestonePillShape)
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
@@ -459,7 +557,7 @@ private fun MilestonePathwayStep(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp)
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(MilestonePillShape)
                         )
                     }
                 }
@@ -482,5 +580,6 @@ private fun milestoneVectorForKey(key: String): ImageVector = when (key) {
     "air" -> Icons.Default.Air
     "accessibility_new" -> Icons.Default.AccessibilityNew
     "eco" -> Icons.Default.Eco
+    "workspace_premium" -> Icons.Default.WorkspacePremium
     else -> Icons.Default.AutoAwesome
 }

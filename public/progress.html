@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Progress & Sadhana Cards — Samyuktha Yoga Sanctuary</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #FFF7CD;
+      --cream-deep: #FFF1B8;
+      --cream-light: #FFFDF2;
+      --card-bg: #FFFDF4;
+      --border-color: #E5C4B0;
+      --border-subtle: rgba(180, 84, 51, 0.18);
+      --clay: #B45433;
+      --clay-dark: #8F3F24;
+      --clay-soft: #F6E3D7;
+      --forest-deep: #142B22;
+      --forest-dark: #0A1712;
+      --emerald: #2E6F56;
+      --emerald-light: #D1FAE5;
+      --emerald-dark: #122820;
+      --gold: #C5A367;
+      --gold-light: #E9D8B4;
+      --gold-bright: #FFF1C6;
+      --gold-deep: #8C6B32;
+      --ink: #3A1D12;
+      --ink-soft: #6B4636;
+      --ink-muted: #8D7A6A;
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 50% 0%, #FFFDF0 0%, #FFF8D6 40%, #FFF2B2 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 12px 64px 12px;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 580px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+    }
+
+    /* Ambient top glow */
+    .app-container::before {
+      content: '';
+      position: absolute;
+      top: -40px;
+      right: -20px;
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, rgba(197, 163, 103, 0.25) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Header Nav */
+    .top-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      z-index: 10;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(58, 29, 18, 0.05);
+      cursor: pointer;
+    }
+    .top-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--clay);
+      text-transform: uppercase;
+      background: var(--clay-soft);
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(180, 84, 51, 0.25);
+    }
+
+    /* Player Sanctuary Crest Hero */
+    .hero-crest {
+      position: relative;
+      background: linear-gradient(165deg, #163026 0%, #0D2018 55%, #07120E 100%);
+      border: 1.5px solid;
+      border-image: linear-gradient(135deg, #FFF1C6, #C5A367, #8C6B32, #FFE394) 1;
+      border-radius: 26px;
+      padding: 22px 20px;
+      color: #FFFFFF;
+      box-shadow: 0 12px 32px rgba(10, 24, 18, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .hero-crest::after {
+      content: '';
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 180px;
+      height: 180px;
+      background: radial-gradient(circle, rgba(197, 163, 103, 0.28) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .crest-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+    }
+    .crest-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .gold-seal-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #FFE9A8 0%, #C5A367 60%, #7A5B22 100%);
+      border: 1.5px solid #FFF5D0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #142B22;
+      flex-shrink: 0;
+    }
+    .gold-seal-avatar svg { width: 28px; height: 28px; fill: currentColor; }
+    .crest-titles { display: flex; flex-direction: column; }
+    .crest-subtitle {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold-light);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .crest-rank {
+      font-family: var(--font-display);
+      font-size: 29px;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.1;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+    .collection-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(197, 163, 103, 0.45);
+      border-radius: 999px;
+      color: var(--gold-light);
+      font-size: 13px;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+    .collection-chip svg { width: 16px; height: 16px; fill: var(--gold); }
+
+    .mantra-banner {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--gold-light);
+      border-left: 2px solid var(--gold);
+    }
+    .mantra-banner .sparkle { color: var(--gold); font-size: 11px; }
+
+    .xp-section { display: flex; flex-direction: column; gap: 6px; }
+    .xp-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 600;
+    }
+    .xp-target { color: var(--gold-light); opacity: 0.85; font-size: 11px; }
+    .xp-track {
+      width: 100%;
+      height: 9px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .xp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #8C6B32 0%, #C5A367 50%, #FFF1C6 100%);
+      border-radius: 999px;
+      transition: width 0.45s ease;
+      box-shadow: 0 0 10px rgba(233, 216, 180, 0.5);
+    }
+
+    /* Segmented Tab Row */
+    .tab-row {
+      position: relative;
+      display: flex;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 4px;
+      gap: 4px;
+      box-shadow: 0 2px 8px rgba(58, 29, 18, 0.04);
+      z-index: 2;
+    }
+    .tab-indicator {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      height: calc(100% - 8px);
+      width: calc((100% - 16px) / 3);
+      border-radius: 14px;
+      background: linear-gradient(180deg, var(--clay) 0%, var(--clay-dark) 100%);
+      box-shadow: 0 4px 12px rgba(180, 84, 51, 0.28);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform;
+    }
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      min-height: 46px;
+      border-radius: 14px;
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: color 0.22s ease;
+    }
+    .tab-btn.active {
+      color: #FFFFFF;
+    }
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      background: var(--gold);
+      border: 0.5px solid #FFF5D0;
+      border-radius: 999px;
+      color: var(--forest-deep);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    /* Tab Page Content */
+    .tab-pane { display: none; flex-direction: column; gap: 16px; will-change: transform, opacity; }
+    .tab-pane.active { display: flex; }
+    .tab-pane.enter-right { animation: tabSlideRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .tab-pane.enter-left { animation: tabSlideLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes tabSlideRight {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes tabSlideLeft {
+      from { opacity: 0; transform: translateX(-18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Celestial Theme Header Card */
+    .theme-header-card {
+      border-radius: 22px;
+      border: 1.2px solid;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 4px 18px rgba(58, 29, 18, 0.06);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+    .week-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-arrow-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--ink);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .nav-arrow-btn:hover { background: #FFFFFF; transform: scale(1.04); }
+    .nav-arrow-btn:active { transform: scale(0.96); }
+    .nav-arrow-btn svg { width: 22px; height: 22px; fill: currentColor; }
+
+    .week-center-meta { text-align: center; }
+    .week-index-tag {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+    .week-date-range {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+    .jump-btn {
+      margin-top: 4px;
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .theme-titles {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .theme-name {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .theme-tagline {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 18px;
+      color: var(--ink-soft);
+    }
+
+    /* Attendance Jewel Beads Container */
+    .attendance-box {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(180, 84, 51, 0.16);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .attendance-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .drop-timer-label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+    .beads-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+    .bead-pill {
+      flex: 1;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .bead-pill.attended {
+      background: linear-gradient(180deg, #2E6F56 0%, #174233 100%);
+      border: 1px solid #7BE3BA;
+      color: #D1FAE5;
+      box-shadow: 0 2px 8px rgba(46, 111, 86, 0.28);
+    }
+    .bead-pill.attended svg { width: 17px; height: 17px; fill: #D1FAE5; }
+    .bead-pill.empty {
+      background: linear-gradient(180deg, #F8F5EE 0%, #ECE6DC 100%);
+      border: 1px solid var(--border-color);
+      color: var(--ink-muted);
+    }
+    .bead-pill:hover { transform: translateY(-1px); }
+
+    /* Interactive Simulator Controls */
+    .sim-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px dashed var(--border-color);
+      border-radius: 14px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+    .sim-buttons { display: flex; gap: 6px; }
+    .sim-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .sim-btn:hover { background: var(--clay-soft); border-color: var(--clay); }
+
+    /* Weekly Card Item */
+    .card-list { display: flex; flex-direction: column; gap: 12px; }
+    .weekly-card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      border: 1.2px solid var(--border-color);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      box-shadow: 0 3px 10px rgba(58, 29, 18, 0.04);
+    }
+    .weekly-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(58, 29, 18, 0.08);
+    }
+    .weekly-card.ready {
+      border: 1.5px solid;
+      border-image: linear-gradient(135deg, #FFF1C6, #C5A367, #8C6B32) 1;
+      background: #FFFDF7;
+    }
+    .weekly-card.claimed {
+      border-color: rgba(46, 111, 86, 0.45);
+      background: #FAFCF9;
+    }
+
+    .card-canvas-box {
+      width: 76px;
+      height: 68px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid;
+      padding: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+    .card-canvas-box canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .card-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .rarity-pill-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rarity-pill {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 0.8px solid;
+    }
+    .rarity-xp-text {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold-deep);
+    }
+    .card-title-eng {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-title-skt {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-action-box { flex-shrink: 0; }
+    .btn-claim {
+      background: linear-gradient(135deg, #FFE9A8 0%, #C5A367 60%, #9D7B35 100%);
+      border: 1px solid #FFF5D0;
+      color: #142B22;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 9px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(197, 163, 103, 0.35);
+      transition: transform 0.15s;
+    }
+    .btn-claim:active { transform: scale(0.95); }
+    .btn-claim svg { width: 16px; height: 16px; fill: currentColor; }
+
+    .badge-claimed {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(46, 111, 86, 0.12);
+      border: 1px solid rgba(46, 111, 86, 0.35);
+      color: var(--emerald);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-claimed svg { width: 14px; height: 14px; fill: currentColor; }
+
+    .lock-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(58, 29, 18, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+    }
+    .lock-circle svg { width: 16px; height: 16px; fill: currentColor; }
+
+    /* Album Content */
+    .archival-header-card {
+      background: var(--card-bg);
+      border: 1.2px solid var(--border-color);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .archival-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .archival-sub { font-size: 13px; color: var(--ink-soft); }
+    .rarity-stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .rarity-stat-card {
+      border-radius: 12px;
+      border: 0.8px solid;
+      padding: 8px 4px;
+      text-align: center;
+    }
+    .stat-count { font-size: 17px; font-weight: 800; }
+    .stat-name { font-size: 10px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; }
+
+    .album-week-box {
+      background: var(--card-bg);
+      border: 1px solid;
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .album-week-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .album-week-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .album-week-count {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .tarot-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .tarot-tile {
+      border-radius: 12px;
+      border: 1px solid;
+      padding: 8px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .tarot-tile:hover { transform: scale(1.03); }
+    .tarot-canvas-wrap {
+      width: 44px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tarot-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
+    .tarot-rarity-tag {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    /* Quests Content */
+    .quest-card {
+      background: var(--card-bg);
+      border: 1.2px solid var(--border-color);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .quest-card.done-unclaimed {
+      background: #FFFDF5;
+      border-color: var(--gold);
+      box-shadow: 0 4px 14px rgba(197, 163, 103, 0.2);
+    }
+    .quest-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .quest-icon-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+    }
+    .quest-icon-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--cream);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--clay);
+      flex-shrink: 0;
+    }
+    .quest-icon-circle svg { width: 22px; height: 22px; fill: currentColor; }
+    .quest-card.done-unclaimed .quest-icon-circle {
+      background: var(--gold-bright);
+      color: var(--gold-deep);
+      border-color: var(--gold);
+    }
+    .quest-name {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .quest-desc { font-size: 12px; color: var(--ink-soft); }
+    .quest-xp-chip {
+      background: #FFF8E7;
+      border: 1px solid rgba(197, 163, 103, 0.5);
+      color: var(--forest-deep);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .quest-progress-box { display: flex; flex-direction: column; gap: 4px; }
+    .quest-track-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .quest-track {
+      width: 100%;
+      height: 7px;
+      background: #EBE6DC;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .quest-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--clay), #D4883A);
+      transition: width 0.4s ease;
+    }
+    .quest-fill.complete {
+      background: linear-gradient(90deg, var(--emerald), #48BB78);
+    }
+    .btn-quest-claim {
+      width: 100%;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #FFE9A8 0%, #C5A367 60%, #9D7B35 100%);
+      border: 1px solid #FFF5D0;
+      color: #142B22;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(197, 163, 103, 0.35);
+    }
+    .quest-claimed-banner {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(46, 111, 86, 0.12);
+      color: var(--emerald);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* 3D Flip Card Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 14, 10, 0.88);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      perspective: 1200px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card-3d {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card-bg);
+      border-radius: 28px;
+      border: 1.5px solid;
+      border-image: linear-gradient(135deg, #FFF1C6, #C5A367, #8C6B32, #FFE394) 1;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+      animation: flip3D 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+      transform-style: preserve-3d;
+      position: relative;
+    }
+    @keyframes flip3D {
+      0% { transform: rotateY(120deg) scale(0.85); opacity: 0; }
+      100% { transform: rotateY(0deg) scale(1); opacity: 1; }
+    }
+    .modal-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-close-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(58, 29, 18, 0.08);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .modal-close-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+    .modal-showcase-box {
+      width: 220px;
+      height: 196px;
+      border-radius: 22px;
+      border: 1.2px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      position: relative;
+    }
+    .modal-showcase-box canvas { width: 100%; height: 100%; display: block; }
+    .modal-titles { text-align: center; }
+    .modal-title-eng {
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .modal-title-skt {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 17px;
+      margin-top: 2px;
+    }
+    .modal-wisdom-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.7);
+      border: 0.8px solid var(--border-color);
+      border-radius: 14px;
+      padding: 10px 14px;
+      text-align: center;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--ink-soft);
+      line-height: 1.35;
+    }
+    .modal-theme-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .modal-action-row { width: 100%; }
+
+    /* Confetti animation */
+    .confetti-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      animation: confettiFall 1.4s ease-out forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0); opacity: 1; }
+      100% { transform: translateY(220px) rotate(360deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Top Nav Bar -->
+    <div class="top-nav-bar">
+      <a href="/members" class="back-btn">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        <span>Members Portal</span>
+      </a>
+      <span class="top-badge">Archival Sadhana</span>
+    </div>
+
+    <!-- Player Sanctuary Crest Hero -->
+    <section class="hero-crest">
+      <div class="crest-top">
+        <div class="crest-profile">
+          <div class="gold-seal-avatar">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+          </div>
+          <div class="crest-titles">
+            <div class="crest-subtitle">
+              <span>Sadhana Rank</span>
+              <span>·</span>
+              <span id="rank-lvl-tag">LVL 1</span>
+            </div>
+            <div class="crest-rank" id="rank-title">Seeker</div>
+          </div>
+        </div>
+
+        <div class="collection-chip">
+          <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+          <span id="cards-count-label">0 Cards</span>
+        </div>
+      </div>
+
+      <div class="mantra-banner">
+        <span class="sparkle">✦</span>
+        <span>Sthira Sukham Asanam · Steady & Joyful in Continuous Practice</span>
+      </div>
+
+      <div class="xp-section">
+        <div class="xp-labels">
+          <span id="current-xp-label">Total XP 0</span>
+          <span class="xp-target" id="next-xp-label">Next Rank: 100 XP</span>
+        </div>
+        <div class="xp-track">
+          <div class="xp-fill" id="xp-fill-bar" style="width: 0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Segmented Tab Bar -->
+    <nav class="tab-row">
+      <div class="tab-indicator" id="progress-tab-indicator"></div>
+      <button class="tab-btn active" onclick="switchProgressTab('drop')">
+        <span>Weekly Drop</span>
+        <span class="tab-badge" id="drop-ready-badge" style="display: none;">0</span>
+      </button>
+      <button class="tab-btn" onclick="switchProgressTab('album')">
+        <span>Card Album</span>
+      </button>
+      <button class="tab-btn" onclick="switchProgressTab('quests')">
+        <span>Quests & XP</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: WEEKLY DROP -->
+    <section id="pane-drop" class="tab-pane active">
+      
+      <!-- Interactive Class Simulator Bar -->
+      <div class="sim-bar">
+        <span>Simulate weekly attendance:</span>
+        <div class="sim-buttons">
+          <button class="sim-btn" onclick="adjustAttendance(-1)">- 1 Class</button>
+          <button class="sim-btn" onclick="adjustAttendance(1)">+ 1 Class</button>
+          <button class="sim-btn" onclick="setAttendance(5)">Set 5/5</button>
+          <button class="sim-btn" onclick="resetAllClaims()">Reset</button>
+        </div>
+      </div>
+
+      <!-- Theme Banner Card -->
+      <div class="theme-header-card" id="theme-banner">
+        <div class="week-nav-bar">
+          <button class="nav-arrow-btn" onclick="slideWeek(-1)" title="Previous Week">
+            <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          </button>
+          <div class="week-center-meta">
+            <div class="week-index-tag" id="week-meta-tag">WEEK 1 OF 52</div>
+            <div class="week-date-range" id="week-date-range">12 May – 18 May</div>
+            <button class="jump-btn" id="btn-jump-current" onclick="jumpCurrentWeek()" style="display: none;">Jump to Current Week</button>
+          </div>
+          <button class="nav-arrow-btn" onclick="slideWeek(1)" title="Next Week">
+            <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+          </button>
+        </div>
+
+        <div class="theme-titles">
+          <div class="theme-name">
+            <span style="color: var(--gold); font-size: 14px;">✦</span>
+            <span id="theme-title-text">Warrior Week</span>
+            <span style="color: var(--gold); font-size: 14px;">✦</span>
+          </div>
+          <div class="theme-tagline" id="theme-tagline-text">Stand strong and hold the line.</div>
+        </div>
+
+        <div class="attendance-box">
+          <div class="attendance-row-head">
+            <span id="attendance-summary-text">Weekly Attendance (0/5 Classes)</span>
+            <span class="drop-timer-label" id="countdown-text">Next Drop: in 3d 14h</span>
+          </div>
+
+          <!-- 5 Jewel Attendance Beads -->
+          <div class="beads-row" id="beads-container"></div>
+        </div>
+      </div>
+
+      <!-- 4 Weekly Drop Cards -->
+      <div class="card-list" id="weekly-cards-list"></div>
+    </section>
+
+    <!-- TAB 2: CARD ALBUM -->
+    <section id="pane-album" class="tab-pane">
+      <div class="archival-header-card">
+        <div class="archival-title">Samyuktha Archival Album</div>
+        <div class="archival-sub">Your timeless chronicle of yogic postures and weekly milestones. Tap any unlocked gem to inspect or claim into your permanent collection.</div>
+        <div class="rarity-stats-row" id="album-rarity-stats"></div>
+      </div>
+
+      <div class="card-list" id="album-weeks-list"></div>
+    </section>
+
+    <!-- TAB 3: QUESTS & XP -->
+    <section id="pane-quests" class="tab-pane">
+      <div class="archival-header-card">
+        <div class="archival-title">Weekly Sadhana Quests</div>
+        <div class="archival-sub">Daily devotion, mindful breathing, and regular asana practice grant bonus XP to elevate your yogic rank.</div>
+      </div>
+
+      <div class="card-list" id="quests-list"></div>
+    </section>
+
+  </div>
+
+  <!-- 3D Flip Card Modal -->
+  <div class="modal-overlay" id="card-modal">
+    <div class="modal-card-3d" id="modal-card-content">
+      <div class="modal-head">
+        <span class="rarity-pill" id="modal-rarity-pill">LEGENDARY · GEM #1</span>
+        <button class="modal-close-btn" onclick="closeModal()">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-showcase-box" id="modal-showcase-frame">
+        <canvas id="modal-canvas" width="220" height="196"></canvas>
+      </div>
+
+      <div class="modal-titles">
+        <div class="modal-title-eng" id="modal-title-eng">Mountain Pose</div>
+        <div class="modal-title-skt" id="modal-title-skt">Tadasana</div>
+      </div>
+
+      <div class="modal-wisdom-box" id="modal-wisdom-text">
+        Steadfast presence, unshakeable equanimity in the heart.
+      </div>
+
+      <div class="modal-theme-pill" id="modal-theme-pill">Week 1 · Warrior Week</div>
+
+      <div class="modal-action-row" id="modal-action-row"></div>
+    </div>
+  </div>
+
+  <!-- Sound Audio Engine (Web Audio API for celebratory chimes) -->
+  <script>
+    const AudioEngine = {
+      ctx: null,
+      init() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      },
+      playChime() {
+        try {
+          this.init();
+          const now = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+            gain.gain.setValueAtTime(0.2, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.6);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.08);
+            osc.stop(now + i * 0.08 + 0.65);
+          });
+        } catch (e) {}
+      }
+    };
+  </script>
+
+  <!-- Complete Vector Catmull-Rom Ribbon Engine & Pose Geometry -->
+  <script>
+    // 27 Authentic Yoga Postures definitions matching the Android YogaPoseCatalog
+    const YOGA_POSES = {
+      mountain: { id: "mountain", eng: "Mountain Pose", skt: "Tadasana", front: true, tl: -90, tu: -90, hd: -90, arms: [[78, 86], [102, 94]], legs: [[88, 90, 20], [92, 90, 160]], meaning: "Steadfast presence, unshakeable equanimity in the heart" },
+      tree: { id: "tree", eng: "Tree Pose", skt: "Vrikshasana", front: true, tl: -90, tu: -90, hd: -90, arms: [[-62, 200], [-118, 340]], legs: [[67, 157, 160], [90, 90, 160]], meaning: "Rooted deep into the earth, reaching upward for the infinite" },
+      easy: { id: "easy", eng: "Easy Pose", skt: "Sukhasana", front: true, tl: -90, tu: -90, hd: -90, arms: [[60, 40], [120, 140]], legs: [[-15, 165, 180], [195, 15, 0]], meaning: "Effortless stillness, open chest, and tranquil breath" },
+      child: { id: "child", eng: "Child's Pose", skt: "Balasana", front: false, tl: 0, tu: 55, hd: 55, arms: [[35, 10], [38, 12]], legs: [[35, 180, 180], [38, 180, 180]], meaning: "Sacred surrender and humble inward turning of the mind" },
+      fold: { id: "fold", eng: "Standing Forward Fold", skt: "Uttanasana", front: false, tl: 62, tu: 95, hd: 95, arms: [[90, 80], [94, 84]], legs: [[90, 90, 0], [90, 90, 0]], meaning: "Releasing worldly tension, softening into the present flow" },
+      downdog: { id: "downdog", eng: "Downward Dog", skt: "Adho Mukha Svanasana", front: false, tl: 46, tu: 70, hd: 70, arms: [[46, 46], [46, 46]], legs: [[115, 115, 10], [115, 115, 10]], meaning: "Whole-body rejuvenation, bridging earth and celestial sky" },
+      cobra: { id: "cobra", eng: "Cobra Pose", skt: "Bhujangasana", front: false, tl: -55, tu: -40, hd: -40, arms: [[75, 110], [80, 112]], legs: [[180, 180, 180], [178, 178, 180]], meaning: "Awakening primal vitality with courageous heart expansion" },
+      bridge: { id: "bridge", eng: "Bridge Pose", skt: "Setu Bandhasana", front: false, tl: 122, tu: 170, hd: 170, arms: [[10, 5], [12, 6]], legs: [[18, 90, 0], [14, 90, 0]], meaning: "Heart elevation, uniting conscious mind and prana" },
+      shava: { id: "shava", eng: "Corpse Pose", skt: "Shavasana", front: false, tl: 180, tu: 180, hd: 180, arms: [[8, 5], [12, 8]], legs: [[2, 2, -75], [-4, -2, -70]], meaning: "Total conscious stillness, integrating the sacred practice" },
+      warrior2: { id: "warrior2", eng: "Warrior II", skt: "Virabhadrasana II", front: true, tl: -90, tu: -90, hd: -90, arms: [[0, 0], [180, 180]], legs: [[30, 90, 0], [133, 133, 180]], meaning: "Fierce unwavering focus, resolute purpose, peaceful spirit" },
+      warrior1: { id: "warrior1", eng: "Warrior I", skt: "Virabhadrasana I", front: false, tl: -90, tu: -85, hd: -85, arms: [[-88, -88], [-84, -84]], legs: [[15, 90, 0], [140, 140, 20]], meaning: "Grounded power and devoted aspiration to higher wisdom" },
+      triangle: { id: "triangle", eng: "Triangle Pose", skt: "Trikonasana", front: true, tl: -25, tu: -70, hd: -70, arms: [[90, 90], [-90, -90]], legs: [[55, 55, 0], [125, 125, 180]], meaning: "Sacred triune alignment of physical form, breath, and spirit" },
+      chair: { id: "chair", eng: "Chair Pose", skt: "Utkatasana", front: false, tl: -62, tu: -58, hd: -58, arms: [[-35, -35], [-30, -30]], legs: [[15, 100, 0], [12, 98, 0]], meaning: "Igniting inner tapas, building enduring spiritual fortitude" },
+      boat: { id: "boat", eng: "Boat Pose", skt: "Navasana", front: false, tl: -115, tu: -110, hd: -110, arms: [[0, 0], [8, 8]], legs: [[-40, -40, -40], [-37, -37, -37]], meaning: "Core radiance and poise balanced on the edge of effort" },
+      lowlunge: { id: "lowlunge", eng: "Low Lunge", skt: "Anjaneyasana", front: false, tl: -90, tu: -85, hd: -85, arms: [[-80, -90], [-75, -85]], legs: [[10, 90, 0], [100, 180, 180]], meaning: "Opening the hip gates, bowing deeply in reverence" },
+      halfmoon: { id: "halfmoon", eng: "Half Moon", skt: "Ardha Chandrasana", front: true, tl: 180, tu: -170, hd: -170, arms: [[-90, -90], [90, 90]], legs: [[0, 0, -80], [90, 90, 0]], meaning: "Luminous equilibrium radiating outward like the full moon" },
+      sideangle: { id: "sideangle", eng: "Extended Side Angle", skt: "Utthita Parsvakonasana", front: true, tl: -35, tu: -45, hd: -45, arms: [[80, 85], [-35, -35]], legs: [[30, 90, 0], [133, 133, 180]], meaning: "Continuous diagonal stream of revitalizing life-force" },
+      warrior3: { id: "warrior3", eng: "Warrior III", skt: "Virabhadrasana III", front: false, tl: 0, tu: 0, hd: 0, arms: [[0, 0], [4, 4]], legs: [[90, 90, 0], [180, 180, 90]], meaning: "Poised flight of faith, absolute balance between sky and earth" },
+      dancer: { id: "dancer", eng: "Dancer Pose", skt: "Natarajasana", front: false, tl: -75, tu: -70, hd: -70, arms: [[-10, -10], [165, 165]], legs: [[90, 90, 0], [160, -95, -95]], meaning: "The cosmic dance of grace, balance, and creative flow" },
+      sideplank: { id: "sideplank", eng: "Side Plank", skt: "Vasisthasana", front: false, tl: -22, tu: -45, hd: -45, arms: [[90, 90], [-90, -90]], legs: [[158, 158, 160], [158, 158, 160]], meaning: "Unyielding inner core strength, uplifting radiant consciousness" },
+      camel: { id: "camel", eng: "Camel Pose", skt: "Ustrasana", front: false, tl: -85, tu: -120, hd: -140, arms: [[150, 35], [155, 40]], legs: [[90, 180, 180], [90, 180, 180]], meaning: "Fearless vulnerability, offering the open heart to heaven" },
+      lotus: { id: "lotus", eng: "Lotus Pose", skt: "Padmasana", front: true, tl: -90, tu: -90, hd: -90, arms: [[60, 40], [120, 140]], legs: [[-10, 170, 180], [190, 10, 0]], meaning: "Unfolding pristine beauty from the mud of worldly existence" },
+      crow: { id: "crow", eng: "Crow Pose", skt: "Bakasana", front: false, tl: -30, tu: -10, hd: -10, arms: [[90, 90], [90, 90]], legs: [[20, 165, 190], [24, 168, 190]], meaning: "Playful courage, floating weightlessly above all self-doubt" },
+      wheel: { id: "wheel", eng: "Wheel Pose", skt: "Urdhva Dhanurasana", front: false, tl: -10, tu: 50, hd: 110, arms: [[90, 90], [90, 90]], legs: [[140.8, 90, 180], [138, 90, 180]], meaning: "Boundless radiant vitality, backbending into joy" },
+      headstand: { id: "headstand", eng: "Headstand", skt: "Sirsasana", front: true, tl: 90, tu: 90, hd: 90, arms: [[60, 155], [120, 25]], legs: [[-90, -90, -90], [-90, -90, -90]], meaning: "The king of asanas, viewing creation with enlightened perspective" },
+      handstand: { id: "handstand", eng: "Handstand", skt: "Adho Mukha Vrksasana", front: true, tl: 90, tu: 90, hd: 90, arms: [[90, 90], [90, 90]], legs: [[-93, -93, -90], [-87, -87, -90]], meaning: "Defying gravity through concentrated prana and mastery" },
+      splits: { id: "splits", eng: "Full Splits", skt: "Hanumanasana", front: false, tl: -90, tu: -90, hd: -90, arms: [[-90, -90], [-88, -88]], legs: [[0, 0, -60], [180, 180, 120]], meaning: "Hanuman's leap of selfless devotion and boundless love" }
+    };
+
+    const CARD_RARITIES = {
+      COMMON: { label: "Common", classes: 2, xp: 50, color: "#D9A072", borderStart: "#D9A072", borderEnd: "#9A5B35" },
+      RARE: { label: "Rare", classes: 3, xp: 100, color: "#6FE3D1", borderStart: "#6FE3D1", borderEnd: "#1F7F73" },
+      EPIC: { label: "Epic", classes: 4, xp: 200, color: "#B9A3FF", borderStart: "#B9A3FF", borderEnd: "#5B3FC4" },
+      LEGENDARY: { label: "Legendary", classes: 5, xp: 400, color: "#FFE394", borderStart: "#FFE394", borderEnd: "#C58A12" }
+    };
+
+    const PALETTES = {
+      TERRACOTTA_ROSE: { primary: "#B45433", secondary: "#8F3F24", glow: "#F6E3D7", surface: "#FFF4EC", ink: "#3A1D12" },
+      MIDNIGHT_INDIGO: { primary: "#4F46E5", secondary: "#312E81", glow: "#DDD6FE", surface: "#F1EFFE", ink: "#1E1B4B" },
+      EMERALD_CROWN: { primary: "#2E6F56", secondary: "#1B3B2F", glow: "#CDE7DC", surface: "#EAF5F0", ink: "#122820" },
+      SAFFRON_GOLD: { primary: "#C5A367", secondary: "#8C6B32", glow: "#E9D8B4", surface: "#F9F2E3", ink: "#3A1D12" },
+      SANCTUARY_SAGE: { primary: "#5F6E3B", secondary: "#2E381F", glow: "#D9E3C8", surface: "#EEF2E2", ink: "#1E2914" }
+    };
+
+    const THEMES = [
+      { name: "Warrior Week", tagline: "Stand strong and hold the line.", palette: PALETTES.TERRACOTTA_ROSE, poses: ["mountain", "warrior2", "warrior3", "splits"] },
+      { name: "Moon Week", tagline: "Soften, slow down, and glow.", palette: PALETTES.MIDNIGHT_INDIGO, poses: ["child", "halfmoon", "dancer", "wheel"] },
+      { name: "Lotus Week", tagline: "Bloom through the mud.", palette: PALETTES.EMERALD_CROWN, poses: ["easy", "triangle", "lotus", "headstand"] },
+      { name: "Sun Week", tagline: "Rise with the first light.", palette: PALETTES.SAFFRON_GOLD, poses: ["downdog", "warrior1", "sideplank", "handstand"] },
+      { name: "Forest Week", tagline: "Root deep, reach high.", palette: PALETTES.SANCTUARY_SAGE, poses: ["tree", "chair", "crow", "handstand"] },
+      { name: "Ocean Week", tagline: "Breathe like the tide.", palette: PALETTES.EMERALD_CROWN, poses: ["cobra", "boat", "camel", "wheel"] },
+      { name: "Mountain Week", tagline: "Be steady. Be the summit.", palette: PALETTES.MIDNIGHT_INDIGO, poses: ["bridge", "lowlunge", "warrior3", "headstand"] },
+      { name: "Flow Week", tagline: "Move like water.", palette: PALETTES.TERRACOTTA_ROSE, poses: ["fold", "sideangle", "sideplank", "splits"] },
+      { name: "Balance Week", tagline: "Find your still point.", palette: PALETTES.SAFFRON_GOLD, poses: ["tree", "halfmoon", "dancer", "handstand"] },
+      { name: "Stillness Week", tagline: "Silence is a practice too.", palette: PALETTES.SANCTUARY_SAGE, poses: ["shava", "bridge", "lotus", "headstand"] },
+      { name: "Fire Week", tagline: "Ignite your inner heat.", palette: PALETTES.TERRACOTTA_ROSE, poses: ["downdog", "chair", "boat", "wheel"] },
+      { name: "Cosmos Week", tagline: "Expand beyond the mat.", palette: PALETTES.MIDNIGHT_INDIGO, poses: ["easy", "triangle", "crow", "handstand"] }
+    ];
+
+    const RANKS = ["Seeker", "Initiate", "Sadhaka", "Practitioner", "Adept", "Yogi", "Guardian", "Sage", "Master", "Luminary"];
+
+    function vec(deg, len) {
+      const r = deg * Math.PI / 180;
+      return { x: Math.cos(r) * len, y: Math.sin(r) * len };
+    }
+    function lerpV(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+    function hypotV(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
+
+    function getPoseGeometry(poseId) {
+      const p = YOGA_POSES[poseId] || YOGA_POSES.mountain;
+      const half = 23.5 / 2;
+      const pelvis = { x: 0, y: 0 };
+      const vL = vec(p.tl, half);
+      const mid = { x: pelvis.x + vL.x, y: pelvis.y + vL.y };
+      const vU = vec(p.tu, half);
+      const neck = { x: mid.x + vU.x, y: mid.y + vU.y };
+      const dl = Math.hypot(neck.x, neck.y) || 1;
+      const perp = { x: -neck.y / dl, y: neck.x / dl };
+      const vH = vec(p.hd, 9.6);
+      const head = { x: neck.x + vH.x, y: neck.y + vH.y };
+
+      const arms = p.arms.map((a, i) => {
+        const s = i === 0 ? 1 : -1;
+        const off = p.front ? 7 : 0;
+        const sh = { x: neck.x + perp.x * off * s, y: neck.y + perp.y * off * s };
+        const vUA = vec(a[0], 12);
+        const el = { x: sh.x + vUA.x, y: sh.y + vUA.y };
+        const vFA = vec(a[1], 11);
+        const wr = { x: el.x + vFA.x, y: el.y + vFA.y };
+        return [sh, el, wr];
+      });
+
+      const legs = p.legs.map((l, i) => {
+        const s = i === 0 ? 1 : -1;
+        const off = p.front ? 4.5 : 0;
+        const hip = { x: perp.x * off * s, y: perp.y * off * s };
+        const vTh = vec(l[0], 19);
+        const kn = { x: hip.x + vTh.x, y: hip.y + vTh.y };
+        const vSh = vec(l[1], 18);
+        const an = { x: kn.x + vSh.x, y: kn.y + vSh.y };
+        const vFt = vec(l[2], 6);
+        const toe = { x: an.x + vFt.x, y: an.y + vFt.y };
+        return [hip, kn, an, toe];
+      });
+
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      function inc(v) {
+        if (v.x < x0) x0 = v.x; if (v.x > x1) x1 = v.x;
+        if (v.y < y0) y0 = v.y; if (v.y > y1) y1 = v.y;
+      }
+      inc(head); inc(neck); inc(mid); inc(pelvis);
+      arms.forEach(arr => arr.forEach(inc));
+      legs.forEach(arr => arr.forEach(inc));
+      y0 = Math.min(y0, head.y - 10.5);
+      y1 += 3;
+      x0 -= p.front ? 6 : 5;
+      x1 += p.front ? 6 : 5;
+
+      return { p, head, neck, arms, legs, x0, y0, x1, y1 };
+    }
+
+    // Catmull-Rom Ribbon Drawing in HTML5 Canvas
+    function drawRibbon(ctx, pts, radii, capStart = 1, capEnd = 1) {
+      const n = pts.length;
+      if (n < 2) return;
+      const left = [], right = [];
+      let last = { x: 0, y: -1 };
+
+      for (let i = 0; i < n; i++) {
+        let a, b;
+        if (i === 0) {
+          const dx = pts[1].x - pts[0].x, dy = pts[1].y - pts[0].y, l = Math.hypot(dx, dy) || 1;
+          a = { x: -dy / l, y: dx / l }; b = a;
+        } else if (i === n - 1) {
+          const dx = pts[n - 1].x - pts[n - 2].x, dy = pts[n - 1].y - pts[n - 2].y, l = Math.hypot(dx, dy) || 1;
+          a = { x: -dy / l, y: dx / l }; b = a;
+        } else {
+          const dx1 = pts[i].x - pts[i - 1].x, dy1 = pts[i].y - pts[i - 1].y, l1 = Math.hypot(dx1, dy1) || 1;
+          const dx2 = pts[i + 1].x - pts[i].x, dy2 = pts[i + 1].y - pts[i].y, l2 = Math.hypot(dx2, dy2) || 1;
+          a = { x: -dy1 / l1, y: dx1 / l1 };
+          b = { x: -dy2 / l2, y: dx2 / l2 };
+        }
+        const aa = a || last;
+        const bb = b || aa;
+        last = bb;
+        const mx = aa.x + bb.x, my = aa.y + bb.y;
+        const md = Math.hypot(mx, my);
+        const m = md < 1e-5 ? aa : { x: mx / md, y: my / md };
+        const cs = Math.max(0.62, m.x * aa.x + m.y * aa.y);
+        const o = radii[i] / cs;
+        left.push({ x: pts[i].x + m.x * o, y: pts[i].y + m.y * o });
+        right.push({ x: pts[i].x - m.x * o, y: pts[i].y - m.y * o });
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(left[0].x, left[0].y);
+      for (let i = 0; i < left.length - 1; i++) {
+        const p0 = left[Math.max(0, i - 1)];
+        const p1 = left[i];
+        const p2 = left[i + 1];
+        const p3 = left[Math.min(left.length - 1, i + 2)];
+        ctx.bezierCurveTo(
+          p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6,
+          p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6,
+          p2.x, p2.y
+        );
+      }
+
+      const dEnd = { x: pts[n - 1].x - pts[n - 2].x, y: pts[n - 1].y - pts[n - 2].y };
+      const lEnd = Math.hypot(dEnd.x, dEnd.y) || 1;
+      const cEnd = {
+        x: pts[n - 1].x + (dEnd.x / lEnd) * (2 * radii[n - 1] * capEnd),
+        y: pts[n - 1].y + (dEnd.y / lEnd) * (2 * radii[n - 1] * capEnd)
+      };
+      ctx.quadraticCurveTo(cEnd.x, cEnd.y, right[n - 1].x, right[n - 1].y);
+
+      for (let i = right.length - 1; i > 0; i--) {
+        const p0 = right[Math.min(right.length - 1, i + 1)];
+        const p1 = right[i];
+        const p2 = right[i - 1];
+        const p3 = right[Math.max(0, i - 2)];
+        ctx.bezierCurveTo(
+          p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6,
+          p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6,
+          p2.x, p2.y
+        );
+      }
+
+      const dStart = { x: pts[0].x - pts[1].x, y: pts[0].y - pts[1].y };
+      const lStart = Math.hypot(dStart.x, dStart.y) || 1;
+      const cStart = {
+        x: pts[0].x + (dStart.x / lStart) * (2 * radii[0] * capStart),
+        y: pts[0].y + (dStart.y / lStart) * (2 * radii[0] * capStart)
+      };
+      ctx.quadraticCurveTo(cStart.x, cStart.y, left[0].x, left[0].y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    function renderPoseOnCanvas(canvas, poseId, palette, rarity, flip, unlocked) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const u = Math.min(w / 120, h / 112);
+      const cx = 60 * u;
+      const cy = 54 * u;
+
+      if (!unlocked) {
+        // Mystique Locked Card
+        const glowRad = ctx.createRadialGradient(cx, 51 * u, 0, cx, 51 * u, 56 * u);
+        glowRad.addColorStop(0, 'rgba(90, 82, 74, 0.45)');
+        glowRad.addColorStop(1, 'transparent');
+        ctx.fillStyle = glowRad;
+        ctx.beginPath(); ctx.arc(cx, cy, 54 * u, 0, Math.PI * 2); ctx.fill();
+
+        // Dark velvet center
+        const darkRad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 46 * u);
+        darkRad.addColorStop(0, '#28221D');
+        darkRad.addColorStop(1, '#14110E');
+        ctx.fillStyle = darkRad;
+        ctx.beginPath(); ctx.arc(cx, cy, 45 * u, 0, Math.PI * 2); ctx.fill();
+
+        // Mandala rays
+        ctx.strokeStyle = 'rgba(158, 149, 140, 0.3)';
+        ctx.lineWidth = 0.8 * u;
+        for (let i = 0; i < 12; i++) {
+          const ang = i * (Math.PI * 2 / 12);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * 44 * u, cy + Math.sin(ang) * 44 * u);
+          ctx.lineTo(cx + Math.cos(ang) * 49 * u, cy + Math.sin(ang) * 49 * u);
+          ctx.stroke();
+        }
+
+        // Metallic Rim
+        ctx.strokeStyle = 'rgba(158, 149, 140, 0.6)';
+        ctx.lineWidth = 1.4 * u;
+        ctx.beginPath(); ctx.arc(cx, cy, 45 * u, 0, Math.PI * 2); ctx.stroke();
+
+        // Inner dashed ring
+        ctx.strokeStyle = 'rgba(158, 149, 140, 0.4)';
+        ctx.lineWidth = 0.6 * u;
+        ctx.setLineDash([2 * u, 3 * u]);
+        ctx.beginPath(); ctx.arc(cx, cy, 40 * u, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Anjali Mudra (Namaste) folded hands emblem
+        const s = 1.04 * u;
+        const ny = cy + 1.2 * u;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(158, 149, 140, 0.48)';
+        ctx.lineWidth = Math.max(0.8, 1.05 * s);
+        ctx.beginPath();
+        ctx.moveTo(cx, ny - 22.0 * s); ctx.lineTo(cx, ny - 25.8 * s);
+        ctx.moveTo(cx - 5.2 * s, ny - 20.6 * s); ctx.lineTo(cx - 7.6 * s, ny - 23.8 * s);
+        ctx.moveTo(cx + 5.2 * s, ny - 20.6 * s); ctx.lineTo(cx + 7.6 * s, ny - 23.8 * s);
+        ctx.stroke();
+
+        for (const sign of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(cx, ny - 17.8 * s);
+          ctx.bezierCurveTo(cx + sign * 2.6 * s, ny - 17.6 * s, cx + sign * 4.8 * s, ny - 12.2 * s, cx + sign * 7.2 * s, ny - 5.2 * s);
+          ctx.bezierCurveTo(cx + sign * 10.2 * s, ny + 2.4 * s, cx + sign * 12.4 * s, ny + 7.4 * s, cx + sign * 11.4 * s, ny + 11.8 * s);
+          ctx.bezierCurveTo(cx + sign * 10.6 * s, ny + 14.8 * s, cx + sign * 7.8 * s, ny + 16.0 * s, cx + sign * 4.6 * s, ny + 14.8 * s);
+          ctx.quadraticCurveTo(cx + sign * 1.8 * s, ny + 13.6 * s, cx, ny + 11.6 * s);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(158, 149, 140, 0.22)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(158, 149, 140, 0.94)';
+          ctx.lineWidth = Math.max(1.1, 1.55 * s);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(cx + sign * 1.1 * s, ny - 3.6 * s);
+          ctx.bezierCurveTo(cx + sign * 3.8 * s, ny - 1.2 * s, cx + sign * 4.8 * s, ny + 3.8 * s, cx + sign * 3.2 * s, ny + 8.4 * s);
+          ctx.strokeStyle = 'rgba(158, 149, 140, 0.72)';
+          ctx.lineWidth = Math.max(0.8, 1.05 * s);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(cx + sign * 5.2 * s, ny + 15.0 * s);
+          ctx.lineTo(cx + sign * 8.6 * s, ny + 20.6 * s);
+          ctx.lineTo(cx + sign * 15.4 * s, ny + 16.2 * s);
+          ctx.lineTo(cx + sign * 11.2 * s, ny + 11.6 * s);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(158, 149, 140, 0.28)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(158, 149, 140, 0.94)';
+          ctx.lineWidth = Math.max(1.1, 1.55 * s);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(cx, ny - 17.6 * s);
+        ctx.lineTo(cx, ny + 11.6 * s);
+        ctx.strokeStyle = 'rgba(158, 149, 140, 0.94)';
+        ctx.lineWidth = Math.max(0.8, 1.05 * s);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      // UNLOCKED: Opulent Gold Foil & Paper Medallion
+      const glowRad = ctx.createRadialGradient(cx, 51 * u, 0, cx, 51 * u, 56 * u);
+      glowRad.addColorStop(0, palette.glow);
+      glowRad.addColorStop(0.65, 'rgba(233, 216, 180, 0.35)');
+      glowRad.addColorStop(1, 'transparent');
+      ctx.fillStyle = glowRad;
+      ctx.beginPath(); ctx.arc(cx, cy, 56 * u, 0, Math.PI * 2); ctx.fill();
+
+      // 16 Sacred Mandala rays
+      ctx.strokeStyle = 'rgba(229, 200, 135, 0.65)';
+      ctx.lineWidth = 0.85 * u;
+      for (let i = 0; i < 16; i++) {
+        const ang = i * (Math.PI * 2 / 16);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * 44 * u, cy + Math.sin(ang) * 44 * u);
+        ctx.lineTo(cx + Math.cos(ang) * 50 * u, cy + Math.sin(ang) * 50 * u);
+        ctx.stroke();
+      }
+
+      // Warm Parchment Disk
+      const paperRad = ctx.createRadialGradient(cx - 8 * u, cy - 14 * u, 0, cx, cy, 48 * u);
+      paperRad.addColorStop(0, '#FFFDF8');
+      paperRad.addColorStop(0.7, '#F3E7D0');
+      paperRad.addColorStop(1, '#E8D5B5');
+      ctx.fillStyle = paperRad;
+      ctx.beginPath(); ctx.arc(cx, cy, 45 * u, 0, Math.PI * 2); ctx.fill();
+
+      // 24k Gold Beveled Rim
+      const goldGrad = ctx.createLinearGradient(cx - 45 * u, cy - 45 * u, cx + 45 * u, cy + 45 * u);
+      goldGrad.addColorStop(0, '#FFF1C6');
+      goldGrad.addColorStop(0.4, '#E5C887');
+      goldGrad.addColorStop(0.7, '#9A7B3E');
+      goldGrad.addColorStop(1, '#FFF1C6');
+      ctx.strokeStyle = goldGrad;
+      ctx.lineWidth = 1.5 * u;
+      ctx.beginPath(); ctx.arc(cx, cy, 45 * u, 0, Math.PI * 2); ctx.stroke();
+
+      // Inner dashed filigree ring
+      ctx.strokeStyle = 'rgba(229, 200, 135, 0.85)';
+      ctx.lineWidth = 0.65 * u;
+      ctx.setLineDash([2 * u, 3 * u]);
+      ctx.beginPath(); ctx.arc(cx, cy, 41.5 * u, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Baseline with center diamond
+      ctx.strokeStyle = 'rgba(58, 29, 18, 0.35)';
+      ctx.lineWidth = 0.9 * u;
+      ctx.beginPath();
+      ctx.moveTo(34 * u, 85.5 * u);
+      ctx.lineTo(86 * u, 85.5 * u);
+      ctx.stroke();
+
+      ctx.fillStyle = '#9A7B3E';
+      ctx.beginPath();
+      ctx.moveTo(cx, 85.5 * u - 1.8 * u);
+      ctx.lineTo(cx + 1.8 * u, 85.5 * u);
+      ctx.lineTo(cx, 85.5 * u + 1.8 * u);
+      ctx.lineTo(cx - 1.8 * u, 85.5 * u);
+      ctx.fill();
+
+      // Draw Figure using Catmull-Rom ribbons
+      const g = getPoseGeometry(poseId);
+      const gw = g.x1 - g.x0;
+      const gh = g.y1 - g.y0;
+      const maxW = 68 * u, maxH = 68 * u;
+      const sc = Math.min(Math.min(maxW / gw, maxH / gh), maxW / 26);
+      const fx = flip ? -1 : 1;
+      const tx = cx - ((g.x0 + g.x1) / 2) * sc * fx;
+      const ty = 85 * u - g.y1 * sc;
+
+      function tf(v) { return { x: v.x * sc * fx + tx, y: v.y * sc + ty }; }
+      function ts(val) { return val * sc; }
+
+      ctx.fillStyle = '#FFFDF8';
+      ctx.strokeStyle = palette.ink;
+      ctx.lineWidth = 1.15 * u;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Legs
+      const legRad = g.p.front ? [ts(4.2), ts(3.0), ts(1.95)] : [ts(4.5), ts(3.1), ts(1.95)];
+      [g.legs[1], g.legs[0]].forEach(lg => {
+        const hip = tf(lg[0]), kn = tf(lg[1]), an = tf(lg[2]), toe = tf(lg[3]);
+        drawRibbon(ctx, [hip, kn, an], legRad);
+        drawRibbon(ctx, [an, toe], [ts(1.9), ts(1.05)]);
+      });
+
+      // Back arm
+      const ar1 = g.arms[1];
+      drawRibbon(ctx, [tf(ar1[0]), tf(ar1[1]), tf(ar1[2])], [ts(2.5), ts(2.0), ts(1.5)]);
+
+      // Torso & neck
+      const neck = tf(g.neck);
+      const mid = tf({ x: 0, y: 0 });
+      const tr = g.p.front ? [ts(5.7), ts(3.9), ts(5.1)] : [ts(4.1), ts(3.3), ts(4.6)];
+      drawRibbon(ctx, [neck, lerpV(mid, neck, 0.5), mid], tr, 0.3, 0.85);
+
+      // Front arm
+      const ar0 = g.arms[0];
+      drawRibbon(ctx, [tf(ar0[0]), tf(ar0[1]), tf(ar0[2])], [ts(2.5), ts(2.0), ts(1.5)]);
+
+      // Head oval
+      const headCenter = tf(g.head);
+      const rx = ts(3.7), ry = ts(4.7);
+      ctx.beginPath();
+      ctx.ellipse(headCenter.x, headCenter.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      // Hair Bun
+      ctx.beginPath();
+      ctx.arc(headCenter.x, headCenter.y - ry - ts(0.5), ts(2.1), 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+  </script>
+
+  <!-- Progress State & App Engine -->
+  <script>
+    const STORAGE_KEY_CLAIMS = 'sy_progress_claimed_v2';
+    const STORAGE_KEY_ATTENDANCE = 'sy_progress_attendance_v2';
+    const STORAGE_KEY_QUESTS = 'sy_progress_quests_v2';
+
+    const STORAGE_KEY_JOIN_DATE = 'sy_progress_join_date_v2';
+
+    const AppState = {
+      weekOffset: 0,
+      activeTab: 'drop',
+      weeklyAttendance: 3, // default simulated attendance
+      joinDate: null,
+      claimedCards: {},
+      claimedQuests: {},
+      activeModalCard: null,
+
+      init() {
+        try {
+          const storedClaims = localStorage.getItem(STORAGE_KEY_CLAIMS);
+          if (storedClaims) this.claimedCards = JSON.parse(storedClaims);
+          const storedAtt = localStorage.getItem(STORAGE_KEY_ATTENDANCE);
+          if (storedAtt !== null) this.weeklyAttendance = parseInt(storedAtt, 10);
+          const storedQ = localStorage.getItem(STORAGE_KEY_QUESTS);
+          if (storedQ) this.claimedQuests = JSON.parse(storedQ);
+          const storedJoin = localStorage.getItem(STORAGE_KEY_JOIN_DATE);
+          if (storedJoin) {
+            this.joinDate = storedJoin;
+          } else {
+            this.joinDate = new Date().toISOString().slice(0, 10);
+            localStorage.setItem(STORAGE_KEY_JOIN_DATE, this.joinDate);
+          }
+        } catch (e) {
+          this.joinDate = new Date().toISOString().slice(0, 10);
+        }
+
+        this.renderAll();
+      },
+
+      save() {
+        try {
+          localStorage.setItem(STORAGE_KEY_CLAIMS, JSON.stringify(this.claimedCards));
+          localStorage.setItem(STORAGE_KEY_ATTENDANCE, this.weeklyAttendance.toString());
+          localStorage.setItem(STORAGE_KEY_QUESTS, JSON.stringify(this.claimedQuests));
+          if (this.joinDate) localStorage.setItem(STORAGE_KEY_JOIN_DATE, this.joinDate);
+        } catch (e) {}
+      },
+
+      getWeekIndexForDate(dateObj) {
+        const epoch = new Date('2024-01-01T00:00:00Z');
+        const diffDays = Math.floor((dateObj - epoch) / (1000 * 60 * 60 * 24));
+        return Math.floor(diffDays / 7);
+      },
+
+      getNowWeekIndex() {
+        return this.getWeekIndexForDate(new Date());
+      },
+
+      getJoinWeekIndex() {
+        const nowW = this.getNowWeekIndex();
+        if (!this.joinDate) return nowW;
+        const parsed = new Date(this.joinDate + 'T00:00:00Z');
+        if (isNaN(parsed.getTime())) return nowW;
+        return Math.min(nowW, this.getWeekIndexForDate(parsed));
+      },
+
+      memberWeekNumber(weekIdx) {
+        return Math.max(1, weekIdx - this.getJoinWeekIndex() + 1);
+      },
+
+      getCurrentWeekIndex() {
+        const nowW = this.getNowWeekIndex();
+        const joinW = this.getJoinWeekIndex();
+        return Math.max(joinW, Math.min(nowW, nowW + this.weekOffset));
+      },
+
+      getDropSet(weekIdx) {
+        const normalizedThemeIdx = ((weekIdx % 12) + 12) % 12;
+        const theme = THEMES[normalizedThemeIdx];
+        const rarities = [CARD_RARITIES.COMMON, CARD_RARITIES.RARE, CARD_RARITIES.EPIC, CARD_RARITIES.LEGENDARY];
+
+        const cards = theme.poses.map((poseId, i) => {
+          const rarity = rarities[i];
+          const pose = YOGA_POSES[poseId] || YOGA_POSES.mountain;
+          const cardId = `w_${weekIdx}_p_${poseId}`;
+          const isClaimed = !!this.claimedCards[cardId];
+          const isUnlocked = this.weeklyAttendance >= rarity.classes || isClaimed;
+          const remaining = Math.max(0, rarity.classes - this.weeklyAttendance);
+          const state = isClaimed ? 'CLAIMED' : (isUnlocked ? 'READY' : 'LOCKED');
+
+          return {
+            id: cardId,
+            weekIdx,
+            poseId,
+            rarity,
+            eng: pose.eng,
+            skt: pose.skt,
+            meaning: pose.meaning,
+            flip: i % 2 === 1,
+            cardNumber: (weekIdx * 4 + i + 1),
+            unlocked: isUnlocked,
+            state,
+            remaining
+          };
+        });
+
+        return {
+          weekIdx,
+          theme,
+          cards,
+          readyCount: cards.filter(c => c.state === 'READY').length
+        };
+      },
+
+      computePlayerStats() {
+        // Base XP from claimed cards + attendance + quests
+        let cardXp = 0;
+        let cardsCount = 0;
+        Object.entries(this.claimedCards).forEach(([k, v]) => {
+          cardsCount++;
+          // determine rarity XP
+          cardXp += (v.xp || 100);
+        });
+
+        let questXp = 0;
+        Object.values(this.claimedQuests).forEach(xp => questXp += xp);
+
+        // XP is added strictly when cards or quests are collected by the user
+        const totalXp = cardXp + questXp;
+
+        const level = Math.floor(Math.sqrt(totalXp / 100)) + 1;
+        const floorXp = (level - 1) * (level - 1) * 100;
+        const nextXp = level * level * 100;
+        const fraction = Math.min(1, Math.max(0, (totalXp - floorXp) / (nextXp - floorXp)));
+        const rankIdx = Math.min(RANKS.length - 1, level - 1);
+
+        return {
+          xp: totalXp,
+          level,
+          nextXp,
+          fraction,
+          rankTitle: RANKS[rankIdx],
+          cardsCount
+        };
+      },
+
+      renderAll() {
+        this.renderHeroCrest();
+        this.renderWeeklyDrop();
+        this.renderAlbum();
+        this.renderQuests();
+      },
+
+      renderHeroCrest() {
+        const stats = this.computePlayerStats();
+        document.getElementById('rank-lvl-tag').textContent = `LVL ${stats.level}`;
+        document.getElementById('rank-title').textContent = stats.rankTitle;
+        document.getElementById('cards-count-label').textContent = `${stats.cardsCount} Cards`;
+        document.getElementById('current-xp-label').textContent = `Total XP ${stats.xp}`;
+        document.getElementById('next-xp-label').textContent = `Next Rank: ${stats.nextXp} XP`;
+        document.getElementById('xp-fill-bar').style.width = `${stats.fraction * 100}%`;
+      },
+
+      renderWeeklyDrop() {
+        const weekIdx = this.getCurrentWeekIndex();
+        const dropSet = this.getDropSet(weekIdx);
+        const palette = dropSet.theme.palette;
+
+        // Theme Banner Styles
+        const banner = document.getElementById('theme-banner');
+        banner.style.background = palette.surface;
+        banner.style.borderColor = palette.primary + '66';
+
+        const totalMemberWeeks = Math.max(1, this.getNowWeekIndex() - this.getJoinWeekIndex() + 1);
+        document.getElementById('week-meta-tag').textContent = `WEEK ${this.memberWeekNumber(weekIdx)} OF ${totalMemberWeeks}`;
+        document.getElementById('week-meta-tag').style.color = palette.secondary;
+        document.getElementById('theme-title-text').textContent = dropSet.theme.name;
+        document.getElementById('theme-title-text').style.color = palette.ink;
+        document.getElementById('theme-tagline-text').textContent = dropSet.theme.tagline;
+
+        // Date range
+        const epoch = new Date('2024-01-01T00:00:00Z');
+        const start = new Date(epoch.getTime() + weekIdx * 7 * 86400000);
+        const end = new Date(start.getTime() + 6 * 86400000);
+        const dFmt = d => d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+        document.getElementById('week-date-range').textContent = `${dFmt(start)} – ${dFmt(end)}`;
+
+        document.getElementById('btn-jump-current').style.display = this.weekOffset !== 0 ? 'inline-block' : 'none';
+
+        // Ready badge
+        const readyCount = dropSet.readyCount;
+        const b = document.getElementById('drop-ready-badge');
+        if (readyCount > 0) {
+          b.style.display = 'inline-flex';
+          b.textContent = readyCount;
+        } else {
+          b.style.display = 'none';
+        }
+
+        // Attendance beads
+        document.getElementById('attendance-summary-text').textContent = `Weekly Attendance (${this.weeklyAttendance}/5 Classes)`;
+        const beadsBox = document.getElementById('beads-container');
+        beadsBox.innerHTML = '';
+        for (let i = 1; i <= 5; i++) {
+          const isAtt = i <= this.weeklyAttendance;
+          const bead = document.createElement('div');
+          bead.className = `bead-pill ${isAtt ? 'attended' : 'empty'}`;
+          bead.title = `Class ${i}`;
+          bead.onclick = () => {
+            this.weeklyAttendance = (this.weeklyAttendance === i ? i - 1 : i);
+            this.save();
+            this.renderAll();
+          };
+          if (isAtt) {
+            bead.innerHTML = `<svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>`;
+          } else {
+            bead.textContent = i;
+          }
+          beadsBox.appendChild(bead);
+        }
+
+        // Cards list
+        const list = document.getElementById('weekly-cards-list');
+        list.innerHTML = '';
+
+        dropSet.cards.forEach(card => {
+          const item = document.createElement('div');
+          item.className = `weekly-card ${card.state.toLowerCase()}`;
+          item.onclick = () => openCardModal(card, dropSet.theme);
+
+          const isClaimed = card.state === 'CLAIMED';
+          const isReady = card.state === 'READY';
+          const canvasId = `canvas_${card.id}`;
+          item.innerHTML = `
+            <div class="card-canvas-box" style="border-color: ${isClaimed ? palette.primary + '70' : (isReady ? '#C5A367' : '#443A32')}; background: ${isClaimed ? palette.surface : (isReady ? '#2C2318' : '#1D1916')}">
+              <canvas id="${canvasId}" width="76" height="68"></canvas>
+            </div>
+            <div class="card-info">
+              <div class="rarity-pill-row">
+                <span class="rarity-pill" style="color: ${card.rarity.borderEnd}; background: ${card.rarity.borderStart}20; border-color: ${card.rarity.borderStart}60">
+                  ${card.rarity.label} · ${card.rarity.classes} Class${card.rarity.classes === 1 ? '' : 'es'}
+                </span>
+                <span class="rarity-xp-text">+${card.rarity.xp} XP</span>
+              </div>
+              <div class="card-title-eng">${isClaimed ? card.eng : (isReady ? 'Ready to Reveal' : 'Locked Yoga Posture')}</div>
+              <div class="card-title-skt" style="color: ${isClaimed ? palette.secondary : (isReady ? '#8C6B32' : 'var(--ink-muted)')}">
+                ${isClaimed ? card.skt : (isReady ? 'Tap to reveal & collect' : `Attend ${card.remaining} more class${card.remaining === 1 ? '' : 'es'} to unlock`)}
+              </div>
+            </div>
+            <div class="card-action-box">
+              ${isClaimed ? `
+                <div class="badge-claimed">
+                  <svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+                  <span>Claimed</span>
+                </div>
+              ` : (isReady ? `
+                <button class="btn-claim">
+                  <svg viewBox="0 0 24 24"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"/></svg>
+                  <span>Reveal</span>
+                </button>
+              ` : `
+                <div class="lock-circle">
+                  <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                </div>
+              `)}
+            </div>
+          `;
+          list.appendChild(item);
+
+          // Render canvas (only reveal once claimed)
+          setTimeout(() => {
+            const cvs = document.getElementById(canvasId);
+            renderPoseOnCanvas(cvs, card.poseId, palette, card.rarity, card.flip, isClaimed);
+          }, 10);
+        });
+      },
+
+      renderAlbum() {
+        const weekIdx = this.getCurrentWeekIndex();
+        const weeksList = document.getElementById('album-weeks-list');
+        weeksList.innerHTML = '';
+
+        // Rarity statistics
+        const statsBox = document.getElementById('album-rarity-stats');
+        statsBox.innerHTML = '';
+        Object.entries(CARD_RARITIES).forEach(([key, r]) => {
+          let claimedOfRarity = 0;
+          Object.values(this.claimedCards).forEach(c => {
+            if (c.rarity === key) claimedOfRarity++;
+          });
+
+          const statCard = document.createElement('div');
+          statCard.className = 'rarity-stat-card';
+          statCard.style.borderColor = r.borderStart + '50';
+          statCard.style.background = r.borderStart + '15';
+          statCard.innerHTML = `
+            <div class="stat-count" style="color: ${r.borderEnd}">${claimedOfRarity}</div>
+            <div class="stat-name">${r.label}</div>
+          `;
+          statsBox.appendChild(statCard);
+        });
+
+        // Show only weeks from member's joining date through the current week
+        const nowW = this.getNowWeekIndex();
+        const joinW = this.getJoinWeekIndex();
+        for (let w = nowW; w >= joinW; w--) {
+          const dropSet = this.getDropSet(w);
+          const palette = dropSet.theme.palette;
+          const claimedCount = dropSet.cards.filter(c => c.state === 'CLAIMED').length;
+
+          const wBox = document.createElement('div');
+          wBox.className = 'album-week-box';
+          wBox.style.borderColor = palette.primary + '50';
+
+          const dStart = new Date(new Date('2024-01-01T00:00:00Z').getTime() + w * 7 * 86400000);
+          const dEnd = new Date(dStart.getTime() + 6 * 86400000);
+          const dFmt = d => d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+
+          wBox.innerHTML = `
+            <div class="album-week-head">
+              <div>
+                <div class="album-week-title" style="color: ${palette.secondary}">Week ${this.memberWeekNumber(w)} · ${dropSet.theme.name}</div>
+                <div style="font-size: 11px; color: var(--ink-muted)">${dFmt(dStart)} – ${dFmt(dEnd)}</div>
+              </div>
+              <div class="album-week-count" style="background: ${palette.primary}20; color: ${palette.secondary}">
+                ${claimedCount} / 4 Collected
+              </div>
+            </div>
+            <div class="tarot-grid" id="tarot_grid_${w}"></div>
+          `;
+          weeksList.appendChild(wBox);
+
+          const grid = wBox.querySelector(`#tarot_grid_${w}`);
+          dropSet.cards.forEach(card => {
+            const tile = document.createElement('div');
+            tile.className = 'tarot-tile';
+            const isClaimed = card.state === 'CLAIMED';
+            const isReady = card.state === 'READY';
+            tile.style.background = isClaimed ? palette.surface : (isReady ? palette.primary + '25' : '#1D1916');
+            tile.style.borderColor = isClaimed ? palette.primary : (isReady ? 'var(--gold)' : '#38312B');
+            tile.onclick = () => openCardModal(card, dropSet.theme);
+
+            const cId = `album_canvas_${w}_${card.poseId}`;
+            tile.innerHTML = `
+              <div class="tarot-canvas-wrap">
+                <canvas id="${cId}" width="44" height="48"></canvas>
+              </div>
+              <div class="tarot-rarity-tag" style="color: ${isClaimed ? palette.secondary : 'rgba(255,255,255,0.7)'}">
+                ${card.rarity.label.substring(0, 3).toUpperCase()}
+              </div>
+            `;
+            grid.appendChild(tile);
+
+            setTimeout(() => {
+              const cvs = document.getElementById(cId);
+              renderPoseOnCanvas(cvs, card.poseId, palette, card.rarity, card.flip, isClaimed);
+            }, 10);
+          });
+        }
+      },
+
+      renderQuests() {
+        const questsList = document.getElementById('quests-list');
+        questsList.innerHTML = '';
+
+        const quests = [
+          {
+            id: 'studio_attendance',
+            title: 'Studio Regular',
+            desc: 'Attend 3 studio classes this week',
+            target: 3,
+            current: this.weeklyAttendance,
+            xp: 120,
+            icon: `<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9v-2h2v2zm0-4H9V7h2v5z"/></svg>`
+          },
+          {
+            id: 'flame_streak',
+            title: 'Flame Keeper',
+            desc: 'Hold a 3-day conscious practice streak',
+            target: 3,
+            current: Math.min(3, this.weeklyAttendance >= 2 ? 3 : 1),
+            xp: 100,
+            icon: `<svg viewBox="0 0 24 24"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"/></svg>`
+          },
+          {
+            id: 'breath_keeper',
+            title: 'Breath Keeper',
+            desc: 'Finish 2 guided pranayama breathing sessions',
+            target: 2,
+            current: 2, // simulated active
+            xp: 80,
+            icon: `<svg viewBox="0 0 24 24"><path d="M12 2c1.1 0 2 .9 2 2 0 .74-.4 1.38-1 1.72V17h3v-2.28c-.6-.34-1-.98-1-1.72 0-1.1.9-2 2-2s2 .9 2 2c0 .74-.4 1.38-1 1.72V19c0 1.1-.9 2-2 2H9c-1.1 0-2-.9-2-2v-1.28c-.6-.34-1-.98-1-1.72 0-1.1.9-2 2-2s2 .9 2 2c0 .74-.4 1.38-1 1.72V17h3V5.72c-.6-.34-1-.98-1-1.72 0-1.1.9-2 2-2z"/></svg>`
+          },
+          {
+            id: 'calm_mind',
+            title: 'Calm Mind',
+            desc: 'Log 1 meditative contemplation practice',
+            target: 1,
+            current: 1,
+            xp: 60,
+            icon: `<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16h-2v-2h2v2zm0-4h-2V7h2v7z"/></svg>`
+          }
+        ];
+
+        quests.forEach(q => {
+          const isClaimed = !!this.claimedQuests[q.id];
+          const isDone = q.current >= q.target;
+          const fraction = Math.min(1, q.current / q.target);
+
+          const qItem = document.createElement('div');
+          qItem.className = `quest-card ${isDone && !isClaimed ? 'done-unclaimed' : ''}`;
+          qItem.innerHTML = `
+            <div class="quest-top">
+              <div class="quest-icon-title">
+                <div class="quest-icon-circle">${q.icon}</div>
+                <div>
+                  <div class="quest-name">${q.title}</div>
+                  <div class="quest-desc">${q.desc}</div>
+                </div>
+              </div>
+              <div class="quest-xp-chip">+${q.xp} XP</div>
+            </div>
+
+            <div class="quest-progress-box">
+              <div class="quest-track-info">
+                <span>Progress: ${q.current} / ${q.target}</span>
+                <span>${Math.round(fraction * 100)}%</span>
+              </div>
+              <div class="quest-track">
+                <div class="quest-fill ${isDone ? 'complete' : ''}" style="width: ${fraction * 100}%"></div>
+              </div>
+            </div>
+
+            ${isClaimed ? `
+              <div class="quest-claimed-banner">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+                <span>Completed & Blessed (+${q.xp} XP)</span>
+              </div>
+            ` : (isDone ? `
+              <button class="btn-quest-claim" onclick="claimQuest('${q.id}', ${q.xp})">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"/></svg>
+                <span>Claim Sadhana Reward (+${q.xp} XP)</span>
+              </button>
+            ` : '')}
+          `;
+          questsList.appendChild(qItem);
+        });
+      }
+    };
+
+    function switchProgressTab(tab) {
+      const order = ['drop', 'album', 'quests'];
+      const prevIdx = Math.max(0, order.indexOf(AppState.activeTab || 'drop'));
+      const nextIdx = Math.max(0, order.indexOf(tab));
+      if (AppState.activeTab === tab) return;
+      AppState.activeTab = tab;
+
+      const indicator = document.getElementById('progress-tab-indicator');
+      if (indicator) {
+        indicator.style.transform = `translateX(calc(${nextIdx * 100}% + ${nextIdx * 4}px))`;
+      }
+      document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        b.classList.toggle('active', i === nextIdx);
+      });
+
+      const animClass = nextIdx >= prevIdx ? 'enter-right' : 'enter-left';
+      order.forEach((key) => {
+        const pane = document.getElementById('pane-' + key);
+        if (!pane) return;
+        pane.classList.remove('active', 'enter-right', 'enter-left');
+        if (key === tab) {
+          void pane.offsetWidth;
+          pane.classList.add('active', animClass);
+        }
+      });
+    }
+
+    function slideWeek(delta) {
+      AppState.weekOffset += delta;
+      AppState.renderAll();
+    }
+
+    function jumpCurrentWeek() {
+      AppState.weekOffset = 0;
+      AppState.renderAll();
+    }
+
+    function adjustAttendance(delta) {
+      AppState.weeklyAttendance = Math.max(0, Math.min(5, AppState.weeklyAttendance + delta));
+      AppState.save();
+      AppState.renderAll();
+    }
+
+    function setAttendance(num) {
+      AppState.weeklyAttendance = num;
+      AppState.save();
+      AppState.renderAll();
+    }
+
+    function resetAllClaims() {
+      if (confirm("Reset all local claimed cards, quests, and simulated progress?")) {
+        AppState.claimedCards = {};
+        AppState.claimedQuests = {};
+        AppState.weeklyAttendance = 0;
+        AppState.save();
+        AppState.renderAll();
+      }
+    }
+
+    function triggerConfetti() {
+      AudioEngine.playChime();
+      const colors = ['#C5A367', '#2E6F56', '#B45433', '#FFF1C6', '#D9A072'];
+      for (let i = 0; i < 28; i++) {
+        const p = document.createElement('div');
+        p.className = 'confetti-particle';
+        p.style.left = `${Math.random() * 100}vw`;
+        p.style.top = `${Math.random() * 30 + 10}vh`;
+        p.style.width = `${Math.random() * 8 + 6}px`;
+        p.style.height = `${Math.random() * 8 + 6}px`;
+        p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1500);
+      }
+    }
+
+    function claimCard(cardId, xp) {
+      // Find card rarity
+      let rarityKey = 'COMMON';
+      Object.entries(CARD_RARITIES).forEach(([k, r]) => { if (r.xp === xp) rarityKey = k; });
+
+      AppState.claimedCards[cardId] = {
+        claimedOn: new Date().toISOString(),
+        xp,
+        rarity: rarityKey
+      };
+      AppState.save();
+      triggerConfetti();
+      AppState.renderAll();
+
+      if (AppState.activeModalCard && AppState.activeModalCard.id === cardId) {
+        openCardModal(AppState.activeModalCard, THEMES[((AppState.activeModalCard.weekIdx % 12) + 12) % 12]);
+      }
+    }
+
+    function claimQuest(questId, xp) {
+      AppState.claimedQuests[questId] = xp;
+      AppState.save();
+      triggerConfetti();
+      AppState.renderAll();
+    }
+
+    function openCardModal(card, theme) {
+      AppState.activeModalCard = card;
+      const overlay = document.getElementById('card-modal');
+      const palette = theme.palette;
+      const isClaimed = !!AppState.claimedCards[card.id];
+      const isReady = !isClaimed && card.state === 'READY';
+
+      document.getElementById('modal-rarity-pill').textContent = `${card.rarity.label.toUpperCase()} · GEM #${card.cardNumber}`;
+      document.getElementById('modal-rarity-pill').style.color = card.rarity.borderEnd;
+      document.getElementById('modal-rarity-pill').style.background = card.rarity.borderStart + '20';
+      document.getElementById('modal-rarity-pill').style.borderColor = card.rarity.borderStart + '60';
+
+      document.getElementById('modal-title-eng').textContent = isClaimed ? card.eng : (isReady ? 'Ready to Reveal' : 'Mystery Yoga Pose');
+      document.getElementById('modal-title-skt').textContent = isClaimed ? card.skt : (isReady ? 'Tap the card to unveil & collect' : 'Unrevealed Archival Posture');
+      document.getElementById('modal-title-skt').style.color = isReady ? '#8C6B32' : palette.secondary;
+
+      document.getElementById('modal-wisdom-text').textContent = isClaimed
+        ? card.meaning
+        : (isReady
+          ? `Tap the Namaste emblem or button below to reveal this posture and collect +${card.rarity.xp} XP.`
+          : `Attend ${card.remaining} more class${card.remaining === 1 ? '' : 'es'} this week to unlock this posture.`);
+      document.getElementById('modal-theme-pill').textContent = `Week ${AppState.memberWeekNumber(card.weekIdx)} · ${theme.name}`;
+
+      const showcase = document.getElementById('modal-showcase-frame');
+      showcase.style.background = isClaimed ? `radial-gradient(circle, ${palette.surface} 0%, ${palette.glow} 100%)` : (isReady ? 'radial-gradient(circle, #3A2E1E 0%, #1A1510 100%)' : '#1D1916');
+      showcase.style.borderColor = isClaimed ? palette.primary + '80' : (isReady ? '#C5A367' : '#443A32');
+      showcase.style.cursor = isReady ? 'pointer' : 'default';
+      showcase.onclick = isReady ? () => claimCard(card.id, card.rarity.xp) : null;
+
+      const canvas = document.getElementById('modal-canvas');
+      renderPoseOnCanvas(canvas, card.poseId, palette, card.rarity, card.flip, isClaimed);
+
+      const actionRow = document.getElementById('modal-action-row');
+      if (isClaimed) {
+        actionRow.innerHTML = `
+          <div class="quest-claimed-banner" style="background: rgba(46, 111, 86, 0.14); padding: 14px; border-radius: 14px;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+            <span style="font-size: 15px;">Collected in Archival Sanctuary</span>
+          </div>
+        `;
+      } else if (isReady) {
+        actionRow.innerHTML = `
+          <button class="btn-claim" style="width: 100%; height: 52px; font-size: 16px; justify-content: center;" onclick="claimCard('${card.id}', ${card.rarity.xp})">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"/></svg>
+            <span>Reveal & Collect (+${card.rarity.xp} XP)</span>
+          </button>
+        `;
+      } else {
+        actionRow.innerHTML = `
+          <div style="background: rgba(58, 29, 18, 0.06); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px; text-align: center; color: var(--ink-soft); font-weight: 600; font-size: 14px;">
+            Locked · ${card.remaining} more class${card.remaining === 1 ? '' : 'es'} needed to claim
+          </div>
+        `;
+      }
+
+      overlay.classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('card-modal').classList.remove('open');
+      AppState.activeModalCard = null;
+    }
+
+    // Initialize on window load
+    window.addEventListener('DOMContentLoaded', () => {
+      AppState.init();
+    });
+  </script>
+</body>
+</html>

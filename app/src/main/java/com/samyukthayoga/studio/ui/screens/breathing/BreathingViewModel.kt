@@ -28,7 +28,12 @@ data class BreathingStudioUiState(
     val cards: Map<String, CardSessionState> = BreathingCatalog.EXERCISES.associate {
         it.id to CardSessionState(minutes = it.defaultMinutes, cadence = it.defaultCadence)
     },
-    val weeklyHistory: List<DailyBreathingStat> = emptyList()
+    val weeklyHistory: List<DailyBreathingStat> = emptyList(),
+    val practiceHistoryMap: Map<String, BreathingDayPracticeRecord> = emptyMap(),
+    val totalCompletedSessions: Int = 0,
+    val totalCompletedMinutes: Int = 0,
+    val currentPracticeStreak: Int = 0,
+    val longestPracticeStreak: Int = 0
 ) {
     val totalComboMinutes: Int get() = comboSteps.sumOf { it.minutes }
 }
@@ -40,6 +45,9 @@ class BreathingViewModel(
     private val sessionManager = BreathingSessionManager.getInstance(appContext)
     val uiState: StateFlow<BreathingStudioUiState> = sessionManager.uiState
     val activeElapsedMs: StateFlow<Long> = sessionManager.activeElapsedMs
+    val activeDisplayElapsedMs: StateFlow<Long> = sessionManager.activeDisplayElapsedMs
+
+    fun liveElapsedMs(): Long = sessionManager.liveElapsedMs()
 
     fun selectPresetExercise(presetId: String) = sessionManager.selectPresetExercise(presetId)
 
@@ -51,6 +59,9 @@ class BreathingViewModel(
 
     fun updateCustomCadence(exId: String, field: CadenceField, seconds: Int) =
         sessionManager.updateCustomCadence(exId, field, seconds)
+
+    fun updateProgressiveLoad(exId: String, progressive: ProgressiveLoadConfig) =
+        sessionManager.updateProgressiveLoad(exId, progressive)
 
     fun toggleFullscreen(exId: String?) = sessionManager.toggleFullscreen(exId)
 

@@ -33,13 +33,13 @@ service cloud.firestore {
     }
 
     function isValidTimestampsCreate(data) {
-      return 'createdAt' in data && data.createdAt is timestamp && data.createdAt <= request.time &&
-             'updatedAt' in data && data.updatedAt is timestamp && data.updatedAt <= request.time;
+      return (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time + duration.value(15, 'm'))) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time + duration.value(15, 'm')));
     }
 
     function isValidTimestampsUpdate() {
-      return (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
-             'updatedAt' in incoming() && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      return (!('createdAt' in existing()) || !('createdAt' in incoming()) || incoming().createdAt == existing().createdAt) &&
+             (!('updatedAt' in incoming()) || (incoming().updatedAt is timestamp && incoming().updatedAt <= request.time + duration.value(15, 'm')));
     }
 
     // --- ENTITY VALIDATION BLUEPRINTS ---
@@ -57,27 +57,70 @@ service cloud.firestore {
              isOptString(data, 'externalLeadsDatabaseId', 160) &&
              isOptString(data, 'externalLeadsCollection', 120) &&
              isOptString(data, 'logoUri', 500) &&
+             isOptString(data, 'defaultBranchId', 80) &&
+             isOptString(data, 'activeBranchId', 80) &&
+             isOptString(data, 'branchId', 80) &&
+             (!('multiBranchMigrated' in data) || data.multiBranchMigrated is bool) &&
+             (!('branches' in data) || data.branches == null || data.branches is list) &&
              isReqString(data, 'currency', 3, 10) && data.currency in ['INR', 'USD', 'EUR', 'GBP'] &&
              isReqString(data, 'activeRole', 3, 20) && data.activeRole in ['ADMIN', 'MANAGER', 'MEMBER'] &&
              'seeded' in data && data.seeded is bool;
     }
 
+    function isValidBranch(data, studioId) {
+      return (!('userId' in data) || data.userId == studioId) &&
+             isReqString(data, 'name', 1, 120) &&
+             isOptString(data, 'branchId', 80) &&
+             isOptString(data, 'code', 20) &&
+             isOptString(data, 'address', 300) &&
+             isOptString(data, 'city', 100) &&
+             isOptString(data, 'phone', 40) &&
+             isOptString(data, 'email', 120) &&
+             isOptString(data, 'managerNote', 500) &&
+             (!('primary' in data) || data.primary is bool) &&
+             (!('active' in data) || data.active is bool);
+    }
+
+    function isOptStringOrNumber(data, field, maxLen) {
+      return !(field in data) || data[field] == null ||
+             data[field] is number ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptDateField(data, field, maxLen) {
+      return !(field in data) || data[field] == null ||
+             data[field] is timestamp ||
+             data[field] is number ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
     function isValidMember(data, studioId) {
       return isReqString(data, 'userId', 1, 128) && data.userId == studioId &&
              isReqString(data, 'name', 1, 120) &&
-             isReqString(data, 'mobile', 0, 30) &&
-             isReqString(data, 'gender', 1, 30) &&
+             isOptString(data, 'mobile', 30) &&
+             isOptString(data, 'gender', 30) &&
              isOptString(data, 'age', 20) &&
-             isReqString(data, 'plan', 0, 100) &&
-             isReqString(data, 'status', 1, 30) && data.status in ['Active', 'Expiring Soon', 'Expired', 'Paused'] &&
-             isOptString(data, 'startDate', 30) &&
-             isOptString(data, 'expires', 40) &&
+             isOptString(data, 'branchId', 80) &&
+             isOptString(data, 'branchName', 120) &&
+             isOptString(data, 'plan', 120) &&
+             isReqString(data, 'status', 1, 30) && data.status in ['Active', 'Expiring Soon', 'Expired', 'Paused', 'Inactive', 'Pending', 'Trial'] &&
+             isOptDateField(data, 'startDate', 40) &&
+             isOptDateField(data, 'expires', 40) &&
+             isOptStringOrNumber(data, 'feesPaid', 40) &&
+             isOptDateField(data, 'feesPaidDate', 40) &&
+             isOptString(data, 'paymentStatus', 40) &&
+             isOptString(data, 'paymentMethod', 60) &&
+             isOptString(data, 'paymentNotes', 300) &&
+             isOptString(data, 'packageId', 120) &&
              isOptString(data, 'bodyWeight', 20) &&
-             isOptString(data, 'healthConditions', 300) &&
+             isOptString(data, 'healthConditions', 500) &&
              isOptString(data, 'yogaExperience', 60) &&
              isOptString(data, 'preferredSlot', 60) &&
-             isOptString(data, 'customMessage', 300) &&
-             isOptString(data, 'photoUri', 500);
+             isOptString(data, 'customMessage', 500) &&
+             isOptString(data, 'trainerName', 120) &&
+             isOptDateField(data, 'assessmentDate', 40) &&
+             (!('assessmentHistory' in data) || data.assessmentHistory == null || (data.assessmentHistory is list && data.assessmentHistory.size() <= 100)) &&
+             isOptString(data, 'photoUri', 900000);
     }
 
     function isValidAttendance(data, studioId) {
@@ -89,7 +132,8 @@ service cloud.firestore {
              isReqString(data, 'classType', 1, 100) &&
              isReqString(data, 'method', 1, 40) &&
              isReqString(data, 'status', 1, 40) &&
-             isOptString(data, 'photoUri', 500);
+             isOptString(data, 'branchId', 80) &&
+             isOptString(data, 'photoUri', 900000);
     }
 
     function isValidLead(data, studioId) {
@@ -111,6 +155,7 @@ service cloud.firestore {
              isOptString(data, 'bookingId', 40) &&
              isOptString(data, 'passNumber', 40) &&
              isOptString(data, 'source', 60) &&
+             isOptString(data, 'branchId', 80) &&
              (!('notes' in data) || data.notes == null || (data.notes is list && data.notes.size() <= 50));
     }
 
@@ -121,6 +166,7 @@ service cloud.firestore {
              isReqString(data, 'duration', 1, 40) &&
              isReqString(data, 'price', 1, 20) &&
              isOptString(data, 'discountedPrice', 20) &&
+             isOptString(data, 'branchId', 80) &&
              isOptString(data, 'description', 300);
     }
 
@@ -129,6 +175,7 @@ service cloud.firestore {
              isReqString(data, 'name', 1, 100) &&
              isReqString(data, 'instructor', 1, 100) &&
              isReqString(data, 'startTime', 1, 30) &&
+             isOptString(data, 'branchId', 80) &&
              (!('days' in data) || data.days == null || (data.days is list && data.days.size() <= 7 && (data.days.size() == 0 || data.days[0] is string))) &&
              'capacity' in data && data.capacity is int && data.capacity >= 1 && data.capacity <= 500 &&
              'enrolled' in data && data.enrolled is int && data.enrolled >= 0 && data.enrolled <= 500 &&
@@ -141,13 +188,206 @@ service cloud.firestore {
              isReqString(data, 'coach', 1, 100) &&
              isReqString(data, 'day', 1, 20) &&
              isReqString(data, 'startTime', 1, 20) &&
-             isReqString(data, 'endTime', 1, 20);
+             isReqString(data, 'endTime', 1, 20) &&
+             isOptString(data, 'branchId', 80);
     }
 
-    // Direct collection support for external/imported trial bookings
+     function isValidStudyMaterial(data, studioId) {
+       return (!('userId' in data) || (data.userId is string && data.userId == studioId)) &&
+              (isReqString(data, 'title', 1, 140) || isReqString(data, 'name', 1, 140)) &&
+              isOptString(data, 'subtitle', 240) &&
+              isOptString(data, 'summary', 5000) &&
+              isOptString(data, 'bodyContent', 25000) &&
+              isOptString(data, 'description', 5000) &&
+              isOptString(data, 'notes', 5000) &&
+              isOptString(data, 'category', 100) &&
+              isOptString(data, 'topic', 100) &&
+              isOptString(data, 'level', 60) &&
+              isOptString(data, 'author', 120) &&
+              isOptString(data, 'branchId', 80) &&
+              isOptString(data, 'mediaType', 30) &&
+              isOptString(data, 'contentType', 30) &&
+              isOptString(data, 'type', 30) &&
+              isOptString(data, 'mediaUrl', 900000) &&
+              isOptString(data, 'resourceUrl', 900000) &&
+              isOptString(data, 'url', 900000) &&
+              isOptString(data, 'fileUrl', 900000) &&
+              isOptString(data, 'thumbnailUrl', 900000) &&
+              isOptString(data, 'coverImageUrl', 900000) &&
+              isOptString(data, 'coverUrl', 900000) &&
+              isOptString(data, 'durationLabel', 60) &&
+              isOptString(data, 'duration', 60) &&
+              isOptStringOrNumber(data, 'durationMinutes', 20) &&
+              (!('published' in data) || data.published is bool) &&
+              (!('featured' in data) || data.featured is bool) &&
+              (!('sortOrder' in data) || data.sortOrder is number) &&
+              (!('tags' in data) || data.tags == null || (data.tags is list && data.tags.size() <= 50)) &&
+              isOptString(data, 'sourceKind', 40);
+     }
+
+     function isValidMindfulnessMaterial(data, studioId) {
+       return (!('userId' in data) || (data.userId is string && data.userId == studioId)) &&
+              (isReqString(data, 'title', 1, 140) || isReqString(data, 'name', 1, 140)) &&
+              isOptString(data, 'subtitle', 240) &&
+              isOptString(data, 'description', 5000) &&
+              isOptString(data, 'notes', 5000) &&
+              isOptString(data, 'summary', 5000) &&
+              isOptString(data, 'bodyContent', 25000) &&
+              isOptString(data, 'guidanceScript', 25000) &&
+              isOptString(data, 'script', 25000) &&
+              isOptString(data, 'content', 25000) &&
+              isOptString(data, 'category', 100) &&
+              isOptString(data, 'topic', 100) &&
+              isOptString(data, 'practiceType', 100) &&
+              isOptString(data, 'level', 60) &&
+              isOptString(data, 'branchId', 80) &&
+              isOptString(data, 'mediaType', 30) &&
+              isOptString(data, 'contentType', 30) &&
+              isOptString(data, 'type', 30) &&
+              isOptString(data, 'mediaUrl', 900000) &&
+              isOptString(data, 'resourceUrl', 900000) &&
+              isOptString(data, 'url', 900000) &&
+              isOptString(data, 'audioUrl', 900000) &&
+              isOptString(data, 'videoUrl', 900000) &&
+              isOptString(data, 'imageUrl', 900000) &&
+              isOptString(data, 'fileUrl', 900000) &&
+              isOptString(data, 'link', 900000) &&
+              isOptString(data, 'thumbnailUrl', 900000) &&
+              isOptString(data, 'coverImageUrl', 900000) &&
+              isOptString(data, 'thumbnail', 900000) &&
+              isOptString(data, 'coverUrl', 900000) &&
+              isOptString(data, 'durationLabel', 60) &&
+              isOptString(data, 'duration', 60) &&
+              isOptStringOrNumber(data, 'durationMinutes', 20) &&
+              isOptString(data, 'instructor', 120) &&
+              isOptString(data, 'coach', 120) &&
+              isOptString(data, 'teacher', 120) &&
+              isOptString(data, 'author', 120) &&
+              isOptString(data, 'postureCue', 200) &&
+              isOptString(data, 'posture', 200) &&
+              isOptString(data, 'sanskritTag', 100) &&
+              isOptString(data, 'tag', 100) &&
+              (!('published' in data) || data.published is bool) &&
+              (!('featured' in data) || data.featured is bool) &&
+              (!('sortOrder' in data) || data.sortOrder is number) &&
+              (!('tags' in data) || data.tags == null || (data.tags is list && data.tags.size() <= 50)) &&
+              isOptString(data, 'sourceKind', 40);
+     }
+
+    // Direct collection support for external/imported trial bookings and studio materials
     match /trial_bookings/{bookingId} {
+      allow read, write: if true;
+    }
+
+    match /study_materials/{materialId} {
+      allow read, write: if true;
+    }
+
+    match /studymaterials/{materialId} {
+      allow read, write: if true;
+    }
+
+    match /mindfulness_materials/{materialId} {
+      allow read, write: if true;
+    }
+
+    match /mindfulness/{materialId} {
+      allow read, write: if true;
+    }
+
+    match /mindfulnessmaterials/{materialId} {
+      allow read, write: if true;
+    }
+
+    match /mindfulness_sessions/{materialId} {
+      allow read, write: if true;
+    }
+
+    match /mindfulness_content/{materialId} {
+      allow read, write: if true;
+    }
+
+    match /mindfulness_library/{materialId} {
+      allow read, write: if true;
+    }
+
+    match /members/{memberId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isValidId(memberId);
+      match /{subcol}/{docId} {
+        allow read, write: if subcol in [
+          'payments', 'fees', 'transactions', 'invoices', 'receipts', 'packages', 'subscriptions',
+          'assessments', 'assessmentHistory', 'assessment_history', 'fitness_assessments', 'trainer_assessments'
+        ];
+      }
+    }
+
+    match /assessments/{assessmentId} {
+      allow read, write: if true;
+    }
+
+    match /assessment_history/{assessmentId} {
+      allow read, write: if true;
+    }
+
+    match /trainer_assessments/{assessmentId} {
+      allow read, write: if true;
+    }
+
+    match /payments/{paymentId} {
+      allow read, write: if true;
+    }
+
+    match /fees/{feeId} {
+      allow read, write: if true;
+    }
+
+    match /fee_payments/{paymentId} {
+      allow read, write: if true;
+    }
+
+    match /member_payments/{paymentId} {
+      allow read, write: if true;
+    }
+
+    match /transactions/{txId} {
+      allow read, write: if true;
+    }
+
+    match /invoices/{invoiceId} {
+      allow read, write: if true;
+    }
+
+    match /receipts/{receiptId} {
+      allow read, write: if true;
+    }
+
+    match /packages/{packageId} {
+      allow read, write: if true;
+    }
+
+    match /membership_packages/{packageId} {
+      allow read, write: if true;
+    }
+
+    match /plans/{planId} {
+      allow read, write: if true;
+    }
+
+    match /subscriptions/{subId} {
+      allow read, write: if true;
+    }
+
+    match /memberships/{membershipId} {
+      allow read, write: if true;
+    }
+
+    match /branches/{branchId} {
+      allow read, write: if true;
+    }
+
+    match /trainers/{trainerId} {
+      allow read, write: if true;
     }
 
     // --- COLLECTION RULES ---
@@ -156,7 +396,13 @@ service cloud.firestore {
 
       allow create: if isStudioWorkspace(studioId) && isValidId(studioId) &&
         incoming().keys().hasAll(['userId', 'centerName', 'currency', 'activeRole', 'seeded', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['userId', 'centerName', 'slogan', 'email', 'phone', 'website', 'trialBookingUrl', 'trialLeadsFeedUrl', 'externalLeadsProjectId', 'externalLeadsApiKey', 'externalLeadsDatabaseId', 'externalLeadsCollection', 'logoUri', 'currency', 'activeRole', 'seeded', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'centerName', 'slogan', 'email', 'phone', 'website', 'trialBookingUrl', 'trialLeadsFeedUrl',
+          'externalLeadsProjectId', 'externalLeadsApiKey', 'externalLeadsDatabaseId', 'externalLeadsCollection',
+          'logoUri', 'currency', 'activeRole', 'seeded',
+          'multiBranchMigrated', 'defaultBranchId', 'activeBranchId', 'branchId', 'branches',
+          'createdAt', 'updatedAt'
+        ]) &&
         isValidStudioProfile(incoming(), studioId) &&
         isValidTimestampsCreate(incoming());
 
@@ -167,21 +413,116 @@ service cloud.firestore {
 
       allow delete: if isStudioWorkspace(studioId) && isValidId(studioId);
 
+      match /branches/{branchId} {
+        allow read: if isStudioWorkspace(studioId);
+
+        allow create: if isStudioWorkspace(studioId) && isValidId(branchId) &&
+          isValidBranch(incoming(), studioId) &&
+          isValidTimestampsCreate(incoming());
+
+        allow update: if isStudioWorkspace(studioId) && isValidId(branchId) &&
+          isValidBranch(incoming(), studioId) &&
+          (!('userId' in existing()) || !('userId' in incoming()) || incoming().userId == existing().userId) &&
+          isValidTimestampsUpdate();
+
+        allow delete: if isStudioWorkspace(studioId) && isValidId(branchId);
+      }
+
       match /members/{memberId} {
         allow read: if isStudioWorkspace(studioId);
 
         allow create: if isStudioWorkspace(studioId) && isValidId(memberId) &&
-          incoming().keys().hasAll(['userId', 'name', 'mobile', 'gender', 'plan', 'status', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['userId', 'name', 'mobile', 'gender', 'age', 'plan', 'status', 'startDate', 'expires', 'bodyWeight', 'healthConditions', 'yogaExperience', 'preferredSlot', 'customMessage', 'photoUri', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasAll(['userId', 'name', 'status']) &&
+          incoming().keys().hasOnly([
+            'userId', 'studioId', 'ownerUid', 'name', 'fullName', 'memberName', 'mobile', 'phone', 'phoneNumber',
+            'gender', 'age', 'email', 'address', 'dob', 'dateOfBirth', 'date_of_birth', 'occupation', 'emergencyContact',
+            'batch', 'branch', 'branchId', 'branch_id', 'branchName', 'branch_name', 'branchCode', 'source', 'leadId',
+            'plan', 'packageId', 'packageName', 'status',
+            'startDate', 'joiningDate', 'joinedDate', 'joinDate', 'start_date', 'joining_date',
+            'expires', 'expiryDate', 'validUntil', 'validTill', 'endDate', 'dueDate', 'expiry_date', 'valid_until', 'end_date', 'due_date',
+            'feesPaid', 'feePaid', 'paidFees', 'fee', 'fees', 'amount', 'paidAmount', 'amountPaid',
+            'packageFee', 'packageFees', 'packagePrice', 'totalPaid', 'totalFees', 'feeAmount', 'feesAmount',
+            'discountedPrice', 'price', 'offerPrice', 'offer_price', 'dueAmount', 'due_amount',
+            'fees_paid', 'fee_paid', 'paid_amount', 'amount_paid',
+            'feesPaidDate', 'feePaidDate', 'paymentDate', 'paidDate', 'paidOn', 'paidAt', 'datePaid',
+            'feeDate', 'feesDate', 'lastPaymentDate', 'fees_paid_date', 'payment_date', 'fee_date',
+            'paymentStatus', 'paymentMethod', 'paymentMode', 'paymentNotes', 'receiptNumber', 'transactionId',
+            'payment_status', 'payment_method', 'receipt_number',
+            'payment', 'latestPayment', 'recentPayment', 'recentPackage', 'currentPackage', 'packageDetails',
+            'payments', 'paymentHistory', 'feeHistory', 'feeRecords', 'fee_records',
+            'bodyWeight', 'weight', 'height', 'targetWeight', 'target_weight', 'bmi',
+            'healthConditions', 'medicalNotes', 'medical_notes', 'injuries', 'yogaExperience', 'preferredSlot', 'customMessage',
+            'notes', 'remarks',
+            'trainerName', 'trainer_name', 'assignedTrainer', 'assigned_trainer', 'coachName', 'coach_name', 'trainer', 'trainerId', 'trainer_id',
+            'assessmentDate', 'assessment_date', 'lastAssessmentDate', 'last_assessment_date',
+            'fitnessGoals', 'fitness_goals', 'goals', 'fitnessGoal', 'fitness_goal',
+            'trainerAssessment', 'trainer_assessment', 'assessment', 'assessmentNotes', 'assessment_notes', 'assessmentSummary', 'latestAssessment',
+            'fitnessActionPlan', 'fitness_action_plan', 'actionPlan', 'action_plan', 'fitnessPlan', 'fitness_plan', 'workoutPlan', 'yogaPlan',
+            'assessmentHistory', 'assessment_history', 'assessments', 'assessmentRecords', 'assessment_records',
+            'photoUri', 'photoUrl', 'photoBase64', 'photoDataUri', 'profilePhotoUrl', 'avatarUrl',
+            'createdAt', 'updatedAt'
+          ]) &&
           isValidMember(incoming(), studioId) &&
           isValidTimestampsCreate(incoming());
 
         allow update: if isStudioWorkspace(studioId) && isValidId(memberId) &&
           isValidMember(incoming(), studioId) &&
-          incoming().userId == existing().userId &&
+          (!('userId' in existing()) || incoming().userId == existing().userId) &&
           isValidTimestampsUpdate();
 
         allow delete: if isStudioWorkspace(studioId) && isValidId(memberId);
+
+        match /payments/{paymentId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /fees/{feeId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /transactions/{txId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /invoices/{invoiceId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /receipts/{receiptId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /packages/{packageId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /subscriptions/{subId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /assessments/{assessmentId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /assessmentHistory/{assessmentId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /assessment_history/{assessmentId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /fitness_assessments/{assessmentId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /trainer_assessments/{assessmentId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
+
+        match /notes/{noteId} {
+          allow read, write: if isStudioWorkspace(studioId);
+        }
       }
 
       match /attendance/{attendanceId} {
@@ -189,13 +530,13 @@ service cloud.firestore {
 
         allow create: if isStudioWorkspace(studioId) && isValidId(attendanceId) &&
           incoming().keys().hasAll(['userId', 'name', 'date', 'time', 'type', 'classType', 'method', 'status', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['userId', 'name', 'date', 'time', 'type', 'classType', 'method', 'status', 'photoUri', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'date', 'time', 'type', 'classType', 'method', 'status', 'branchId', 'branchName', 'memberId', 'photoUri', 'createdAt', 'updatedAt']) &&
           isValidAttendance(incoming(), studioId) &&
           isValidTimestampsCreate(incoming());
 
         allow update: if isStudioWorkspace(studioId) && isValidId(attendanceId) &&
           isValidAttendance(incoming(), studioId) &&
-          incoming().userId == existing().userId &&
+          (!('userId' in existing()) || incoming().userId == existing().userId) &&
           isValidTimestampsUpdate();
 
         allow delete: if isStudioWorkspace(studioId) && isValidId(attendanceId);
@@ -206,7 +547,7 @@ service cloud.firestore {
 
         allow create: if isStudioWorkspace(studioId) && isValidId(leadId) &&
           incoming().keys().hasAll(['userId', 'firstName', 'mobile', 'status', 'priority', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['userId', 'firstName', 'lastName', 'mobile', 'gender', 'age', 'bodyWeight', 'healthCondition0', 'healthCondition1', 'trialTime', 'yogaExperience', 'trialDate', 'status', 'priority', 'hasYogaMat', 'bookingId', 'passNumber', 'source', 'notes', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'firstName', 'lastName', 'mobile', 'gender', 'age', 'bodyWeight', 'healthCondition0', 'healthCondition1', 'trialTime', 'yogaExperience', 'trialDate', 'status', 'priority', 'hasYogaMat', 'bookingId', 'passNumber', 'source', 'branchId', 'notes', 'createdAt', 'updatedAt']) &&
           isValidLead(incoming(), studioId) &&
           isValidTimestampsCreate(incoming());
 
@@ -223,7 +564,7 @@ service cloud.firestore {
 
         allow create: if isStudioWorkspace(studioId) && isValidId(packageId) &&
           incoming().keys().hasAll(['userId', 'name', 'type', 'duration', 'price', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['userId', 'name', 'type', 'duration', 'price', 'discountedPrice', 'description', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'type', 'duration', 'price', 'discountedPrice', 'description', 'branchId', 'branchName', 'createdAt', 'updatedAt']) &&
           isValidPackage(incoming(), studioId) &&
           isValidTimestampsCreate(incoming());
 
@@ -235,12 +576,67 @@ service cloud.firestore {
         allow delete: if isStudioWorkspace(studioId) && isValidId(packageId);
       }
 
+      match /payments/{paymentId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(paymentId);
+      }
+
+      match /fees/{feeId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(feeId);
+      }
+
+      match /fee_payments/{paymentId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(paymentId);
+      }
+
+      match /member_payments/{paymentId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(paymentId);
+      }
+
+      match /transactions/{txId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(txId);
+      }
+
+      match /invoices/{invoiceId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(invoiceId);
+      }
+
+      match /receipts/{receiptId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(receiptId);
+      }
+
+      match /subscriptions/{subId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(subId);
+      }
+
+      match /memberships/{membershipId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(membershipId);
+      }
+
+      match /membership_packages/{packageId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(packageId);
+      }
+
+      match /plans/{planId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(planId);
+      }
+
       match /yoga_classes/{classId} {
         allow read: if isStudioWorkspace(studioId);
 
         allow create: if isStudioWorkspace(studioId) && isValidId(classId) &&
           incoming().keys().hasAll(['userId', 'name', 'instructor', 'startTime', 'capacity', 'enrolled', 'status', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['userId', 'name', 'instructor', 'startTime', 'days', 'capacity', 'enrolled', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'instructor', 'startTime', 'days', 'capacity', 'enrolled', 'status', 'branchId', 'createdAt', 'updatedAt']) &&
           isValidYogaClass(incoming(), studioId) &&
           isValidTimestampsCreate(incoming());
 
@@ -257,7 +653,7 @@ service cloud.firestore {
 
         allow create: if isStudioWorkspace(studioId) && isValidId(scheduleId) &&
           incoming().keys().hasAll(['userId', 'classType', 'coach', 'day', 'startTime', 'endTime', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['userId', 'classType', 'coach', 'day', 'startTime', 'endTime', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'classType', 'coach', 'day', 'startTime', 'endTime', 'branchId', 'createdAt', 'updatedAt']) &&
           isValidClassSchedule(incoming(), studioId) &&
           isValidTimestampsCreate(incoming());
 
@@ -267,6 +663,87 @@ service cloud.firestore {
           isValidTimestampsUpdate();
 
         allow delete: if isStudioWorkspace(studioId) && isValidId(scheduleId);
+      }
+
+      match /study_materials/{materialId} {
+        allow read: if isStudioWorkspace(studioId);
+
+        allow create: if isStudioWorkspace(studioId) && isValidId(materialId) &&
+          isValidStudyMaterial(incoming(), studioId);
+
+        allow update: if isStudioWorkspace(studioId) && isValidId(materialId) &&
+          isValidStudyMaterial(incoming(), studioId) &&
+          (!('userId' in existing()) || !('userId' in incoming()) || incoming().userId == existing().userId);
+
+        allow delete: if isStudioWorkspace(studioId) && isValidId(materialId);
+      }
+
+      match /studymaterials/{materialId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(materialId);
+      }
+
+      match /mindfulness_materials/{materialId} {
+        allow read: if isStudioWorkspace(studioId);
+
+        allow create: if isStudioWorkspace(studioId) && isValidId(materialId) &&
+          isValidMindfulnessMaterial(incoming(), studioId);
+
+        allow update: if isStudioWorkspace(studioId) && isValidId(materialId) &&
+          isValidMindfulnessMaterial(incoming(), studioId) &&
+          (!('userId' in existing()) || !('userId' in incoming()) || incoming().userId == existing().userId);
+
+        allow delete: if isStudioWorkspace(studioId) && isValidId(materialId);
+      }
+
+      match /mindfulness/{materialId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(materialId);
+      }
+
+      match /mindfulnessmaterials/{materialId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(materialId);
+      }
+
+      match /mindfulness_sessions/{materialId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(materialId);
+      }
+
+      match /mindfulness_content/{materialId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(materialId);
+      }
+
+      match /mindfulness_library/{materialId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(materialId);
+      }
+
+      match /assessments/{assessmentId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(assessmentId);
+      }
+
+      match /assessment_history/{assessmentId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(assessmentId);
+      }
+
+      match /assessmentHistory/{assessmentId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(assessmentId);
+      }
+
+      match /trainer_assessments/{assessmentId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(assessmentId);
+      }
+
+      match /trainers/{trainerId} {
+        allow read: if isStudioWorkspace(studioId);
+        allow create, update, delete: if isStudioWorkspace(studioId) && isValidId(trainerId);
       }
     }
   }
